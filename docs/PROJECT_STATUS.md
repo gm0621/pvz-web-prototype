@@ -20,6 +20,14 @@ npm run test:hero:engine
 npx playwright test --config=playwright.hero-input.config.js
 ```
 
+## 2026-11-29 英雄演義章回配樂
+
+- 本機分支 `codex/hero-chapter-soundtrack`，配樂程式與音檔提交 `9690308`。章回配樂目前可從本機預覽。
+- 29 章各有獨立主旋律，按劇情與出陣準備、戰場、章末編為 87 段循環。劇情進選將延續播放，跨章改用新主題。單挑、營地與一般勝利接各自場景曲，音樂與音效設定沿用同一份存檔。主篇結局和三段番外尾聲各用自己的章末編曲。
+- 音檔為 44.1 kHz 立體聲 AAC，各約 23～61 秒、211～562 KB，按場景載入。87 份檔案都可解碼、內容各異，整體響度 −20.2 至 −19.8 LUFS。重製由 FluidSynth 與 FFmpeg 讀取原創曲譜，授權、音色庫版本與指令見 `hero/assets/audio/chapters/CREDITS.md`。
+- 本機 448 項英雄演義單元測試、69 個配樂和音效瀏覽器情境及 3 項第 22→23 關配樂銜接通過。以 Chromium 手機、WebKit 手機及 WebKit 平板模擬，涵蓋前背景續播、選將、重玩、音樂及音效獨立開關、單挑、章末、結局與番外。首輪一項平板測試在 AAC 起播前取樣，調整成等音訊匯流排有訊號後，三種尺寸各複測兩次。實機聽感和正式站待驗。
+- 擴大回歸時，兩個早期任務測試遇到舊任務面板定位和出兵教學擋住操作，未列入配樂通過數。第 22→23 關的配樂測試已改從戰場「更多」操作音樂開關並通過。
+
 ## 2026-11-29 人物圖鑑短故事查核
 
 - 已發布 `0ced4ae`，圖鑑快取 `hero-people-audit-1`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=0ced4ae) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46251466749)

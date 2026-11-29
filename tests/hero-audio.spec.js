@@ -241,10 +241,19 @@ for(const music of [true,false]){
    return {played,peaks};
   },cue);
   const checkOutput=async(cue=false)=>{
-   const {played,peaks}=await output(cue);
-   expect(peaks[music?0:1]).toBeGreaterThan(.004);
-   expect(peaks[music?1:0]).toBeLessThan(.00001);
-   if(cue)expect(played).toBe(!music);
+   if(music){
+    await expect.poll(async()=>{
+     const {played,peaks}=await output(cue);
+     expect(peaks[1]).toBeLessThan(.00001);
+     if(cue)expect(played).toBe(false);
+     return peaks[0];
+    }).toBeGreaterThan(.004);
+   }else{
+    const {played,peaks}=await output(cue);
+    expect(peaks[1]).toBeGreaterThan(.004);
+    expect(peaks[0]).toBeLessThan(.00001);
+    if(cue)expect(played).toBe(true);
+   }
   };
 
   await tap('#musicBtn');

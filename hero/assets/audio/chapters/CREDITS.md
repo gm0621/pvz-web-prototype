@@ -4,7 +4,7 @@
 
 曲譜及編曲程式在 `tools/compose-hero-chapters.py`。器樂音色來自 S. Christian Collins 的 [GeneralUser GS 2.0.3](https://www.schristiancollins.com/generaluser)，使用 [GeneralUser GS 授權 2.0](https://github.com/mrbumpy409/GeneralUser-GS/blob/main/documentation/LICENSE.txt) 允許的音樂錄製方式。遊戲只隨附混音成品。
 
-在專案根目錄，使用 Python 3、FluidSynth 和 FFmpeg：
+需要 Python 3、FluidSynth 和 FFmpeg。請在專案根目錄執行以下指令。
 
 ```sh
 python3 tools/compose-hero-chapters.py /path/to/GeneralUser-GS.sf2
