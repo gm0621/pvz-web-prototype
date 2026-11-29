@@ -8,7 +8,7 @@
 
 ## Obsidian 尚未同步時，從這裡接手
 
-1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `99ddf95`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=99ddf95) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/45974346232) 人物圖鑑的最新已驗證版本為 `0ced4ae`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=0ced4ae) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46251466749)
+1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `f6053dd`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=f6053dd) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46260895761) 人物圖鑑的最新已驗證版本為 `0ced4ae`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=0ced4ae) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46251466749)
 2. **安裝並做基本驗證。** 在專案根目錄用 Node.js 20 以上與 npm。執行下列指令可驗證引擎、桌面滑鼠／鍵盤及手機平板觸控。更多測試和本機預覽見 [開發指南](DEVELOPMENT.md)。Playwright 會啟動 4174 埠的測試服務，先關閉佔用該埠的手動預覽。
 3. **開工前看目前進度。** 先讀 [AGENTS.md](../AGENTS.md) 的「重要約束」及下方與任務相關的紀錄。英雄演義是獨立的 `/hero/` 遊戲，關卡上限見 `hero/campaign-config.mjs`。正式存檔 `heroLegendProgress_v1` 與本機、線上跳關測試的存檔分開。跨電腦時瀏覽器存檔和未提交的檔案需另外移轉。保留滑鼠、鍵盤與觸控操作，也要保留首勝軍資、重玩及暫停的既有規則。 [跳關工具和存檔說明](hero-local-testing.md)
 4. **繼續當次工作。** 依使用者的新需求從最新 `main` 開分支，保留原工作區修改。完成後把變更、實際測試結果、版本與注意事項記在本檔。Obsidian 未同步時註明待補，能讀取後再更新。正式發布依當次授權。
@@ -22,11 +22,12 @@ npx playwright test --config=playwright.hero-input.config.js
 
 ## 2026-11-29 英雄演義章回配樂
 
-- 本機分支 `codex/hero-chapter-soundtrack`，配樂程式與音檔提交 `9690308`。章回配樂目前可從本機預覽。
+- 已發布 `f6053dd`，快取 `hero-chapter-score-1`。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=f6053dd) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46260895761)
 - 29 章各有獨立主旋律，按劇情與出陣準備、戰場、章末編為 87 段循環。劇情進選將延續播放，跨章改用新主題。單挑、營地與一般勝利接各自場景曲，音樂與音效設定沿用同一份存檔。主篇結局和三段番外尾聲各用自己的章末編曲。
 - 音檔為 44.1 kHz 立體聲 AAC，各約 23～61 秒、211～562 KB，按場景載入。87 份檔案都可解碼、內容各異，整體響度 −20.2 至 −19.8 LUFS。重製由 FluidSynth 與 FFmpeg 讀取原創曲譜，授權、音色庫版本與指令見 `hero/assets/audio/chapters/CREDITS.md`。
-- 本機 448 項英雄演義單元測試、69 個配樂和音效瀏覽器情境及 3 項第 22→23 關配樂銜接通過。以 Chromium 手機、WebKit 手機及 WebKit 平板模擬，涵蓋前背景續播、選將、重玩、音樂及音效獨立開關、單挑、章末、結局與番外。首輪一項平板測試在 AAC 起播前取樣，調整成等音訊匯流排有訊號後，三種尺寸各複測兩次。實機聽感和正式站待驗。
+- 本機 448 項英雄演義單元測試、69 個配樂和音效瀏覽器情境及 3 項第 22→23 關配樂銜接通過。以 Chromium 手機、WebKit 手機及 WebKit 平板模擬，涵蓋前背景續播、選將、重玩、音樂及音效獨立開關、單挑、章末、結局與番外。首輪一項平板測試在 AAC 起播前取樣，調整成等音訊匯流排有訊號後，三種尺寸各複測兩次。
 - 擴大回歸時，兩個早期任務測試遇到舊任務面板定位和出兵教學擋住操作，未列入配樂通過數。第 22→23 關的配樂測試已改從戰場「更多」操作音樂開關並通過。
+- 正式站 72 項瀏覽器流程通過，使用 320×568 Chromium 手機、390×844 WebKit 手機及 820×1180 WebKit 平板模擬。核對劇情、選將、戰場、一般勝利、章末、營地與下一章，以及主篇結局和三段番外。測試確認換曲時只播放目標配樂、暫停與背景期間靜音、恢復後有訊號且音量在預期範圍。分別關閉音樂和音效，驗證重玩、切關、重整和前景恢復時的獨立設定。104 份前端資源比對一致，含 87 個章回音檔。正式站的音檔分段請求回傳 HTTP 206。iPhone／iPad 實機聽感待確認。
 
 ## 2026-11-29 人物圖鑑短故事查核
 

@@ -1,8 +1,9 @@
 const {test,expect}=require('@playwright/test');
+const entry=process.env.HERO_TEST_ENTRY||'/hero/';
 async function setup(page,completed){
  await page.clock.install();await page.addInitScript(n=>{if(!localStorage.getItem('heroLegendProgress_v1'))localStorage.setItem('heroLegendProgress_v1',JSON.stringify({completed:n,coins:1000}));const set=Storage.prototype.setItem;window.blockSave=false;Storage.prototype.setItem=function(k,v){if(window.blockSave&&k==='heroLegendProgress_v1')throw Error('blocked');return set.call(this,k,v)}},completed);
  await page.route('**/hero/engine.mjs?*',async route=>{const r=await route.fetch();await route.fulfill({response:r,body:(await r.text()).replace('return {level,mission:','window.testDeploy=deploy;return window.testBattle={level,mission:')})});
- await page.goto('/hero/');await page.clock.pauseAt(await page.evaluate(()=>Date.now()+1000));await page.locator('#startBtn').tap();await page.locator('#storySkip').tap();if(completed>=16&&completed<19)await page.locator('#deploymentStart').tap();
+ await page.goto(entry);await page.clock.pauseAt(await page.evaluate(()=>Date.now()+1000));await page.locator('#startBtn').tap();await page.locator('#storySkip').tap();if(completed>=16&&completed<19)await page.locator('#deploymentStart').tap();
 }
 test('level 17 empty final field completes remaining dispatch with one escort, pause and retry save',async({page},info)=>{
  test.setTimeout(90000);const errors=[];page.on('pageerror',e=>errors.push(e.message));await setup(page,16);
