@@ -169,10 +169,24 @@ const bios=[
 const portraits=new Map([...STORY_PEOPLE,...Object.values(HEROES),...Object.values(FACTIONS).flatMap(f=>Object.values(f.heroes))].map(p=>[p.name,p]));
 for(const name of ['徐榮','華雄'])portraits.set(name,enemyPortrait(name,19));
 for(const name of ['鄧茂','程遠志','石魁','雷烈','韓旌','焦魯','杜衡'])portraits.set(name,{name,asset:enemyArt(name)});
+const extraSearchNames={曹洪:['子廉'],夏侯惇:['元讓'],荀彧:['文若'],荀攸:['公達']};
 export const PEOPLE=bios.map(([name,kind,title,intro,remember,note])=>{
- const portrait=portraits.get(name),aliases=[...new Set([...(portrait.aliases||[name]),...({曹洪:['子廉'],夏侯惇:['元讓']}[name]||[])])];
- // Reference titles are bibliography, not appearances; historical chapters show stage-specific notes.
- const levels=STAGES.flatMap((s,i)=>{const {references,...content}=s;const roster=Object.values(heroesForLevel(i+1)).some(p=>p.name===name),text=JSON.stringify([content,NOVEL_PAGES[i],CAMP_LINES[i],STORY_TASKS[i],STAGE_LEADS[i],i<16?CHAPTER_BACKGROUNDS[chapterInfo(i+1).chapter]:null,campConversation(i+1,'guanyu',true),campConversation(i+1,'zhangfei',true)]);return roster||hasPersonMention(text,portrait,aliases)?[i+1]:[]});
- return {name,kind,title,intro,remember,note,portrait,aliases,levels};
+ const portrait=portraits.get(name);
+ const aliases=[...new Set([...(portrait.aliases||[name]),...(extraSearchNames[name]||[])])];
+ const levels=[],rosterOnlyLevels=[];
+ let firstAppearance;
+ for(const [i,stage] of STAGES.entries()){
+  const level=i+1;
+  const {references,note,adaptation,...story}=stage;
+  const roster=Object.values(heroesForLevel(level)).some(p=>p.name===name);
+  // Game design notes list several original bosses together even when only one appears.
+  const notes=kind==='遊戲原創'?null:[note,adaptation];
+  const text=JSON.stringify([story,notes,NOVEL_PAGES[i],CAMP_LINES[i],STORY_TASKS[i],STAGE_LEADS[i],i<16?CHAPTER_BACKGROUNDS[chapterInfo(level).chapter]:null,campConversation(level,'guanyu',true),campConversation(level,'zhangfei',true)]);
+  const appears=hasPersonMention(text,portrait,aliases);
+  if(appears)firstAppearance??=level;
+  if(appears||roster)levels.push(level);
+  if(roster&&!appears)rosterOnlyLevels.push(level);
+ }
+ return {name,kind,title,intro,remember,note,portrait,aliases,levels,firstAppearance,rosterOnlyLevels};
 });
 export function searchPeople(query='',kind='all'){const text=query.trim().normalize('NFKC').toLocaleLowerCase();const rank=person=>person.name===text?2:Number(person.aliases.includes(text));return PEOPLE.filter(p=>(kind==='all'||p.kind===kind)&&(!text||[p.name,...p.aliases,p.title,p.intro,p.remember].join(' ').normalize('NFKC').toLocaleLowerCase().includes(text))).sort((a,b)=>rank(b)-rank(a))}

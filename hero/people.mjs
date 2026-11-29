@@ -1,10 +1,10 @@
 import {ALL_GENERALS as GENERALS} from './roster.mjs?v=yuesui-wukou-taoxi-1';
 import {skillSummary} from './roster-view.mjs?v=hero-audio-settings-1';
-import {PEOPLE,searchPeople} from './people-data.mjs?v=yuesui-wukou-taoxi-1';
+import {PEOPLE,searchPeople} from './people-data.mjs?v=hero-people-audit-1';
 import {paintPortrait} from './factions.mjs?v=yuesui-wukou-taoxi-1';
 import {STAGES,chapterInfo} from './story.mjs?v=yuesui-wukou-taoxi-1';
-import {historyEntries} from './people-history.mjs?v=hero-people-sources-1';
-import {storyScenes} from './people-stories.mjs?v=hero-all-people-stories-1';
+import {historyEntries,novelSource} from './people-history.mjs?v=hero-people-audit-1';
+import {storyScenes} from './people-stories.mjs?v=hero-people-audit-1';
 
 const $=id=>document.getElementById(id);
 const node=(tag,text,className)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(className)e.className=className;return e};
@@ -29,9 +29,10 @@ function eraLabel(entries){
  return first===last?`${first} 年`:`${first}–${last} 年`;
 }
 
-function renderAppearanceList(levels){
+function renderAppearanceList(person){
+ const rosterOnly=new Set(person.rosterOnlyLevels);
  const groups=new Map();
- for(const level of levels){
+ for(const level of person.levels){
   const stage=stages[level-1];
   if(!groups.has(stage.chapter))groups.set(stage.chapter,[]);
   groups.get(stage.chapter).push(stage);
@@ -41,25 +42,35 @@ function renderAppearanceList(levels){
   const entry=node('li');
   entry.append(node('div',`${eraLabel(entries)} · ${entries[0].title}`,'appearance-period'));
   const pills=node('div',null,'stage-row');
-  for(const stage of entries)pills.append(node('span',`第 ${stage.level} 關`));
+  for(const stage of entries){
+   const pill=node('span',`第 ${stage.level} 關`);
+   if(rosterOnly.has(stage.level)){
+    pill.classList.add('roster-level');
+    pill.append(node('small','隊伍'));
+   }
+   pills.append(pill);
+  }
   entry.append(pills);
   timeline.append(entry);
  }
  return timeline;
 }
 
+function sourceLink(source){
+ const link=node('a',source.title);
+ link.href=source.url;
+ link.target='_blank';
+ link.rel='noopener';
+ return link;
+}
+
 function renderHistoryEvents(entries){
  const timeline=node('ol',null,'history-events');
- for(const {label,text,source} of entries){
+ for(const {label,text,source,relatedSource} of entries){
   const item=node('li');
   item.append(node('strong',label),node('p',text));
-  if(source){
-   const link=node('a',source.title);
-   link.href=source.url;
-   link.target='_blank';
-   link.rel='noopener';
-   item.append(link);
-  }
+  if(source)item.append(sourceLink(source));
+  if(relatedSource)item.append(sourceLink(relatedSource));
   timeline.append(item);
  }
  return timeline;
@@ -115,8 +126,11 @@ function renderHistory(person,portrait){
  if(scenes[0]?.[0])records.append(node('p',person.intro));
  const notes=node('div',null,'history-notes');
  records.append(node('p',person.note,'note'),notes);
+ if(person.kind==='演義人物')notes.append(node('h3','小說出處'),sourceLink(novelSource));
  if(person.levels.length){
-  records.append(node('p','登場或被提到的關卡','stage-label'),renderAppearanceList(person.levels));
+  records.append(node('p','遊戲中的關卡','stage-label'));
+  if(person.rosterOnlyLevels.length)records.append(node('p','標有「隊伍」的關卡可使用這位武將；故事裡可能是別人在帶兵。','note'));
+  records.append(renderAppearanceList(person));
  }else records.append(node('p','延伸認識的人物'));
  content.append(records);
  if(historical)records.addEventListener('toggle',function populate(){
@@ -144,10 +158,10 @@ function renderCard(person){
  disc.append(img);
  const heading=node('div');
  heading.append(node('span',person.kind==='遊戲原創'?'遊戲原創（虛構人物）':person.kind,'kind-tag'),node('h3',person.name,'person-name'));
- const first=stages[person.levels[0]-1];
+ const first=stages[person.firstAppearance-1];
  if(first){
   const moment=first.year?`${first.year} 年 · `:'';
-  heading.append(node('p',`首次出現 · ${moment}第 ${first.level} 關 ${first.name}`,'first-appearance'));
+  heading.append(node('p',`初次登場或提及 · ${moment}第 ${first.level} 關 ${first.name}`,'first-appearance'));
  }
  top.append(disc,heading);
 
@@ -175,12 +189,12 @@ function render(){
  const matches=searchPeople(query,kind);
  // A full name or alias should find its owner before incidental mentions in other bios.
  const named=matches.filter(person=>[person.name,...person.aliases].some(name=>name.normalize('NFKC').toLocaleLowerCase()===query));
- const people=(named.length?named:matches).sort((a,b)=>(a.levels[0]??Infinity)-(b.levels[0]??Infinity));
+ const people=(named.length?named:matches).sort((a,b)=>(a.firstAppearance??Infinity)-(b.firstAppearance??Infinity));
  $('peopleCount').textContent=`找到 ${people.length} 位人物 · 共 ${PEOPLE.length} 位`;
  $('peopleEmpty').hidden=people.length>0;
  const groups=new Map();
  for(const person of people){
-  const chapter=stages[person.levels[0]-1]?.chapter??0;
+  const chapter=stages[person.firstAppearance-1]?.chapter??0;
   if(!groups.has(chapter))groups.set(chapter,[]);
   groups.get(chapter).push(person);
  }

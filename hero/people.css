@@ -17,7 +17,9 @@
 .history-events li+li{margin-block-start:17px}
 .history-events strong{display:block;font-size:14px;color:var(--ink)}
 .history-events p{margin:4px 0;line-height:1.65}
-.history-events a{display:inline-flex;align-items:center;min-height:44px;color:#6b4428;font-size:13px}
+.history-notes a{display:inline-flex;align-items:center;min-height:44px;color:#6b4428;font-size:13px;margin-inline-end:12px}
+.stage-row .roster-level{background:#e5ecd9}
+.roster-level small{margin-inline-start:4px;font-size:inherit;font-weight:700;color:#486244}
 @media(max-width:560px){
  #peopleGrid{--timeline-offset:21px;--timeline-line:6px;gap:24px}
  .era-heading::before{width:10px;height:10px;inset-inline-start:calc(var(--timeline-line) - var(--timeline-offset) - 4px)}

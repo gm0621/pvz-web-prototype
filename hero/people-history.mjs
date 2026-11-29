@@ -5,7 +5,17 @@ const sourceLocations=new Map([
  ['https://zh.wikisource.org/zh-hant/晉書/卷039#王浚','https://zh.wikisource.org/zh-hant/晉書/卷039#子浚']
 ]);
 
+export const novelSource={title:'《三國演義》第一回',url:'https://zh.wikisource.org/zh-hant/三國演義/第001回'};
+
 const records={
+ '呂蒙': {
+  source:{title:'《資治通鑑》卷六十六・孫權勸學',url:'https://zh.wikisource.org/zh-hant/資治通鑑/卷066'},
+  events:[['東漢末年 · 孫權勸學','孫權勸呂蒙抽空讀書，多了解以前的事情。魯肅後來和呂蒙談話，發現他的見識進步了很多。']]
+ },
+ '孫桓': {
+  source:{title:'《三國志・孫桓傳》',url:'https://zh.wikisource.org/zh-hant/三國志/卷51#孫桓'},
+  events:[['222 年 · 夷道被圍','陸遜帶兵抵抗劉備時，孫桓在夷道抵擋蜀軍。後來吳軍反擊，夷道的包圍也解除了。']]
+ },
  '劉備': {
   source:{title:'《三國志・先主傳》',url:'https://zh.wikisource.org/zh-hant/三國志/卷32'},
   events:[
@@ -51,6 +61,12 @@ const records={
  }
 };
 
+const sceneReferences={
+ '孟獲':{94:'諸葛亮傳'},
+ '孫桓':{86:'陸遜傳'},
+ '黃崇':{127:'黃權傳',128:'黃權傳'}
+};
+
 export function historyEntries(person,stages){
  if(person.kind!=='史實人物')return [];
  const authored=Object.hasOwn(records,person.name)?records[person.name]:null;
@@ -61,10 +77,13 @@ export function historyEntries(person,stages){
   if(!stage.history||seen.has(stage.history)||!hasPersonMention(stage.history,person.portrait,[person.name]))continue;
   seen.add(stage.history);
   const sources=stage.references??[];
-  const reference=sources.find(item=>item.title.includes(person.name))??sources[0];
+  const existing=sources.find(item=>item.title.includes(person.name))??sources[0];
+  const preferred=sceneReferences[person.name]?.[level];
+  const reference=(preferred&&sources.find(item=>item.title.includes(preferred)))||existing;
   const location=sourceLocations.get(reference?.url);
   const source=location?{...reference,url:location}:reference;
-  entries.push({label:`${stage.year} 年 · 第 ${level} 關 ${stage.name}`,text:stage.history,source});
+  const relatedSource=reference!==existing?existing:null;
+  entries.push({label:`${stage.year} 年 · 第 ${level} 關 ${stage.name}`,text:stage.history,source,relatedSource});
  }
  return entries;
 }

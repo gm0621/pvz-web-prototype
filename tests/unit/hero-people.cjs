@@ -55,3 +55,29 @@ test('each character has a distinct retelling with short titled scenes',async()=
  const headings=scenes.flatMap(story=>story.map(([heading])=>heading));
  assert.equal(new Set(headings).size,headings.length);
 });
+
+test('same-name people, game-only roster entries and story sources stay distinct',async()=>{
+ const {PEOPLE,searchPeople}=await import('../../hero/people-data.mjs');
+ const {historyEntries,novelSource}=await import('../../hero/people-history.mjs');
+ const {STAGES}=await import('../../hero/story.mjs');
+ const person=name=>PEOPLE.find(p=>p.name===name);
+ const sourceAt=(name,level)=>historyEntries(person(name),STAGES).find(entry=>entry.label.includes(`第 ${level} 關`));
+ assert.deepEqual(searchPeople('王浚').map(p=>p.name),['王浚','王濬']);
+ for(const [query,name] of [['彭祖','王浚'],['士治','王濬'],['文若','荀彧'],['公達','荀攸']]){
+  assert.equal(searchPeople(query)[0].name,name);
+ }
+ assert.deepEqual(person('王濬').levels,[140,141,142]);
+ assert.deepEqual(person('王浚').levels,[171]);
+ for(const [name,level] of [['石魁',5],['雷烈',6],['韓旌',7],['焦魯',8],['杜衡',9]]){
+  assert.equal(person(name).firstAppearance,level);
+  assert.deepEqual(person(name).levels,[level]);
+ }
+ assert.ok(person('曹操').rosterOnlyLevels.includes(172));
+ assert.ok(!person('曹操').rosterOnlyLevels.includes(19));
+ assert.match(sourceAt('孟獲',94).source.title,/諸葛亮傳及裴松之注/);
+ assert.match(sourceAt('孟獲',94).relatedSource.title,/後主傳/);
+ assert.match(sourceAt('黃崇',127).source.url,/#黃權$/);
+ assert.match(sourceAt('孫桓',86).source.title,/陸遜傳/);
+ assert.match(historyEntries(person('呂蒙'),STAGES)[0].source.url,/卷066$/);
+ assert.match(novelSource.url,/三國演義\/第001回$/);
+});

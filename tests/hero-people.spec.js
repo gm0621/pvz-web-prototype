@@ -130,3 +130,51 @@ test('people book story and skill dialogs preserve the timeline and disclose the
  await expect(novel.locator('.history-events')).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+
+test('readers can tell same-name people, story appearances and novel sources apart',async({page,hasTouch})=>{
+ await page.goto(peopleEntry);
+ const tap=locator=>hasTouch?locator.tap():locator.click();
+ const search=page.locator('#peopleSearch');
+ const openStory=async(name,label)=>{
+  await tap(page.locator(`[data-person="${name}"]`).getByRole('button',{name:label,exact:true}));
+  return page.getByRole('dialog',{name,exact:true});
+ };
+ const close=dialog=>tap(dialog.getByRole('button',{name:'關閉'}));
+ await search.fill('王浚');
+ await expect(page.locator('.person-name')).toHaveText(['王濬','王浚']);
+ for(const [name,alias,year,levels] of [
+  ['王濬','士治','280 年',['第 140 關','第 141 關','第 142 關']],
+  ['王浚','彭祖','304 年',['第 171 關']]
+ ]){
+  const dialog=await openStory(name,'詳細歷史');
+  await expect(dialog.getByRole('heading',{name:new RegExp(alias)})).toBeVisible();
+  await expect(dialog.locator('.person-story')).toContainText(year);
+  await tap(dialog.getByText('史料與登場關卡',{exact:true}));
+  await expect(dialog.locator('.stage-pills span')).toHaveText(levels);
+  await close(dialog);
+ }
+ await search.fill('曹操');
+ const cao=await openStory('曹操','詳細歷史');
+ await tap(cao.getByText('史料與登場關卡',{exact:true}));
+ await expect(cao.locator('.roster-level').filter({hasText:'第 172 關'})).toHaveText(/第 172 關.*隊伍/);
+ await close(cao);
+ await search.fill('焦魯');
+ const original=await openStory('焦魯','遊戲故事');
+ await tap(original.getByText('故事背景與登場關卡',{exact:true}));
+ await expect(original.locator('.stage-pills span')).toHaveText(['第 8 關']);
+ await expect(original.locator('.history-notes a')).toHaveCount(0);
+ await close(original);
+ await search.fill('程遠志');
+ const novel=await openStory('程遠志','演義故事');
+ await tap(novel.getByText('故事背景與登場關卡',{exact:true}));
+ await expect(novel.getByRole('link',{name:'《三國演義》第一回'})).toBeVisible();
+ await expect(novel.locator('.history-events')).toHaveCount(0);
+ await close(novel);
+ await search.fill('孟獲');
+ const historical=await openStory('孟獲','詳細歷史');
+ await tap(historical.getByText('史料與登場關卡',{exact:true}));
+ await expect(historical.getByRole('link',{name:/諸葛亮傳及裴松之注/})).toBeVisible();
+ await expect(historical.getByRole('link',{name:/後主傳/})).toBeVisible();
+ await expect(historical.getByRole('button',{name:'關閉'})).toBeInViewport();
+ expect(await historical.evaluate(dialog=>dialog.clientWidth<=innerWidth)).toBe(true);
+});
