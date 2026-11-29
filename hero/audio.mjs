@@ -12,14 +12,16 @@ function saveAudioSettings(){
  try{localStorage.setItem(AUDIO_SETTINGS_KEY,JSON.stringify({music:enabled,sfx}))}catch{/* Keep the current choices for this page. */}
 }
 const recordedTracks=new Map(),recordedSources=[];
-const sceneLevels={home:.34,story:.25,prepare:.23,duel:.25,camp:.27,victory:.23};
+const sceneLevels={home:.34,story:.25,battle:.40,chapter:.29,duel:.25,camp:.27,victory:.23};
+const chapterArrangements={story:'story',battle:'battle',chapter:'coda'};
+const chapterTracks=new Map();
 let cachedRecording,decodedPlayback,rewindTrack=false,musicPlaying=false,fading=false;
 let backgroundEpoch=0,gentleMusicEntry=false;
 
 let battlePaused=false,effectsOutput,combatBus,skillBus,previewOutput,effectsEpoch=0;
 let warningUntil=0,skillUntil=0;
 const audioBlocked=()=>battlePaused||backgroundPaused||isBackground();
-const musicLevel=()=>sceneLevels[recordedMode]??(recordedMode?.36:.40);
+const musicLevel=()=>sceneLevels[recordedMode]??.40;
 function mixLevel(param,base,warning,skill,now,recovery=.13){
  param.cancelScheduledValues(now);
  if(warningUntil>now){param.setTargetAtTime(base*warning,now,.012);now=warningUntil}
@@ -56,9 +58,6 @@ let battlePressure=0;
 export function setBattleMusicPressure(value){battlePressure=Math.max(0,Math.min(2,value))}
 export const RECORDED_THEMES={
  home:{name:'桃園歡宴',instrument:'笛、琵琶與揚琴'},
- story:{name:'桃園說書',instrument:'輕笛與撥弦'},
- prepare:{name:'整軍出發',instrument:'笛聲、撥弦與輕鼓'},
- battle:{name:'晴野行軍',instrument:'明亮笛聲、琵琶與輕鼓'},
  duel:{name:'陣前爭鋒',instrument:'急鼓、笛聲與快撥弦'},
  camp:{name:'軍帳小聚',instrument:'木魚與撥弦'},
  victory:{name:'凱歌同樂',instrument:'笛聲、撥弦與節慶鼓'}
@@ -88,12 +87,53 @@ export const CHAPTER_THEMES=Array.from({length:chapterInfo(STAGES.length).chapte
  notes:[0,4,7,null,9,7,4,null,2,4,7,9+i,7,4,0,null]};
 });
 function synthTheme(){return chapterEnding?CHAPTER_THEMES[chapterInfo(scene+1).chapter-1]:THEMES[scene]}
-export function musicTheme(){return RECORDED_THEMES[recordedMode]||synthTheme()}
-export function audioStatus(){return {backgroundPaused,state:context?.state||'locked',music:enabled,sfx,theme:musicTheme().name,source:recordedMode?`${recordedMode}-recording`:chapterEnding?'chapter-synth':'stage-synth'}}
+const chapterLabels={story:'劇情',battle:'行軍',chapter:'章末'};
+export function musicTheme(){
+ const title=chapterInfo(scene+1).title,label=chapterLabels[recordedMode];
+ return label?{...synthTheme(),name:`${title}・${label}`}:RECORDED_THEMES[recordedMode]||synthTheme();
+}
+export function audioStatus(){
+ return {backgroundPaused,state:context?.state||'locked',music:enabled,sfx,theme:musicTheme().name,
+  source:recordedMode?`${recordedMode}-recording`:'stage-synth'};
+}
+function recordingKey(){
+ const arrangement=chapterArrangements[recordedMode];
+ return arrangement?`${String(chapterInfo(scene+1).chapter).padStart(2,'0')}-${arrangement}`:recordedMode;
+}
+function chapterRecording(key){
+ const previous=chapterTracks.get(key);
+ if(previous){
+  chapterTracks.delete(key);
+  chapterTracks.set(key,previous);
+  return previous.track;
+ }
+ const track=document.createElement('audio');
+ track.dataset.musicMode=recordedMode;
+ track.dataset.chapterTrack=key;
+ track.hidden=true;
+ track.loop=true;
+ track.preload='none';
+ track.src=new URL(`./assets/audio/chapters/${key}.m4a?v=chapter-score-1`,import.meta.url).href;
+ document.body.append(track);
+ const source=context.createMediaElementSource(track);
+ source.connect(musicBus);
+ chapterTracks.set(key,{source,track});
+ if(chapterTracks.size>6){
+  const oldest=chapterTracks.keys().next().value;
+  const evicted=chapterTracks.get(oldest);
+  evicted.track.pause();
+  evicted.track.removeAttribute('src');
+  evicted.track.load();
+  evicted.track.remove();
+  evicted.source.disconnect();
+  chapterTracks.delete(oldest);
+ }
+ return track;
+}
 export function setMusicMode(mode,level=scene+1){
  const next=Math.max(0,Math.min(THEMES.length-1,Math.trunc(Number(level)||1)-1)),info=chapterInfo(next+1);
  const ending=mode==='victory'&&info.number===info.count;
- const nextMode=mode!=='battle'&&!ending&&RECORDED_THEMES[mode]?mode:null;
+ const nextMode=ending?'chapter':mode==='prepare'?'story':mode==='battle'||mode==='story'||RECORDED_THEMES[mode]?mode:null;
  const changed=nextMode!==recordedMode||next!==scene||ending!==chapterEnding;
  if(!changed)return;
  gentleMusicEntry=ending||chapterEnding||((fading||backgroundPaused)&&gentleMusicEntry);
@@ -155,7 +195,7 @@ function pauseBackgroundAudio(){
 async function decodeRecording(track){
  if(!context.decodeAudioData)return null;
  if(cachedRecording?.track===track)return cachedRecording.pending;
- const url=track.currentSrc||track.querySelector('source')?.src;
+ const url=track.currentSrc||track.src||track.querySelector('source')?.src;
  if(!url)return null;
  const request={track};
  cachedRecording=request;
@@ -190,13 +230,14 @@ export async function setMusic(on,transition=false){
   if(isBackground()||backgroundPaused){pauseBackgroundAudio();return enabled}
   if(!enabled||request!==revision||battlePaused)return enabled;
   musicBus.connect(context.destination);sfxBus.gain.value=sfx?.7:0;
-  const track=recordedTracks.get(recordedMode);
+  const key=recordingKey();
+  const track=chapterArrangements[recordedMode]?chapterRecording(key):recordedTracks.get(key);
   if(track){
    if(rewindTrack)track.currentTime=0;
    rewindTrack=false;
    let recorded=true;try{await track.play()}catch{recorded=false}
    if(isBackground()||backgroundPaused){pauseBackgroundAudio();return enabled}
-   if(!enabled||request!==revision||battlePaused){if(!enabled||battlePaused||track!==recordedTracks.get(recordedMode))track.pause();return enabled}
+   if(!enabled||request!==revision||battlePaused){if(!enabled||battlePaused||key!==recordingKey())track.pause();return enabled}
    if(recorded){musicPlaying=true;updateMix(true)}
    else{
     track.pause();
@@ -311,7 +352,7 @@ export async function hitSound(kind='slash',loadRecording=false){
   return soundRecipe(kind,effectsOutput);
  }
  if(kind.startsWith('skill-')||kind.startsWith('master-')||skillKinds.has(kind)){
-  if(!chapterEnding&&(!recordedMode||recordedMode==='duel')){
+  if(!chapterEnding&&(!recordedMode||recordedMode==='battle'||recordedMode==='duel')){
    skillUntil=Math.max(skillUntil,now+.42);
    updateMix();
   }

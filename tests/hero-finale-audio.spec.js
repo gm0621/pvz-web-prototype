@@ -1,11 +1,11 @@
 const {test,expect}=require('@playwright/test');
 
 const entry=process.env.HERO_TEST_ENTRY||'/hero/';
-const audioPath='audio.mjs?v=hero-audio-settings-1';
+const audioPath='audio.mjs?v=hero-chapter-score-1';
 const key='heroLegendProgress_v1';
 const ending='西晉一統・章末';
 const bonuses=[
- {completed:142,button:'#homeExtra',title:'西晉後日談',stage:'孫皓入洛',initial:143},
+ {completed:142,button:'#homeExtra',title:'西晉後日談',chapterTitle:'太康之後',stage:'孫皓入洛',initial:143},
  {completed:160,button:'#homeLuoyang',title:'洛陽風雲',stage:'齊府勸諫',initial:161},
  {completed:166,button:'#homeChangan',title:'長安西行',stage:'洛陽清點',initial:167}
 ];
@@ -75,12 +75,11 @@ async function signal(page){
 }
 async function coda(page,theme=ending){
  await expect.poll(async()=>(await audio(page)).theme).toBe(theme);
- await expect.poll(()=>active(page)).toEqual([]);
- await expect.poll(()=>signal(page)).toBeGreaterThan(.008);
+ await recording(page,'chapter',.30);
 }
 async function recording(page,mode,limit){
  await expect.poll(()=>active(page)).toEqual([mode]);
- await expect.poll(()=>page.locator(`audio[data-music-mode="${mode}"]`).evaluate(el=>el.currentTime)).toBeGreaterThan(.15);
+ await expect.poll(()=>page.locator(`audio[data-music-mode="${mode}"]`).last().evaluate(el=>el.currentTime)).toBeGreaterThan(.15);
  await expect.poll(async()=>{
   const peak=await signal(page);
   expect(peak).toBeLessThan(limit);
@@ -97,13 +96,12 @@ async function bonusBattle(page,bonus){
  const deployment=page.locator('#deployment');
  if(bonus.initial!==143){
   await expect(deployment).toBeVisible();
-  await recording(page,'prepare',.26);
+  await recording(page,'story',.28);
   await tap(page,'#deploymentStart');
  }
  await expect(page.locator('#battle')).toBeVisible({timeout:45000});
- await expect.poll(async()=>(await audio(page)).theme).toBe(bonus.stage+'・行軍');
- await expect.poll(()=>active(page)).toEqual([]);
- await expect.poll(()=>signal(page)).toBeGreaterThan(.008);
+ await expect.poll(async()=>(await audio(page)).theme).toBe((bonus.chapterTitle||bonus.title)+'・行軍');
+ await recording(page,'battle',.40);
  await noOverlaps(page);
 }
 
@@ -196,12 +194,11 @@ for(const stage of [
    await expect(page.locator('#storyTitle')).toHaveText(stage.title);
    await recording(page,'story',.28);
    await tap(page,'#storySkip');
-   await recording(page,'prepare',.26);
+   await recording(page,'story',.28);
    await tap(page,'#deploymentStart');
    await expect(page.locator('#battle')).toBeVisible({timeout:45000});
-   await expect.poll(async()=>(await audio(page)).theme).toBe(stage.title+'・行軍');
-   await expect.poll(()=>active(page)).toEqual([]);
-   await expect.poll(()=>signal(page)).toBeGreaterThan(.008);
+   await expect.poll(async()=>(await audio(page)).theme).toBe(stage.theme.replace('章末','行軍'));
+   await recording(page,'battle',.40);
    // Bring each mission to its final condition and let the real engine award the result.
    await page.evaluate(()=>{
     const b=window.finaleBattle,m=b.mission;

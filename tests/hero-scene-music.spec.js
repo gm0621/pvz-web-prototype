@@ -1,6 +1,6 @@
 const {test,expect}=require('@playwright/test');
 const entry=process.env.HERO_TEST_ENTRY||'/hero/';
-const audioPath='audio.mjs?v=hero-audio-settings-1';
+const audioPath='audio.mjs?v=hero-chapter-score-1';
 
 async function open(page,level){
  await page.addInitScript(level=>{
@@ -71,7 +71,7 @@ async function open(page,level){
 }
 
 const status=page=>page.evaluate(async path=>(await import(new URL(path,location.href))).audioStatus(),audioPath);
-const track=(page,mode)=>page.locator(`audio[data-music-mode="${mode}"]`);
+const track=(page,mode)=>page.locator(`audio[data-music-mode="${mode}"]`).last();
 const tap=(page,id)=>page.locator(id).click();
 const active=page=>page.locator('audio[data-music-mode]').evaluateAll(nodes=>nodes.filter(n=>!n.paused).map(n=>n.dataset.musicMode));
 async function enterBattle(page,from='#startBtn'){
@@ -156,9 +156,7 @@ test('duel, replayed victory and camp switch music cleanly and resume the active
  if(await page.locator('#duelEnter').isVisible())await tap(page,'#duelEnter');
  await page.evaluate(()=>{window.musicBattle.duel.entranceElapsed=3.2;window.musicBattle.duel.elapsed=18.95});
  await expect(page.locator('#duelDialog')).toBeHidden();
- await expect.poll(async()=>(await status(page)).source).toBe('stage-synth');
- await expect.poll(()=>active(page)).toEqual([]);
- await expect.poll(()=>peak(page)).toBeGreaterThan(.01);
+ await hearRecording(page,'battle',.40);
  await finish(page);
  await hearRecording(page,'victory',.23);
  await hide(page);
@@ -187,21 +185,14 @@ test('chapter coda survives the background and returns after camp before the nex
  await enterBattle(page);
  await finish(page);
  await expect(page.locator('#musicBtn')).toContainText('章末');
- await expect.poll(async()=>(await status(page)).source).toBe('chapter-synth');
- await expect.poll(()=>active(page)).toEqual([]);
- await expect.poll(()=>peak(page)).toBeGreaterThan(.01);
+ await hearRecording(page,'chapter',.29);
  await hide(page);
- await page.evaluate(()=>window.showGame());
- await expect.poll(async()=>(await status(page)).state).toBe('running');
- await expect.poll(()=>peak(page)).toBeGreaterThan(.01);
- expect(await active(page)).toEqual([]);
+ await returnToRecording(page,'chapter');
  await tap(page,'#resultNext');
  await hearRecording(page,'camp',.27);
  await tap(page,'#campContinue');
  await expect(page.locator('#story')).toBeVisible();
- await expect.poll(async()=>(await status(page)).source).toBe('chapter-synth');
- await expect.poll(()=>active(page)).toEqual([]);
- await expect.poll(()=>peak(page)).toBeGreaterThan(.01);
+ await hearRecording(page,'chapter',.29);
  await tap(page,'#storySkip');
  await expect(page.locator('#storyTitle')).toHaveText('廣宗拜師');
  await hearRecording(page,'story',.25);

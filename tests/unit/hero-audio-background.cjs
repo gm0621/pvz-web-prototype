@@ -4,7 +4,10 @@ let serial=0;
 async function setup(t){
  const old={document:global.document,window:global.window,AudioContext:global.AudioContext,setInterval:global.setInterval,clearInterval:global.clearInterval};
  const docEvents=new Map(),winEvents=new Map();
- const tracks=['home','battle','duel','victory','camp'].map(mode=>({dataset:{musicMode:mode},paused:true,plays:0,currentTime:0,starts:[],pause(){this.paused=true},async play(){this.plays++;this.starts.push(this.currentTime);this.paused=false;if(this.pending)await this.pending}}));
+ const makeTrack=mode=>({dataset:{musicMode:mode},paused:true,plays:0,currentTime:0,starts:[],
+  pause(){this.paused=true},load(){},removeAttribute(){},remove(){tracks.splice(tracks.indexOf(this),1)},
+  async play(){this.plays++;this.starts.push(this.currentTime);this.paused=false;if(this.pending)await this.pending}});
+ const tracks=['home','battle','duel','victory','camp'].map(makeTrack);
  const param=()=>({
   value:0,targets:[],
   setValueAtTime(v){this.value=v},
@@ -14,7 +17,7 @@ async function setup(t){
  });
  const node=()=>({gain:{...param(),value:1},connected:false,connect(){this.connected=true},disconnect(){this.connected=false}});
  let ctx;const timers=new Set();global.setInterval=fn=>{timers.add(fn);return fn};global.clearInterval=fn=>timers.delete(fn);
- global.document={hidden:false,querySelectorAll:()=>tracks,addEventListener:(n,fn)=>docEvents.set(n,fn)};
+ global.document={hidden:false,querySelectorAll:()=>tracks, createElement:()=>makeTrack(),body:{append:track=>tracks.push(track)},addEventListener:(n,fn)=>docEvents.set(n,fn)};
  global.window={addEventListener:(n,fn)=>winEvents.set(n,fn)};
  global.AudioContext=class{
   constructor(){ctx=this;this.state='suspended';this.currentTime=0;this.destination={};this.gains=[];this.effects=[]}
@@ -56,7 +59,7 @@ test('late context resume cannot start music after switching apps',async t=>{
  assert.equal(f.tracks[0].plays,0);assert.equal(f.ctx.state,'suspended');assert.ok(f.tracks.every(x=>x.paused));
 });
 test('hidden scene changes never play; foreground interaction resumes only the selected scene',async t=>{
- const f=await setup(t);await f.audio.setMusic(true);f.hide();f.audio.setMusicMode('battle');await Promise.resolve();assert.equal(f.tracks[1].plays,0);f.show();await f.audio.unlockAudio();assert.equal(f.tracks[0].paused,true);assert.equal(f.tracks[1].paused,true);assert.equal(f.timers.size,1);assert.equal(f.audio.audioStatus().source,'stage-synth');
+ const f=await setup(t);await f.audio.setMusic(true);f.hide();f.audio.setMusicMode('battle');await Promise.resolve();assert.equal(f.tracks[1].plays,0);f.show();await f.audio.unlockAudio();assert.equal(f.tracks[0].paused,true);assert.equal(f.tracks[1].paused,true);assert.equal(f.tracks.at(-1).paused,false);assert.equal(f.tracks.at(-1).dataset.chapterTrack,'01-battle');assert.equal(f.audio.audioStatus().source,'battle-recording');
 });
 test('background events before audio initialization do not create an audio context',async t=>{
  const f=await setup(t);f.hide();assert.equal(f.ctx,undefined);await f.audio.setMusic(true);assert.equal(f.ctx,undefined);assert.equal(f.audio.musicOn(),true);f.show();assert.equal(f.ctx,undefined);
@@ -67,10 +70,17 @@ test('fallback synth timer is cleared on background and not restarted by foregro
  f.hide();assert.equal(f.timers.size,0);assert.equal(f.ctx.gains[0].gain.value,0);f.show();assert.equal(f.timers.size,0);await f.audio.unlockAudio();assert.equal(f.timers.size,1);await f.audio.setMusic(false);assert.equal(f.timers.size,0);
 });
 
-for(const level of [6,10,16,22,28,34,40,46,52,58,64,70,76,82,88,94,100,106,112,118,124,130,136,142,148,154,160,166,172])test(`chapter ending ${level} switches to a distinct coda and next stage switches back`,async t=>{
- const f=await setup(t);f.audio.setMusicMode('victory',level);assert.equal(f.audio.audioStatus().source,'chapter-synth');assert.match(f.audio.musicTheme().name,/章末/);assert.equal(f.audio.musicTheme().calm,true);
- await f.audio.setMusic(true);assert.equal(f.timers.size,1);f.hide();assert.equal(f.timers.size,0);f.show();await f.audio.unlockAudio();assert.equal(f.timers.size,1);
- f.audio.setMusicMode('battle',Math.min(172,level+1));await Promise.resolve();assert.equal(f.audio.audioStatus().source,'stage-synth');assert.match(f.audio.musicTheme().name,/行軍/);await f.audio.setMusic(false);
+for(const [i,level] of [6,10,16,22,28,34,40,46,52,58,64,70,76,82,88,94,100,106,112,118,124,130,136,142,148,154,160,166,172].entries())test(`chapter ending ${level} switches to a distinct coda and next stage switches back`,async t=>{
+ const f=await setup(t);f.audio.setMusicMode('victory',level);assert.equal(f.audio.audioStatus().source,'chapter-recording');assert.match(f.audio.musicTheme().name,/章末/);assert.equal(f.audio.musicTheme().calm,true);
+ await f.audio.setMusic(true);
+ const track=f.tracks.at(-1);
+ assert.equal(track.dataset.chapterTrack,`${String(i+1).padStart(2,'0')}-coda`);
+ f.hide();assert.equal(track.paused,true);f.show();await f.audio.unlockAudio();assert.equal(track.paused,false);
+ await f.audio.setMusicMode('battle',Math.min(172,level+1));
+ assert.equal(track.paused,true);
+ assert.equal(f.tracks.at(-1).dataset.chapterTrack,`${String(Math.min(29,i+2)).padStart(2,'0')}-battle`);
+ assert.equal(f.audio.audioStatus().source,'battle-recording');
+ assert.match(f.audio.musicTheme().name,/行軍/);await f.audio.setMusic(false);
 });
 test('all 172 stages and 29 chapter codas have distinct musical scores',async t=>{
  const {audio}=await setup(t);assert.equal(audio.THEMES.length,172);assert.equal(audio.CHAPTER_THEMES.length,29);
@@ -142,7 +152,7 @@ test('pausing a battle drops ongoing effects and stays quiet through foreground 
  assert.equal(await f.audio.hitSound('arrow'),false);
  f.audio.setBattleAudioPaused(false);
  await Promise.resolve();
- assert.equal(f.timers.size,1);
+ assert.equal(f.tracks.at(-1).paused,false);
  assert.equal(await f.audio.hitSound('arrow'),true);
  assert.equal(effects.connected,false);
 });
@@ -197,8 +207,9 @@ test('foreground audio unlock follows the bonus selected while the browser is re
  await unlock;
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(f.audio.audioStatus().backgroundPaused,false);
- assert.equal(f.audio.audioStatus().theme,'桃園說書');
- assert.equal(f.timers.size,1); // The test has no recorded story track, so it uses the score.
+ assert.equal(f.audio.audioStatus().theme,'太康之後・劇情');
+ assert.equal(f.tracks.at(-1).dataset.chapterTrack,'25-story');
+ assert.equal(f.tracks.at(-1).paused,false);
  assert.equal(f.tracks[0].plays,0);
 });
 
@@ -229,4 +240,43 @@ test('muting effects discards a preview still waiting for audio to unlock',async
  assert.equal(f.ctx.effects.length,0);
  assert.equal(await preview.play('slash'),true);
  assert.equal(f.ctx.effects.length,1);
+});
+
+test('each chapter has three shipped arrangements and the audio element cache stays bounded',async t=>{
+ const f=await setup(t);
+ const {STAGES,chapterInfo}=await import('../../hero/story.mjs');
+ const {stat}=require('node:fs/promises');
+ const recordings=[];
+ for(const [i] of STAGES.entries()){
+  const level=i+1;
+  const info=chapterInfo(level);
+  if(info.number!==1)continue;
+  for(const [mode,stage,arrangement] of [['story',level,'story'],['battle',level,'battle'],['victory',level+info.count-1,'coda']]){
+   await f.audio.setMusic(false);
+   await f.audio.setMusicMode(mode,stage);
+   await f.audio.setMusic(true);
+   const active=f.tracks.filter(track=>!track.paused);
+   assert.equal(active.length,1);
+   const key=`${String(info.chapter).padStart(2,'0')}-${arrangement}`;
+   assert.equal(active[0].dataset.chapterTrack,key);
+   assert.ok(active[0].loop);
+   assert.ok(f.tracks.filter(track=>track.dataset.chapterTrack).length<=6);
+   recordings.push(active[0].src);
+  }
+ }
+ assert.equal(new Set(recordings).size,87);
+ for(const recording of recordings)assert.ok((await stat(new URL(recording))).size>100_000);
+});
+
+test('the briefing song keeps playing into the deployment screen',async t=>{
+ const f=await setup(t);
+ f.audio.setMusicMode('story',17);
+ await f.audio.setMusic(true);
+ const track=f.tracks.at(-1);
+ track.currentTime=12;
+ await f.audio.setMusicMode('prepare',17);
+ assert.equal(f.tracks.at(-1),track);
+ assert.equal(track.currentTime,12);
+ assert.equal(track.plays,1);
+ assert.equal(f.audio.audioStatus().theme,'群雄討董・劇情');
 });
