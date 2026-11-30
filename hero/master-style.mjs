@@ -26,6 +26,7 @@ export const MASTER_STYLES={
  fazheng:{color:'#a9df92',motif:'banners',tag:'一鼓出陣',notes:[210,290,450],wave:'triangle',slide:1.2,noise:870,weight:.24},
  zhugeliang:{color:'#d1f4fe',motif:'blossom',tag:'四方接應',notes:[390,590,790],wave:'sine',slide:1.25,noise:2500,weight:.22},
  jiangwei:{color:'#9fe1c7',motif:'lance',tag:'劍閣不退',notes:[600,355,440],wave:'triangle',slide:.48,noise:2180,weight:.4},
+ xiahouba:{color:'#ffb487',motif:'crescent',tag:'回馬開路',notes:[148,260,515],wave:'triangle',slide:.49,noise:1150,weight:.45},
  zhangyi:{color:'#bbd6a8',motif:'wall',tag:'山口盾牆',notes:[132,198,396],wave:'triangle',slide:.7,noise:600,weight:.32},
  liaohua:{color:'#f5b98a',motif:'crescent',tag:'老將開路',notes:[125,260,480],wave:'triangle',slide:.5,noise:1000,weight:.42},
  dongjue:{color:'#a4e6bd',motif:'blossom',tag:'援隊到齊',notes:[330,470,620],wave:'sine',slide:1.2,noise:2100,weight:.25},

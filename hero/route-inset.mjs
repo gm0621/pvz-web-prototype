@@ -1,4 +1,4 @@
-import {mapPersonSvg} from './characters.mjs?v=five-commanders-1';
+import {mapPersonSvg} from './characters.mjs?v=xingshi-taoxi-1';
 
 const standardHeight=304,dualHeight=374;
 

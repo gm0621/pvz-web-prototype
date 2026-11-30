@@ -1,7 +1,7 @@
 import {paintPortrait} from './factions.mjs?v=five-commanders-1';
-import {bossProfile,laneLabel} from './engine.mjs?v=commander-audit-1';
-import {battleBossPortrait} from './characters.mjs?v=five-commanders-1';
-import {hitSound} from './audio.mjs?v=five-commanders-1';
+import {bossProfile,laneLabel} from './engine.mjs?v=xingshi-taoxi-1';
+import {battleBossPortrait} from './characters.mjs?v=xingshi-taoxi-1';
+import {hitSound} from './audio.mjs?v=xingshi-taoxi-1';
 const seen=new WeakMap();
 const label=(root,selector,text)=>{const node=root.querySelector(selector);if(node.textContent!==text)node.textContent=text};
 const clamp=n=>Math.max(0,Math.min(1,n));

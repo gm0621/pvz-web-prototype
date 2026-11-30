@@ -1,4 +1,4 @@
-import {STORY_PEOPLE} from './characters.mjs?v=five-commanders-1';
+import {STORY_PEOPLE} from './characters.mjs?v=xingshi-taoxi-1';
 import {paintPortrait} from './factions.mjs?v=five-commanders-1';
 
 const recap=[

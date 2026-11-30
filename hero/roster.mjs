@@ -1,5 +1,5 @@
 import {stageLaneCount} from './battle-layout.mjs?v=fixed-fronts-1';
-import {STORY_GENERALS,STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=five-commanders-1';
+import {STORY_GENERALS,STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=xingshi-taoxi-1';
 import {ADVANCED_GROWTH,growthBonuses,learningLevels} from './skill-growth.mjs?v=passive-feedback-1';
 export {growthBonuses,learningLevels,activeText} from './skill-growth.mjs?v=passive-feedback-1';
 import {PEACH_HEROES} from './hero-base.mjs?v=passive-feedback-1';

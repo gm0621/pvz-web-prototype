@@ -30,6 +30,11 @@ export const STORY_GENERALS={
   active('sweep','回槍反擊','同路近敵各受 65 傷害，停步 2 秒。',40,18,3)
  ],[passive('佔住高地','戰場每次受擊少 2 傷害。',{damageReduction:2},1),passive('越打越穩','主動攻擊每個目標多受 10 傷害。',{skillDamage:10},5),passive('守關不退','自己增加 35 生命上限。',{hp:35},10)],
  {name:'劍閣不退',text:'同路近敵各受 75 傷害並停步 3 秒，同路友軍獲得 40 護盾，持續 6 秒。',effects:{damage:75,stun:3,shield:40}}),
+ xiahouba:general('夏侯霸','shu','推開追兵','長刀／近戰',{hp:268,damage:24,range:.1,cost:95},[
+  active('push','回身擋敵','同路近敵各受 20 傷害，停步 1 秒，小兵被推退。',20,8,1),
+  active('escape','掩護同伴','同路友軍獲得 45 護盾，持續 6 秒。',40,18,3)
+ ],[passive('守住退路','戰場每次受擊少 2 傷害。',{damageReduction:2},1),passive('彼此照應','主動護盾額外增加 10。',{shieldBonus:10},5),passive('越戰越穩','自己增加 30 生命上限。',{hp:30},10)],
+ {name:'回馬開路',text:'同路近敵各受 65 傷害，小兵被推退。同路友軍獲得 40 護盾，持續 6 秒。',effects:{damage:65,push:.1,shield:40}}),
  zhangyi:general('張翼','shu','同路護衛','刀盾／近戰',{hp:275,damage:21,range:.08,cost:92},[
   active('shield','架盾護隊','同路友軍獲得 35 護盾，持續 6 秒。',20,8,1),
   active('lock','封住山路','同路近敵停步 3 秒，同路友軍獲得 30 護盾。',40,18,3)
@@ -130,6 +135,10 @@ export const STORY_DEPLOYMENTS={
   briefing:'王平收攏散兵。第三波追兵來了才能按「全軍撤離」。王平和所有在場友軍都要回到左側。'},
  98:{required:['zhaoyun','dengzhi'],choices:['wangping','chenshi','weiyan'],sizes:[3,4],defaultSize:3,retreatSlots:['liubei','guanyu'],
   briefing:'趙雲和鄧芝帶隊。第三波到了才能下令撤離，再帶兩人和所有在場友軍回到左側。'},
+ 111:{required:['wangping'],choices:['zhangyi','liaohua','dongjue'],sizes:[3,4],defaultSize:3,
+  briefing:'王平帶隊守興勢。哪一路亮起，就派友軍去守。擋過三波，清完剩下的敵軍。'},
+ 118:{required:['jiangwei'],choices:['xiahouba','zhangyi','liaohua','dongjue'],sizes:[3],defaultSize:3,
+  briefing:'姜維帶隊退往鍾題。第三波追兵到了才能按「全軍撤離」。至少保住一隊，讓所有仍在場的友軍退回左側。'},
  124:{required:['jiangwei'],choices:['zhangyi','liaohua','dongjue'],sizes:[3,4],defaultSize:3,
   briefing:'姜維帶隊守劍閣。哪一路亮起就派兵去守，擋過三波後清完敵軍。'},
  138:{required:['lukang'],choices:['zuoyi','wuyan','zhuwan'],sizes:[3,4],defaultSize:3,

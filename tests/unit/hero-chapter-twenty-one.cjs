@@ -46,7 +46,7 @@ test('Jiange extends a finished Di Dao save with six historical routes and disti
  assert.deepEqual(mentionedPeople('燕人張翼德在此！').map(p=>p.name),['張飛']);
  assert.deepEqual(mentionedPeople('張翼與廖化守關。').map(p=>p.name).sort(),['廖化','張翼']);
  for(const [alias,name,levels] of [
-  ['士載','鄧艾',[119,120,121,122,124,125,126,127,128,129,130,131,132,133,134]],['士季','鍾會',[122,123,124,125,130,131,132,133,134]],['元儉','廖化',[122,123,124,129]],['伯恭','張翼',[123,124]]
+  ['士載','鄧艾',[119,120,121,122,124,125,126,127,128,129,130,131,132,133,134]],['士季','鍾會',[122,123,124,125,130,131,132,133,134]],['元儉','廖化',[111,118,122,123,124,129]],['伯恭','張翼',[111,118,123,124]]
  ]){
   const [entry]=searchPeople(alias);
   assert.equal(entry.name,name);

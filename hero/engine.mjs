@@ -6,9 +6,9 @@ import {createMission,stepMission,protectBarrier,missionReady,missionDuelReady} 
 import {duelBeats} from './duel-patterns.mjs?v=passive-feedback-1';
 export {duelBeats} from './duel-patterns.mjs?v=passive-feedback-1';
 import {WEATHER_GENERALS} from './weather-generals.mjs?v=passive-feedback-1';
-import {campaignState,weaponBonus} from './campaign.mjs?v=five-commanders-1';
+import {campaignState,weaponBonus} from './campaign.mjs?v=xingshi-taoxi-1';
 import {heroSkill} from './skills.mjs?v=five-commanders-1';
-import {heroesForLevel,STAGES,UNLOCKS,FEATURES} from './story.mjs?v=five-commanders-1';
+import {heroesForLevel,STAGES,UNLOCKS,FEATURES} from './story.mjs?v=xingshi-taoxi-1';
 
 export const SWING={duration:.58,impact:.24,frameTime:.08,frames:6};
 export const DUEL_DURATION=19;

@@ -1,5 +1,5 @@
-import {previewButton,skillButtons} from './skill-preview.mjs?v=commander-audit-1';
-import {LEVEL_XP,heroLevel,nextLesson,activeText} from './roster.mjs?v=five-commanders-1';
+import {previewButton,skillButtons} from './skill-preview.mjs?v=xingshi-taoxi-1';
+import {LEVEL_XP,heroLevel,nextLesson,activeText} from './roster.mjs?v=xingshi-taoxi-1';
 import {paintPortrait} from './factions.mjs?v=five-commanders-1';
 const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
 // Read-only cards: use the same thresholds and skill definitions as battle rewards.

@@ -1,5 +1,5 @@
-import {routeInset,routeInsetSvg} from './route-inset.mjs?v=five-commanders-1';
-import {stagePeople,mapPersonSvg,renderMatchup} from './characters.mjs?v=five-commanders-1';
+import {routeInset,routeInsetSvg} from './route-inset.mjs?v=xingshi-taoxi-1';
+import {stagePeople,mapPersonSvg,renderMatchup} from './characters.mjs?v=xingshi-taoxi-1';
 import {stageFactionTitle} from './factions.mjs?v=five-commanders-1';
 import {HISTORICAL_STAGES} from './history-stages.mjs?v=five-commanders-1';
 // Approximate regional placement, not historical borders or a surveyed route.

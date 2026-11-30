@@ -1,11 +1,11 @@
-import {STORY_DEPLOYMENTS} from './story-rosters.mjs?v=five-commanders-1';
-import {ALL_GENERALS} from './roster.mjs?v=five-commanders-1';
-import {NOVEL_PAGES,CAMP_LINES} from './novel.mjs?v=five-commanders-1';
+import {STORY_DEPLOYMENTS} from './story-rosters.mjs?v=xingshi-taoxi-1';
+import {ALL_GENERALS} from './roster.mjs?v=xingshi-taoxi-1';
+import {NOVEL_PAGES,CAMP_LINES} from './novel.mjs?v=xingshi-taoxi-1';
 import {campConversation} from './camp-talk.mjs?v=five-commanders-1';
-import {STORY_TASKS} from './story-play.mjs?v=five-commanders-1';
+import {STORY_TASKS} from './story-play.mjs?v=xingshi-taoxi-1';
 import {CHAPTER_BACKGROUNDS,STAGE_LEADS} from './prologue.mjs?v=five-commanders-1';
-import {STORY_PEOPLE,hasPersonMention} from './characters.mjs?v=five-commanders-1';
-import {HEROES,STAGES,chapterInfo,enemyArt,heroesForLevel} from './story.mjs?v=five-commanders-1';
+import {STORY_PEOPLE,hasPersonMention} from './characters.mjs?v=xingshi-taoxi-1';
+import {HEROES,STAGES,chapterInfo,enemyArt,heroesForLevel} from './story.mjs?v=xingshi-taoxi-1';
 import {FACTIONS,enemyPortrait} from './factions.mjs?v=five-commanders-1';
 // Child-friendly summaries; comparisons are memory aids, not historical quotations.
 const bios=[

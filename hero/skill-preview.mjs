@@ -1,10 +1,10 @@
-import {createPractice,castPractice,strikePracticeShield,mountPractice} from './skill-practice.mjs?v=commander-audit-1';
-import {ALL_GENERALS,activeText} from './roster.mjs?v=five-commanders-1';
+import {createPractice,castPractice,strikePracticeShield,mountPractice} from './skill-practice.mjs?v=xingshi-taoxi-1';
+import {ALL_GENERALS,activeText} from './roster.mjs?v=xingshi-taoxi-1';
 import {paintPortrait} from './factions.mjs?v=five-commanders-1';
-import {skillPresentation,skillArtwork} from './skill-presentation.mjs?v=five-commanders-1';
-import {MASTER_STYLES} from './master-style.mjs?v=five-commanders-1';
-import {masterArtwork} from './master-cutin.mjs?v=five-commanders-1';
-import {createSoundPreview} from './audio.mjs?v=five-commanders-1';
+import {skillPresentation,skillArtwork} from './skill-presentation.mjs?v=xingshi-taoxi-1';
+import {MASTER_STYLES} from './master-style.mjs?v=xingshi-taoxi-1';
+import {masterArtwork} from './master-cutin.mjs?v=xingshi-taoxi-1';
+import {createSoundPreview} from './audio.mjs?v=xingshi-taoxi-1';
 import {passiveName} from './passive-feedback.mjs?v=five-commanders-1';
 let dialog,player,frame=0,origin,current,practiceView;
 function stop(){cancelAnimationFrame(frame);player?.stop();if(dialog){dialog.dataset.playing='false';dialog.querySelector('[data-replay]').disabled=false}}

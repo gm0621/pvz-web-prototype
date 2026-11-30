@@ -1,5 +1,5 @@
-import {ALL_GENERALS,SLOTS} from './roster.mjs?v=five-commanders-1';
-import {STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=five-commanders-1';
+import {ALL_GENERALS,SLOTS} from './roster.mjs?v=xingshi-taoxi-1';
+import {STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=xingshi-taoxi-1';
 import {HISTORICAL_STAGES} from './history-stages.mjs?v=five-commanders-1';
 import {FACTIONS,factionFor,stageFactionTitle,archerArtwork} from './factions.mjs?v=five-commanders-1';
 import {THIRD_CHAPTER} from './chapter-three.mjs?v=passive-feedback-1';
