@@ -22,7 +22,7 @@ const stages=[
  {level:122,kind:'withdrawal',chapter:21,title:'沓中脫身',terrain:'pass-defense',ending:'姜維趕過陰平橋頭',next:'漢壽會師',resultTitle:'全軍撤回'},
  {level:143,kind:'supply',stops:['石頭城外','途中驛站','洛陽城門'],chapter:25,title:'孫皓入洛',terrain:'',ending:'孫皓到了洛陽，受封歸命侯',next:'太康裁兵',resultTitle:'隨行補給送達',bonusButton:'homeExtra',bonusClears:1,peaceful:true,sun:true},
  {level:119,kind:'withdrawal',chapter:21,title:'段谷撤兵',terrain:'pass-defense',ending:'蜀軍在段谷戰敗。姜維把散開的隊伍撤回，自請降官',next:'芒水相持',resultTitle:'全軍撤回',campGuest:'姜維',nextMission:'第 1／3 波'},
- {level:120,kind:'defense',chapter:21,title:'芒水相持',terrain:'pass-defense',ending:'兩軍在芒水一帶相持',next:'侯和退屯'},
+ {level:120,kind:'defense',chapter:21,title:'芒水相持',terrain:'pass-defense',ending:'兩軍在芒水一帶相持。次年姜維得知魏國已平定東邊的叛軍，便撤回成都。',next:'侯和退屯',campGuest:'姜維',nextMission:'山口'},
  {level:135,kind:'supply',stops:['成都城外','途中驛站','洛陽城門'],chapter:23,title:'安樂公入洛',terrain:'',ending:'劉禪到洛陽後受封安樂公',next:'洛陽建晉',resultTitle:'隨行補給送達',peaceful:true},
  {level:71,kind:'withdrawal',chapter:13,title:'宕渠收兵',terrain:'pass-defense',ending:'張郃收攏隊伍，退回南鄭',next:'鄴城魏王',resultTitle:'保全撤離',selectArmy:true},
  {level:100,kind:'supply',stops:['武都營地','山路驛站','陰平營地'],chapter:17,title:'武都陰平',terrain:'',ending:'蜀軍取得武都、陰平兩郡',next:'雨阻漢中'},
@@ -196,6 +196,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
    plannedSlot?page.locator(`#units .ally[data-kind="${plannedSlot}"]`):page.locator('#units .ally[data-lane="1"]').first();
   const distance=unit=>unit.evaluate(node=>parseFloat(node.style.left));
   const cargoSave=cargo?await save():null;
+  const defenseSave=level===120?await save():null;
   if(cargo){
    await expect(objective).toContainText(stops[0]);
    await expect(quick).toHaveText('查看任務');
@@ -298,8 +299,15 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
     if(!paused&&warnings.has('2'+positions[1])){
      await pause();
      const frozen=await objective.textContent();
+     const positions=()=>page.locator('#units .enemy').evaluateAll(units=>units.map(unit=>[unit.dataset.id,unit.style.left]));
+     const enemyPositions=level===120?await positions():null;
+     const waveCount=await waveText.textContent();
      await advance(1800);
      await expect(objective).toHaveText(frozen);
+     if(level===120){
+      await expect(waveText).toHaveText(waveCount);
+      expect(await positions()).toEqual(enemyPositions);
+     }
      await resume();
      paused=true;
     }
@@ -310,6 +318,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
      expect(remaining).toBeGreaterThan(0);
      await expect(result).toBeHidden();
      await expect(page.locator('#units .enemy')).toHaveCount(remaining);
+     if(defenseSave&&!remainingCounts.size)expect(await save()).toEqual(defenseSave);
      remainingCounts.add(remaining);
     }
    }
@@ -401,6 +410,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
    await tap('#camp [data-talk=guanyu]');
    await expect(page.locator('#campTalkName')).toHaveText(campGuest);
    if(level===119)await expect(page.locator('#campTalkText')).toContainText('快點清各隊回來多少人');
+   if(level===120)await expect(page.locator('#campTalkText')).toContainText('前面還守得很嚴');
    await expect(page.locator('#campTalkPortrait')).toHaveAttribute('alt',campGuest);
    await expect(page.locator('#campTalkText')).not.toBeEmpty();
    await tap('#campTalkNext');
@@ -482,6 +492,24 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
   await expect(page.locator('#battle')).toBeVisible({timeout:30000});
   await expect(page.locator('#battleTitle')).toContainText(next);
   await expect(page.locator('#missionQuick')).toContainText(stage.nextMission);
+  if(level===120){
+   // Houhe starts its first leg only after a guard is posted on the lit road.
+   const road=lanes.first(),width=await road.evaluate(node=>node.clientWidth);
+   await expect(road).toHaveAttribute('data-supply-route','true');
+   await expect(quick).toHaveText('查看任務');
+   await expect(buttons('supply')).toBeDisabled();
+   await tap('#cards [data-hero=liubei]');
+   await road.tap({position:{x:Math.round(width*.6),y:25}});
+   await expect(quick).toHaveText('發送糧車');
+   await quick.tap();
+   const cart=page.locator('#supplyCart');
+   await expect(cart).toBeVisible();
+   await expect(cart).toContainText('糧車 1／3');
+   const distance=()=>cart.evaluate(node=>parseFloat(node.style.left));
+   const departure=await distance();
+   await advance(550);
+   expect(await distance()).toBeGreaterThan(departure);
+  }
   expect(await save()).toEqual(first);
  }
  await checkReload(next,first);
