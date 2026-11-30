@@ -8,7 +8,7 @@
 
 ## Obsidian 尚未同步時，從這裡接手
 
-1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `4d476a3`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=4d476a3) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46345593458) 人物圖鑑的最新已驗證版本為 `4d476a3`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=4d476a3) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46345593458)
+1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `3f1acb5`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=3f1acb5) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46346554056) 人物圖鑑的最新已驗證版本為 `3f1acb5`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=3f1acb5) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46346554056)
 2. **安裝並做基本驗證。** 在專案根目錄用 Node.js 20 以上與 npm。執行下列指令可驗證引擎、桌面滑鼠／鍵盤及手機平板觸控。更多測試和本機預覽見 [開發指南](DEVELOPMENT.md)。Playwright 會啟動 4174 埠的測試服務，先關閉佔用該埠的手動預覽。
 3. **開工前看目前進度。** 先讀 [AGENTS.md](../AGENTS.md) 的「重要約束」及下方與任務相關的紀錄。英雄演義是獨立的 `/hero/` 遊戲，關卡上限見 `hero/campaign-config.mjs`。正式存檔 `heroLegendProgress_v1` 與本機、線上跳關測試的存檔分開。跨電腦時瀏覽器存檔和未提交的檔案需另外移轉。保留滑鼠、鍵盤與觸控操作，也要保留首勝軍資、重玩及暫停的既有規則。 [跳關工具和存檔說明](hero-local-testing.md)
 4. **繼續當次工作。** 依使用者的新需求從最新 `main` 開分支，保留原工作區修改。完成後把變更、實際測試結果、版本與注意事項記在本檔。Obsidian 未同步時註明待補，能讀取後再更新。正式發布依當次授權。
@@ -19,6 +19,13 @@ npx playwright install chromium webkit
 npm run test:hero:engine
 npx playwright test --config=playwright.hero-input.config.js
 ```
+
+## 2026-11-30 慢慢玩與點選接應武將
+
+- 已發布 `3f1acb5`，資源版本 `slow-play-1`。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=3f1acb5) · [人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=3f1acb5) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46346554056)
+- 戰鬥速度新增「慢慢玩」0.75×。同一瀏覽器透過 `heroBattleSpeed_v1` 保存上次速度，與戰役進度分開。無有效設定時使用 1×，瀏覽器阻擋保存時仍可在當前分頁使用。單挑節奏照舊。
+- 第 119、122 關的接應提示是可觸控、可鍵盤操作的按鈕。點一下選中當下對應的在場武將並標亮第一招，玩家再自行施放。點提示本身不扣 MP、不回血、不下令撤離。暫停時收起，繼續戰鬥後依現況顯示。
+- 460 項引擎測試、本機 15 項手機和平板模擬通過。正式站 12 項回歸涵蓋速度、重整、舊存檔、點提示、技能與撤離，另有 6 項正常敵波首勝和重玩。核對 10 份發布資源。使用 320×568 Chromium、390×844 與 820×1180 WebKit。
 
 ## 2026-11-30 武將短示範與撤離接應提示
 
