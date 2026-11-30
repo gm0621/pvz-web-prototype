@@ -8,7 +8,7 @@
 
 ## Obsidian 尚未同步時，從這裡接手
 
-1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `b0a7022`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=b0a7022) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46353462601) 人物圖鑑的最新已驗證版本為 `b0a7022`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=b0a7022) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46353462601)
+1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `d0d7444`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=d0d7444) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46354775678) 人物圖鑑的最新已驗證版本為 `b0a7022`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=b0a7022) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46353462601)
 2. **安裝並做基本驗證。** 在專案根目錄用 Node.js 20 以上與 npm。執行下列指令可驗證引擎、桌面滑鼠／鍵盤及手機平板觸控。更多測試和本機預覽見 [開發指南](DEVELOPMENT.md)。Playwright 會啟動 4174 埠的測試服務，先關閉佔用該埠的手動預覽。
 3. **開工前看目前進度。** 先讀 [AGENTS.md](../AGENTS.md) 的「重要約束」及下方與任務相關的紀錄。英雄演義是獨立的 `/hero/` 遊戲，關卡上限見 `hero/campaign-config.mjs`。正式存檔 `heroLegendProgress_v1` 與本機、線上跳關測試的存檔分開。跨電腦時瀏覽器存檔和未提交的檔案需另外移轉。保留滑鼠、鍵盤與觸控操作，也要保留首勝軍資、重玩及暫停的既有規則。 [跳關工具和存檔說明](hero-local-testing.md)
 4. **繼續當次工作。** 依使用者的新需求從最新 `main` 開分支，保留原工作區修改。完成後把變更、實際測試結果、版本與注意事項記在本檔。Obsidian 未同步時註明待補，能讀取後再更新。正式發布依當次授權。
@@ -19,6 +19,15 @@ npx playwright install chromium webkit
 npm run test:hero:engine
 npx playwright test --config=playwright.hero-input.config.js
 ```
+
+## 2026-11-30 三關撤離複測與成都暫停行軍圖
+
+- 已發布 `d0d7444`，戰場樣式版本 `pause-map-1`。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=d0d7444) · [部署紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46354775678)
+- 第 108 關「成都接任」手動暫停後，從「更多」可以開啟戰役地圖。查看期間戰鬥仍凍結，關閉後維持原先的暫停狀態。戰鬥進行中開圖時會暫停，關圖後照常繼續。修正共用「更多」面板的顯示層級。
+- 第 82、106、128 關在 0.75× 複測第三波首隊到場每場只暫停一次。繼續後點接應選將，只有手動按技能才生效與扣 MP。關閉共用提醒後重整，三關皆保持關閉，第三波照常開放撤離。
+- 麥城仍須關羽及在場友軍回到左側。五丈原和綿竹仍須至少保住一隊，並讓所有倖存友軍撤回左側。正常敵波測首勝、重玩、營地和下一關，舊存檔兵器和庫存保留，重玩不再領首勝軍資。
+- 463 項引擎測試通過。本機 23 項手機／平板瀏覽器測試通過。正式站通過 12 項接應、開關與行軍圖測試，另以 WebKit 平板跑完 3 項正常敵波首勝與重玩。核對 2 份正式站資源。
+- 第十九章舊延伸腳本已跑過第 108 關暫停行軍圖及後續整備，在第 111 關選將畫面等待進場逾時。腳本尚未包含第 111 關選將操作。
 
 ## 2026-11-30 麥城、五丈原與綿竹的撤離接應
 
