@@ -63,6 +63,8 @@ test('stage 106 continues through Xingshi and keeps campaign saves on touch scre
    battle.nextSpawn=battle.time+1;
   });
   await advance(1400);
+  await expect(page.locator('#pauseOverlay[data-reminder]')).toBeVisible();
+  await tap('#resumeBtn');
   await expect(page.locator('#missionQuickAction')).toHaveText('全軍撤離');
   await tap('#missionQuickAction');
   await advance(200);

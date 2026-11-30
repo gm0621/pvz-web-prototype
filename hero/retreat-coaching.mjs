@@ -11,7 +11,7 @@ export const retreatRoleTips={
  xiahouba:'推開同路小兵，替隊友爭取時間。'
 };
 
-export const hasRetreatCoaching=level=>[97,98,118,119,122].includes(level);
+export const hasRetreatCoaching=level=>[82,97,98,106,118,119,122,128].includes(level);
 
 export function retreatCoaching(b){
  if(!hasRetreatCoaching(b?.level)||b.over||b.paused||b.duel||b.introPending||b.mission?.done)return null;
@@ -25,7 +25,8 @@ export function retreatCoaching(b){
  if(healer)return tip(healer,name=>`同路有人受傷，${name}可以幫忙回血。`);
  if(!thirdWaveStarted(b))return null;
  const pursuers=b.enemies.filter(e=>e.hp>0&&(e.stunnedUntil||0)<=b.time);
- const close=(unit,enemy)=>enemy.lane===unit.lane&&enemy.x>=unit.x-.03&&enemy.x-unit.x<=.18;
+ const reach=(b.peachMode||b.sunMode) ? .17 : .18;
+ const close=(unit,enemy)=>enemy.lane===unit.lane&&enemy.x>=unit.x-.03&&enemy.x-unit.x<=reach;
  const shield=ready('shield',unit=>living.some(u=>u.lane===unit.lane&&u.x>.18&&!u.shield&&pursuers.some(e=>close(u,e))));
  if(shield)return tip(shield,name=>`追兵靠近，${name}可以幫同路隊友加盾。`);
  const pusher=ready('push',unit=>pursuers.some(e=>!e.boss&&close(unit,e)));

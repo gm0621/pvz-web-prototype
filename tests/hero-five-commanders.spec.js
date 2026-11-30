@@ -523,3 +523,104 @@ test('slow play and key moment settings persist without changing progress',async
   await expect(page.locator('#missionQuickAction')).toHaveText('全軍撤離');
  }
 });
+
+for(const [stage,title,hero,name,skill,effect] of [
+ [82,'麥城出走','guanyu','關羽','青龍斬','damage'],
+ [106,'五丈原歸途','liubei','劉備','仁德回春','heal'],
+ [128,'綿竹撤兵','zhangfei','張飛','燕人怒吼','push']
+])test(`stage ${stage} pauses and coaches manual withdrawal at slow speed`,async({page,hasTouch})=>{
+ const tap=(selector,options)=>hasTouch?page.locator(selector).tap(options):page.locator(selector).click(options);
+ await page.addInitScript(({key,stage})=>{
+  if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({
+   completed:stage-1,weapons:{guanyu:2},inventory:{grain:2},skillSeen:['liubei:1','guanyu:1','zhangfei:1']
+  }));
+  Element.prototype.requestFullscreen=undefined;
+ },{key,stage});
+ await page.route('**/hero/engine.mjs?*',async route=>{
+  const response=await route.fetch();
+  await route.fulfill({response,body:(await response.text()).replace('return {level,mission:','return window.coachedBattle={level,mission:')});
+ });
+ const speed=page.locator('#battleSpeed'),overlay=page.locator('#pauseOverlay'),tip=page.locator('#retreatCoaching');
+ const step=ms=>page.clock.runFor(ms);
+ const save=()=>page.evaluate(key=>localStorage.getItem(key),key);
+ const start=async()=>{
+  await tap('#startBtn');
+  await expect(page.locator('#storyTitle')).toHaveText(title);
+  await tap('#storySkip');
+  await expect(speed).toBeVisible();
+ };
+ await page.clock.install();
+ await page.goto(entry);
+ await start();
+ const beforeSave=await save();
+ await page.clock.pauseAt(await page.evaluate(()=>Date.now()+650));
+ await speed.selectOption('0.75');
+ await page.evaluate(()=>{coachedBattle.food=300;coachedBattle.nextSpawn=Infinity});
+ await tap(`#cards [data-hero=${hero}]`);
+ await tap('#lanes [data-lane="0"]',{position:{x:130,y:24}});
+ await step(100);
+ await page.evaluate(()=>{
+  const b=coachedBattle;
+  b.allies[0].x=.35;b.allies[0].lastAttack=1000;b.spawned=8;
+ });
+ await step(100);
+ await expect(overlay).toBeHidden();
+ await expect(page.locator('#missionChoices [data-action=retreat]')).toBeDisabled();
+ await page.evaluate(()=>{coachedBattle.nextSpawn=coachedBattle.time});
+ await step(100);
+ await expect(overlay).toContainText('第三波追兵到了，可以撤離！');
+ await expect(page.locator('#pauseRoutes')).toContainText(stage===82?'上路':'第 1路');
+ await expect(page.locator('#resumeBtn')).toBeInViewport({ratio:1});
+ await expect(tip).toBeHidden();
+ const time=await page.evaluate(()=>coachedBattle.time);
+ await step(1000);
+ expect(await page.evaluate(()=>({time:coachedBattle.time,spawned:coachedBattle.spawned}))).toEqual({time,spawned:9});
+ await tap('#resumeBtn');
+ await page.evaluate(()=>{coachedBattle.nextSpawn=coachedBattle.time});
+ await step(100);
+ expect(await page.evaluate(()=>coachedBattle.spawned)).toBe(10);
+ await expect(overlay).toBeHidden();
+ await page.evaluate(effect=>{
+  const b=coachedBattle;
+  b.nextSpawn=Infinity;
+  if(effect==='heal')b.allies[0].hp=b.allies[0].maxHp/2;
+  b.enemies=[{id:90004,lane:0,x:.525,hp:150,maxHp:150,lastAttack:1000,speed:0,rate:1000,damage:0}];
+ },effect);
+ await step(100);
+ if(effect==='damage')await expect(tip).toBeHidden();
+ await page.evaluate(()=>{coachedBattle.enemies[0].x=.5});
+ await step(100);
+ await expect(tip).toHaveAccessibleName(new RegExp(`點選${name}查看技能`));
+ const status=()=>page.evaluate(id=>{
+  const b=coachedBattle;
+  return {mp:b.heroResources[id].mp,ally:b.allies[0].hp,enemy:b.enemies[0].hp,x:b.enemies[0].x,ordered:b.mission.ordered};
+ },hero);
+ const before=await status();
+ await tap('#retreatCoaching');
+ const active=page.locator(`#activeSkills [data-skill-hero="${hero}"] [data-skill="0"]`);
+ await expect(active).toBeFocused();
+ await expect(active).toContainText(skill);
+ expect(await status()).toEqual(before);
+ await tap('#activeSkills [data-skill="0"]');
+ const after=await status();
+ expect(after.mp).toBe(before.mp-20);
+ expect(after.ordered).toBe(false);
+ if(effect==='heal')expect(after.ally).toBeGreaterThan(before.ally);
+ if(effect==='damage')expect(after.enemy).toBeLessThan(before.enemy);
+ if(effect==='push')expect(after.x).toBeGreaterThan(before.x);
+ expect(await save()).toBe(beforeSave);
+
+ await tap('#battleMenuButton');
+ await tap('#keyMomentPauseToggle');
+ await page.reload();
+ await start();
+ await expect(speed).toHaveValue('0.75');
+ await tap('#battleMenuButton');
+ await expect(page.locator('#keyMomentPauseToggle')).toHaveAttribute('aria-pressed','false');
+ await tap('#battleMenuClose');
+ await page.evaluate(()=>{coachedBattle.spawned=8;coachedBattle.nextSpawn=coachedBattle.time});
+ await step(100);
+ expect(await page.evaluate(()=>coachedBattle.spawned)).toBe(9);
+ await expect(overlay).toBeHidden();
+ await expect(page.locator('#missionQuickAction')).toBeEnabled();
+});

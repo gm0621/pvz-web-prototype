@@ -30,6 +30,8 @@ const stages=[
  {level:74,kind:'defense',chapter:13,title:'馬鳴閣道',terrain:'pass-defense',ending:'徐晃保住了閣道',next:'定軍山爭高地',selectArmy:true,laneTotal:5},
  {level:76,kind:'supply',stops:['定軍山營地','山路驛站','沔陽營地'],chapter:13,title:'漢中歸劉',terrain:'',ending:'曹操撤回長安，漢中由劉備掌握',next:'沔陽傳令',chapterEnd:'第十三章尾聲',nextChapter:'第十四章'},
  {level:97,kind:'withdrawal',chapter:17,title:'街亭撤離',terrain:'pass-defense',ending:'王平收攏散兵',next:'箕谷收兵',resultTitle:'全軍撤回'},
+ {level:106,kind:'withdrawal',chapter:18,title:'五丈原歸途',terrain:'pass-defense',ending:'諸葛亮病逝於五丈原',next:'棧道爭路',resultTitle:'全軍撤回',chapterEnd:'第十八章尾聲',nextChapter:'第十九章'},
+ {level:128,kind:'withdrawal',chapter:22,title:'綿竹撤兵',terrain:'pass-defense',ending:'諸葛瞻、諸葛尚與黃崇殉難',next:'成都議降',resultTitle:'撤回倖存隊伍'},
  {level:98,kind:'withdrawal',chapter:17,title:'箕谷收兵',terrain:'pass-defense',ending:'趙雲與鄧芝收兵回漢中',next:'陳倉糧盡',resultTitle:'全軍撤回'},
  {level:94,kind:'supply',stops:['越巂營地','山路驛站','滇池營地'],chapter:16,title:'南中收兵',terrain:'',ending:'諸葛亮回到成都',next:'漢中出師',chapterEnd:'第十六章尾聲',nextChapter:'第十七章'},
  {level:96,kind:'defense',chapter:17,title:'隴右響應',terrain:'pass-defense',ending:'蜀軍在隴右獲得響應',next:'街亭撤離'},
@@ -73,7 +75,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
  const waveLanes=[0,laneTotal-1,Math.floor(laneTotal/2)];
  const savedRecordLevel=Math.min(20,level-1);
  const cargo=kind==='supply',defense=kind==='defense',withdrawal=kind==='withdrawal',maicheng=level===82;
- const keyMoment=[97,98,118,119,122].includes(level);
+ const keyMoment=[82,97,98,106,118,119,122,128].includes(level);
  const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  page.on('requestfailed',request=>{

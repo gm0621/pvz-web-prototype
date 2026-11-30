@@ -87,6 +87,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
   }
 
   for(let i=0;i<135&&!await result.isVisible();i++){
+   if(await page.locator('#pauseOverlay[data-reminder]').isVisible())await resume();
    const text=await objective.textContent();
    if(level===102&&await quick.textContent()==='發送糧車'){
     await expect(lanes.nth(sent)).toHaveAttribute('data-supply-route','true');
@@ -126,12 +127,12 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
     paused=true;
    }
    if(level===106){
-    const wave=text.match(/第 (\d)／3 波 · (.)路來敵/);
+    const wave=text.match(/第 (\d)／3 波 · (.+?)路來敵/);
     if(wave&&!waves.has(wave[1]+wave[2])){
      await expect(buttons('retreat')).toBeDisabled();
      waves.add(wave[1]+wave[2]);
     }
-    if(!paused&&waves.has('2下')){
+    if(!paused&&waves.has('2第 4')){
      await pause();
      const before=await objective.textContent();
      await advance(2000);
@@ -188,7 +189,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
    await expect(page.locator('#waveText')).toContainText('已全數出現');
   }
   if(level===106){
-   expect([...waves]).toEqual(['1上','2下','3中']);
+   expect([...waves]).toEqual(['1第 1','2第 4','3第 3']);
    expect(retreated&&paused).toBe(true);
   }
   if(level===166)expect(repairs===2&&repairsSpent&&retreated).toBe(true);

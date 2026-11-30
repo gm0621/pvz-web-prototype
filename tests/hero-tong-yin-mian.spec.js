@@ -62,7 +62,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
   await tap('#commandDrawerClose');
  }
 
- async function play({level,title,terrain,ending,resultTitle},total=3){
+ async function play({level,title,terrain,ending,resultTitle},total=level===128?4:3){
   await expect(page.locator('#storyTitle')).toHaveText(title);
   await tap('#storySkip');
   if(level!==128){
@@ -80,7 +80,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
   let sent=0,escorted=0,retreated=false,forward=false,paused=false,sawFinalDefense=false;
   const warnings=new Set(),litRoutes=new Set(),sites=['山口','木橋','谷道'];
   const cargoLanes=[0,Math.floor(total/2),total-1];
-  const positions=total===3?['上','下','中']:['第 1','第 5','第 3'];
+  const positions=total===3?['上','下','中']:['第 1',`第 ${total}`,`第 ${Math.floor(total/2)+1}`];
   const cart=page.locator('#supplyCart');
   if(level===125){
    await expect(objective).toContainText('山口');
@@ -88,6 +88,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
   }
   if(level===128)await expect(buttons('retreat')).toBeDisabled();
   for(let i=0;i<135&&!await result.isVisible();i++){
+   if(await page.locator('#pauseOverlay[data-reminder]').isVisible())await resume();
    const text=await objective.textContent();
    if(level===125&&await quick.textContent()==='發送糧車'){
     await expect(lanes.nth(cargoLanes[sent])).toHaveAttribute('data-supply-route','true');
@@ -232,7 +233,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
  await tap('#chapterPicker > summary');
  await tap(`#chapterTabs [data-chapter="${chapter}"]`);
  await tap(`#chapterDots [data-level="${level}"]`);
- await play(stage,level===128?3:5);
+ await play(stage,level===128?4:5);
  const replay=await finish(stage,'+0',230);
  expect(replay.battleRecords[level]).toBeLessThanOrEqual(first.battleRecords[level]);
  await checkReload(next,replay);
