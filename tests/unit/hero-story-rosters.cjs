@@ -220,3 +220,36 @@ test('Jiang Wei uses the same active skills and passives in all four of his scen
   assert.equal(archer.shield||0,0);
  }
 });
+
+test('withdrawal advice checks the wave, lane, readiness and health without changing battle state',async()=>{
+ const {retreatCoaching}=await import('../../hero/retreat-coaching.mjs');
+ const b={
+  level:122,time:10,spawned:8,mission:{},allies:[
+   {heroId:'jiangwei',key:'liubei',lane:0,x:.3,hp:80,maxHp:100},
+   {heroId:'zhangyi',key:'guanyu',lane:0,x:.28,hp:100,maxHp:100},
+   {heroId:'liaohua',key:'zhangfei',lane:1,x:.3,hp:100,maxHp:100},
+   {heroId:'dongjue',key:'hero4',lane:1,x:.3,hp:100,maxHp:100}
+  ],
+  enemies:[{lane:0,x:.38,hp:100},{lane:1,x:.4,hp:100}],
+  roster:Object.fromEntries(['liubei','guanyu','zhangfei','hero4'].map(key=>[key,{skills:[{mp:20}]}])),
+  heroResources:Object.fromEntries(['jiangwei','zhangyi','liaohua','dongjue'].map(id=>[id,{mp:60,ready:[]}]))
+ };
+ const snapshot=JSON.stringify(b);
+ assert.equal(retreatCoaching(b),'');
+ assert.equal(JSON.stringify(b),snapshot);
+ b.spawned=9;
+ assert.match(retreatCoaching(b),/張翼/);
+ b.heroResources.zhangyi.ready[0]=11;
+ assert.match(retreatCoaching(b),/廖化/);
+ b.heroResources.liaohua.mp=19;
+ assert.match(retreatCoaching(b),/姜維/);
+ b.allies[0].hp=50;
+ assert.match(retreatCoaching(b),/姜維/);
+ b.allies[3].lane=0;
+ assert.match(retreatCoaching(b),/董厥/);
+ b.paused=true;
+ assert.equal(retreatCoaching(b),'');
+ b.paused=false;
+ b.level=118;
+ assert.equal(retreatCoaching(b),'');
+});

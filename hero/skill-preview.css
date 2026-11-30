@@ -7,3 +7,9 @@
 .compact-skill-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.compact-skill-list .skill-preview-button{width:100%;margin:0;min-height:48px;padding:8px;font-size:12px;border-color:#c5b583;background:#faf0d5;color:#214c3c;text-align:left}.compact-skill-list .skill-preview-button:hover{background:#f0d998}.skill-guide-list article>div{min-width:0}.deployment .compact-skill-list button{margin:0;padding:8px;font-size:12px}#campHeroes .compact-skill-list{grid-template-columns:1fr}
 
 .deployment-skill-picker summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:bold;font-size:13px;color:#315e4d}.deployment-skill-picker{margin:8px 0}@media(max-width:600px){.deployment .compact-skill-list{grid-template-columns:1fr}}
+
+.deployment .deployment-demo{
+ width:100%;margin:0 0 4px;padding:7px 10px;
+ background:#e7edda;color:#244a37;border-color:#9bac86;
+ font-weight:750;
+}

@@ -1,9 +1,9 @@
 import {stageLaneCount} from './battle-layout.mjs?v=fixed-fronts-1';
-import {STORY_GENERALS,STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=duangu-tazhong-1';
+import {STORY_GENERALS,STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=teamwork-tips-1';
 import {ADVANCED_GROWTH,growthBonuses,learningLevels} from './skill-growth.mjs?v=passive-feedback-1';
 export {growthBonuses,learningLevels,activeText} from './skill-growth.mjs?v=passive-feedback-1';
 import {PEACH_HEROES} from './hero-base.mjs?v=passive-feedback-1';
-import {FACTIONS,BLANK_PORTRAIT,ARCHER_ATLAS,factionFor} from './factions.mjs?v=duangu-tazhong-1';
+import {FACTIONS,BLANK_PORTRAIT,ARCHER_ATLAS,factionFor} from './factions.mjs?v=teamwork-tips-1';
 export const SLOTS=['liubei','guanyu','zhangfei','hero4','hero5'];
 export const DEFAULT_TEAM=['caocao','xiahoudun','caohong'];
 const skill=(id,name,text,mp,cooldown,level=1)=>({id,name,text,mp,cooldown,level});

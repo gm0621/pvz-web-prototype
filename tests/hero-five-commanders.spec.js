@@ -64,6 +64,23 @@ for(const {level,lanes,id,name,skill,remove,add,next,first,carry,route,mapRole,f
   if(!fourth)await sizes.selectOption(initial);
  }
  const card=picker.locator('article').filter({has:page.locator(`[data-choose=${id}]`)});
+ if(mapRole){
+  const before=await save(),demo=card.getByRole('button',{name:'看姜維出招'});
+  await expect(card).toContainText('替隊友爭取時間');
+  if(hasTouch)await demo.tap();else await demo.click();
+  await expect(page.locator('#skillPreview h2')).toHaveText('姜維 · 擋在關口');
+  await expect(page.locator('#skillPreview .practice-report')).toContainText('敵軍暫時無法行動');
+  await tap('#skillPreview [data-close]');
+  await expect(demo).toBeFocused();
+  expect(await save()).toEqual(before);
+  const healer=picker.locator('article:has([data-choose=dongjue])');
+  await expect(healer.getByAltText('董厥')).toHaveAttribute('src',/dong-jue-single\.webp/);
+  const healingDemo=healer.getByRole('button',{name:'看董厥出招'});
+  if(hasTouch)await healingDemo.tap();else await healingDemo.click();
+  await expect(page.locator('#skillPreview .practice-report')).toContainText('友軍回復');
+  await tap('#skillPreview [data-close]');
+  expect(await save()).toEqual(before);
+ }
  if(hasTouch)await card.locator('summary').tap();else await card.locator('summary').click();
  await tap(`[data-preview="${id}:active:1"]`);
  await expect(page.locator('#skillPreview h2')).toContainText(skill);
@@ -143,6 +160,28 @@ for(const {level,lanes,id,name,skill,remove,add,next,first,carry,route,mapRole,f
  }
 
  await read(()=>{commanderBattle.enemies=[];commanderBattle.allies[0].lastAttack=-10});
+ if(mapRole){
+  const coaching=page.locator('#retreatCoaching');
+  const healer=await read(()=>Object.keys(commanderBattle.roster).find(k=>commanderBattle.roster[k].heroId==='dongjue'));
+  await read(()=>{commanderBattle.allies[0].x=.28});
+  await deploy(healer,0);
+  const field=await page.locator('#field').boundingBox();
+  await read(()=>{
+   const leader=commanderBattle.allies[0];leader.hp=leader.maxHp/2;
+  });
+  await advance(100);
+  await expect(coaching).toHaveText('同路有人受傷，董厥可以幫忙回血。');
+  expect(await page.locator('#field').boundingBox()).toEqual(field);
+  await tap('#pauseBtn');
+  await advance(100);
+  await expect(coaching).toBeHidden();
+  await tap('#resumeBtn');
+  await advance(100);
+  await expect(coaching).toBeVisible();
+  await tap(`#cards [data-hero=${healer}]`);
+  await tap('#activeSkills [data-skill="0"]');
+  await expect(coaching).toBeHidden();
+ }
 
  await tap('#battleMenuButton');
  await tap('#battleMapButton');
@@ -241,7 +280,7 @@ for(const {level,lanes,id,name,skill,remove,add,next,first,carry,route,mapRole,f
  expect(saved.completed).toBe(completed);
  await expect(page.locator('#resultEarned')).toHaveText(previous>=level?'+0':'+80');
  expect(saved.heroGrowth[id]).toEqual({xp:50,weapon:1});
- expect(saved.heroGrowth[add].xp).toBe(0);
+ expect(saved.heroGrowth[add].xp).toBe(mapRole?20:0);
  if(level===118)expect(saved.heroGrowth.xiahouba).toEqual({xp:425,weapon:1});
  expect(saved.storyTeams[level].team).toContain(add);
  if(fourth)expect(saved.storyTeams[level].count).toBe(4);

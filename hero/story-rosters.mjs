@@ -1,4 +1,4 @@
-import {expressionPortrait} from './portrait-expressions.mjs?v=five-commanders-1';
+import {expressionPortrait} from './portrait-expressions.mjs?v=teamwork-tips-1';
 
 const active=(id,name,text,mp,cooldown,level)=>({id,name,text,mp,cooldown,level});
 const passive=(name,text,bonus,level)=>({name,text,bonus,level,type:'passive'});

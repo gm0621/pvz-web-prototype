@@ -1,6 +1,7 @@
 import {HISTORICAL_STAGES} from './history-stages.mjs?v=duangu-tazhong-1';
-import {stageFactionTitle} from './factions.mjs?v=duangu-tazhong-1';
-import {mountMissionQuick} from './mission-quick.mjs?v=duangu-tazhong-1';
+import {stageFactionTitle} from './factions.mjs?v=teamwork-tips-1';
+import {retreatCoaching} from './retreat-coaching.mjs?v=teamwork-tips-1';
+import {mountMissionQuick} from './mission-quick.mjs?v=teamwork-tips-1';
 import {ARMY_STYLE,TACTICS,SIGNATURES,doctrine,useTactic} from './army-doctrine.mjs?v=commander-audit-1';
 export function mountBattleFocus({getBattle,getSelected,toggleAutoSkill}){
  const $=id=>document.getElementById(id),battle=$('battle'),field=$('field');
@@ -34,7 +35,10 @@ export function mountBattleFocus({getBattle,getSelected,toggleAutoSkill}){
  menu.append($('battleMapButton'),$('supplies'),$('skillGuideButton'),$('battleKeyHint'));
  const sound=create('div');for(const source of document.querySelectorAll('.site-bar button')){if(source.id==='soundTest')continue;const proxy=button('',source.textContent,sound);proxy.onclick=()=>source.click();proxy.dataset.soundSource=source.id||'sfx'}menu.append(sound);
  const explanation=create('p',null,'點場上武將或使用友軍選單，技能與調動會切換到同一人。自動技能預設關閉，開啟後依 MP、冷卻及目標狀況施放；本場有效。任務與調動面板不會暫停戰鬥，可隨時收起。');menu.append(explanation);const tutorial=button('showBattleGuide','操作教學',menu);tutorial.onclick=()=>{close();const guide=$('firstGuide');guide.hidden=false;guide.classList.remove('guide-quiet');guide.dataset.step='manual';guide.dataset.lastStep='manual';guide.dataset.shownAt=String(getBattle()?.time||0);$('guideTitle').textContent='選將 → 點地移動 → 按技能';$('guideText').textContent='點兵卡再點路線出兵。點場上友軍調動，普通攻擊自動進行；長篇說明在「詳情」。';$('guideDismiss').textContent='知道了'};
- dock.append(bar,quick,$('activeSkills'),$('cards'));
+ const coaching=create('p','retreatCoaching');
+ coaching.setAttribute('role','status');
+ coaching.hidden=true;
+ dock.append(coaching,bar,quick,$('activeSkills'),$('cards'));
  field.append($('bossHud'),$('firstGuide'),$('commandFeedback'));
  const toast=create('p','battleToast');toast.setAttribute('role','status');toast.hidden=true;field.append(toast);
  // All frequently used controls stay on the stage; informational copy is on demand.
@@ -52,6 +56,11 @@ export function mountBattleFocus({getBattle,getSelected,toggleAutoSkill}){
   const option=$('unitSelect').selectedOptions[0];if(option&&u?.heroId){const r=b.heroResources[u.heroId];option.textContent=option.textContent.split(' · MP')[0]+' · MP '+Math.floor(r.mp)+'/60'}
   if(!u&&current?.panel===orders)close();
   const panel=$('chapterMission');if(panel&&panel.parentElement!==mission)mission.append(panel);
+  coaching.hidden=b.over||![119,122].includes(b.level);
+  if(!coaching.hidden){
+   const tip=retreatCoaching(b);
+   if(coaching.textContent!==tip)coaching.textContent=tip;
+  }
   updateMissionQuick(b);buttons.missionDrawer.hidden=!b.mission;if(b.mission)buttons.missionDrawer.title=$('missionObjective')?.textContent||'本關任務';
   for(const lane of $('lanes').children){let marker=lane.querySelector('.tactic-trap');const trap=army.traps.find(t=>t.lane===Number(lane.dataset.lane));if(trap){if(!marker){marker=create('span');marker.className='tactic-trap';lane.append(marker)}marker.textContent='伏';marker.style.left=(trap.x*100)+'%';marker.title='伏兵待命 '+Math.ceil(trap.until-b.time)+' 秒'}else marker?.remove()}
   const guide=$('firstGuide');if(guide&&!guide.hidden){if(guide.dataset.step!==guide.dataset.lastStep){guide.dataset.lastStep=guide.dataset.step;guide.dataset.shownAt=b.time}guide.classList.toggle('guide-quiet',b.time-Number(guide.dataset.shownAt)>7)}

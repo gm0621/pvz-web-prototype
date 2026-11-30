@@ -1,11 +1,11 @@
-import {paintPortrait} from './factions.mjs?v=duangu-tazhong-1';
-import {renderTeamDuel} from './team-duel-view.mjs?v=duangu-tazhong-1';
+import {paintPortrait} from './factions.mjs?v=teamwork-tips-1';
+import {renderTeamDuel} from './team-duel-view.mjs?v=teamwork-tips-1';
 import {renderDuelCinematic} from './duel-cinematic.mjs?v=passive-feedback-1';
 import {duelPattern} from './duel-patterns.mjs?v=passive-feedback-1';
-import {renderDuelEntrance} from './duel-entrance.mjs?v=duangu-tazhong-1';
-import {HEROES,enemyArt,STAGES} from './story.mjs?v=duangu-tazhong-1';
-import {hitSound} from './audio.mjs?v=duangu-tazhong-1';
-import {duelBeats,duelBeat} from './engine.mjs?v=duangu-tazhong-1';
+import {renderDuelEntrance} from './duel-entrance.mjs?v=teamwork-tips-1';
+import {HEROES,enemyArt,STAGES} from './story.mjs?v=teamwork-tips-1';
+import {hitSound} from './audio.mjs?v=teamwork-tips-1';
+import {duelBeats,duelBeat} from './engine.mjs?v=teamwork-tips-1';
 export function renderDuel(b){
  const d=b.duel,dialog=document.getElementById('duelDialog');if(!d)return;
  dialog.dataset.team=String(d.format==='two-v-one');

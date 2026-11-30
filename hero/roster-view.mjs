@@ -1,12 +1,13 @@
 import {stageLaneCount} from './battle-layout.mjs?v=fixed-fronts-1';
-import {STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=duangu-tazhong-1';
-import {skillButtons} from './skill-preview.mjs?v=duangu-tazhong-1';
-import {campGrowthCard} from './camp-growth.mjs?v=duangu-tazhong-1';
+import {STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=teamwork-tips-1';
+import {previewSkill,skillButtons} from './skill-preview.mjs?v=teamwork-tips-1';
+import {retreatRoleTips} from './retreat-coaching.mjs?v=teamwork-tips-1';
+import {campGrowthCard} from './camp-growth.mjs?v=teamwork-tips-1';
 import {learnedPassives,passiveName} from './passive-feedback.mjs?v=five-commanders-1';
-import {GENERALS,ALL_GENERALS,DEFAULT_TEAM,SLOTS,heroLevel,growthHint,growthBonuses,nextLesson,activeText,caoLineupForStage,buyHeroWeapon,weaponRank} from './roster.mjs?v=duangu-tazhong-1';
-import {paintPortrait} from './factions.mjs?v=duangu-tazhong-1';
+import {GENERALS,ALL_GENERALS,DEFAULT_TEAM,SLOTS,heroLevel,growthHint,growthBonuses,nextLesson,activeText,caoLineupForStage,buyHeroWeapon,weaponRank} from './roster.mjs?v=teamwork-tips-1';
+import {paintPortrait} from './factions.mjs?v=teamwork-tips-1';
 import {HISTORICAL_STAGES} from './history-stages.mjs?v=duangu-tazhong-1';
-import {restorationSites} from './history-missions.mjs?v=duangu-tazhong-1';
+import {restorationSites} from './history-missions.mjs?v=teamwork-tips-1';
 const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
 export function skillSummary(g,level){const bonus=growthBonuses(g,level);return [...g.skills.map(s=>({...s,type:'active'})),...g.passives].sort((a,b)=>a.level-b.level).map(s=>`${level<s.level?'🔒 Lv.'+s.level:s.type==='active'?'主動':'被動'}｜${s.name}：${s.type==='active'?activeText(g,s,level):s.text}${s.type==='active'?`（${s.mp} MP／${Math.max(1,s.cooldown-(bonus.cooldownReduction||0))} 秒）`:''}`).join('\n')}
 
@@ -39,7 +40,7 @@ export function openDeployment({level,progress,save,onStart,onCancel}){
  const required=new Set(config?.required);
  dialog.replaceChildren();
  const title=el('h2','點將出征');
- const intro=el('p','點技能看介紹與展示。'+(config?'劇情主將會固定在隊伍裡。其他人選是遊戲搭配。':''));
+ const intro=el('p','點「看一招」看武將怎麼出手。'+(config?'劇情主將會固定在隊伍裡。其他人選是遊戲搭配。':''));
  const status=el('p'),grid=el('div');grid.className='roster-grid';
  const error=el('p');error.setAttribute('role','status');
  const go=el('button','出發 →');go.id='deploymentStart';go.className='gold-button';
@@ -64,10 +65,16 @@ export function openDeployment({level,progress,save,onStart,onCancel}){
   const name=el('h3',`${g.name} · ${g.role}`);
   const stats=el('p',`Lv.${lv} · 經驗 ${h.xp} · 兵器 ${weaponRank(progress,id)}/3 · MP 60 · ${growthHint(g,h.xp)}`);
   const skills=el('details');skills.className='deployment-skill-picker';
-  skills.append(el('summary','技能介紹與展示 ▸'),skillButtons(id,g,lv));
+  skills.append(el('summary','全部技能 ▸'),skillButtons(id,g,lv));
   const button=el('button');button.dataset.choose=id;
   button.onclick=()=>{team=team.includes(id)?team.filter(x=>x!==id):[...team,id];render()};
-  card.append(img,name,stats,skills,button);grid.append(card);
+  const demo=el('button','看一招 ▸');
+  demo.type='button';demo.className='quiet-button deployment-demo';
+  demo.setAttribute('aria-label',`看${g.name}出招`);
+  demo.onclick=()=>previewSkill(id,g.skills[0],false,lv,demo);
+  card.append(img,name);
+  if(retreatRoleTips[id])card.append(el('p',retreatRoleTips[id]));
+  card.append(demo,stats,skills,button);grid.append(card);
   return {id,button};
  });
  function render(){

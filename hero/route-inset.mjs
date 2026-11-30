@@ -1,4 +1,4 @@
-import {mapPersonSvg} from './characters.mjs?v=duangu-tazhong-1';
+import {mapPersonSvg} from './characters.mjs?v=teamwork-tips-1';
 
 const standardHeight=304,dualHeight=374;
 

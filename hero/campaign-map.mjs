@@ -1,6 +1,6 @@
-import {routeInset,routeInsetSvg} from './route-inset.mjs?v=duangu-tazhong-1';
-import {stagePeople,mapPersonSvg,renderMatchup} from './characters.mjs?v=duangu-tazhong-1';
-import {stageFactionTitle} from './factions.mjs?v=duangu-tazhong-1';
+import {routeInset,routeInsetSvg} from './route-inset.mjs?v=teamwork-tips-1';
+import {stagePeople,mapPersonSvg,renderMatchup} from './characters.mjs?v=teamwork-tips-1';
+import {stageFactionTitle} from './factions.mjs?v=teamwork-tips-1';
 import {HISTORICAL_STAGES} from './history-stages.mjs?v=duangu-tazhong-1';
 // Approximate regional placement, not historical borders or a surveyed route.
 export const MAP_PLACES={

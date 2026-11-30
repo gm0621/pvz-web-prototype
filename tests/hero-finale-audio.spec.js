@@ -1,7 +1,7 @@
 const {test,expect}=require('@playwright/test');
 
 const entry=process.env.HERO_TEST_ENTRY||'/hero/';
-const audioPath='audio.mjs?v=duangu-tazhong-1';
+const audioPath='audio.mjs?v=teamwork-tips-1';
 const key='heroLegendProgress_v1';
 const ending='西晉一統・章末';
 const bonuses=[
