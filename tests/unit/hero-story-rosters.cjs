@@ -184,3 +184,39 @@ test('Taoxi skill combinations preserve longer stops and protect the intended al
  assert.deepEqual([jiang.shield,ba.shield,archer.shield],[55,55,0],'the master technique does not replace a stronger shield');
  assert.equal(battle.masterCast.heroId,'xiahouba');
 });
+
+test('Jiang Wei uses the same active skills and passives in all four of his scenario battles',async()=>{
+ const {createBattle,normalizeProgress,configureStoryRoster,heroesForLevel,deploy,castActive,damageAlly}=await load();
+ const progress=normalizeProgress({heroGrowth:{jiangwei:{xp:405,weapon:2}}});
+ for(const level of [118,119,122,124]){
+  const battle=createBattle(level,42);
+  configureStoryRoster(battle,progress,heroesForLevel(level).archer);
+  assert.equal(battle.roster.liubei.heroId,'jiangwei');
+  assert.equal(battle.roster.liubei.heroLevel,7);
+  assert.equal(battle.weapons.liubei,2);
+  battle.time=10;
+  battle.food=300;
+  assert.ok(deploy(battle,'liubei',0));
+  assert.ok(deploy(battle,'archer',1));
+  const [commander,archer]=battle.allies;
+  const close={id:90,lane:0,x:.22,hp:250,maxHp:250};
+  const offLane={id:91,lane:1,x:.22,hp:250,maxHp:250};
+  battle.enemies=[close,offLane];
+
+  const hp=commander.hp;
+  damageAlly(battle,commander,12);
+  assert.equal(commander.hp,hp-10);
+  assert.ok(castActive(battle,'liubei',0));
+  assert.deepEqual([close.hp,close.stunnedUntil,battle.heroResources.jiangwei.mp],[225,12,40]);
+  assert.ok(castActive(battle,'liubei',1));
+  assert.deepEqual([close.hp,close.stunnedUntil,battle.heroResources.jiangwei.mp],[150,12,0]);
+  assert.equal(castActive(battle,'liubei',2),false);
+
+  battle.heroResources.jiangwei.mp=60;
+  assert.ok(castActive(battle,'liubei',2));
+  assert.deepEqual([close.hp,close.stunnedUntil,battle.heroResources.jiangwei.mp],[65,13,10]);
+  assert.equal(offLane.hp,250);
+  assert.equal(commander.shield,40);
+  assert.equal(archer.shield||0,0);
+ }
+});

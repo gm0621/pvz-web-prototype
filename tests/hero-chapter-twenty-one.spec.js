@@ -1,4 +1,6 @@
 const {test,expect}=require('@playwright/test');
+const entry=process.env.HERO_TEST_ENTRY||'/hero/';
+const jiangWeiExperience={118:0,119:20,122:40,124:60};
 const saveKey='heroLegendProgress_v1';
 const stages=[
  {name:'段谷撤兵',route:'鍾題 → 段谷',leader:'姜維',guest:'姜維',opponent:'鄧艾',marker:true,kind:'withdraw',year:256,outcome:'蜀軍在段谷戰敗'},
@@ -9,7 +11,7 @@ const stages=[
  {name:'劍閣守關',route:'漢壽 → 劍閣',leader:'姜維',guest:'張翼',opponent:'鍾會',marker:true,kind:'pass-defense',year:263,outcome:'劍閣擋住了鍾會'}
 ];
 
-test('stage 118 continues through Jiange and keeps campaign saves on touch screens',async({page})=>{
+test('stage 118 continues through Jiange and keeps campaign saves on touch screens',async({page,baseURL})=>{
  test.setTimeout(300000);
  const {expressionPortrait}=await import('../hero/portrait-expressions.mjs');
  const errors=[];
@@ -34,6 +36,7 @@ test('stage 118 continues through Jiange and keeps campaign saves on touch scree
  const tap=selector=>page.locator(selector).tap();
  const advance=ms=>page.clock.runFor(ms);
  const snapshot=()=>page.evaluate(()=>({time:window.chapterBattle.time,mission:window.chapterBattle.mission}));
+ const commander=page.locator('#deployment article:has([data-choose=jiangwei])');
  const readSave=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),saveKey);
  async function queueFinalWave(){
   await page.evaluate(()=>{
@@ -42,11 +45,35 @@ test('stage 118 continues through Jiange and keeps campaign saves on touch scree
    battle.nextSpawn=battle.time+2;
   });
  }
- async function controlledBattle(waitForWaves=false){
+ async function controlledBattle(waitForWaves=false,growth){
   await tap('#storySkip');
-  if(await page.locator('#deployment').isVisible())await tap('#deploymentStart');
+  if(growth){
+   const {xp,rank,lanes,fourth}=growth;
+   const fixed=commander.locator('[data-choose=jiangwei]');
+   await expect(fixed).toBeDisabled();
+   await expect(fixed).toHaveAttribute('aria-pressed','true');
+   await expect(commander).toContainText(`經驗 ${xp} · 兵器 ${rank}/3`);
+   await expect(page.locator('#deployment .deployment-layout')).toHaveText(`本關戰線：${lanes} 路`);
+   if(fourth){
+    const sizes=page.getByRole('combobox',{name:'武將名額'});
+    expect(await sizes.locator('option').evaluateAll(options=>options.map(option=>option.value))).toEqual(['3','4']);
+    await sizes.selectOption('4');
+    await expect(page.locator('#deploymentStart')).toBeDisabled();
+    await tap('#deployment [data-choose=dongjue]');
+   }
+   await tap('#deploymentStart');
+  }
   await expect(page.locator('#battle')).toBeVisible({timeout:25000});
   await expect(page.locator('#battleTitle')).toContainText('蜀漢軍');
+  if(growth){
+   await expect(page.locator('.lane')).toHaveCount(growth.lanes);
+   if(growth.fourth)await expect(page.locator('#cards [data-hero=hero4]')).toContainText('董厥');
+   expect(await page.evaluate(()=>({
+    id:window.chapterBattle.roster.liubei.heroId,
+    rank:window.chapterBattle.weapons.liubei,
+    skills:window.chapterBattle.roster.liubei.skills.map(skill=>[skill.name,skill.level,skill.mp])
+   }))).toEqual({id:'jiangwei',rank:growth.rank,skills:[['擋在關口',1,20],['回槍反擊',3,40],['劍閣不退',7,50]]});
+  }
   expect((await readSave()).weapons.guanyu).toBe(2);
   await page.locator('#battleSpeed').selectOption('2');
   // Only enemy waves and starting food are sandboxed. Mission and save paths run through UI.
@@ -139,7 +166,7 @@ test('stage 118 continues through Jiange and keeps campaign saves on touch scree
   await tap(`#chapterDots [data-level="${level}"]`);
  }
 
- await page.goto('/hero/');
+ await page.goto(entry);
  await page.clock.pauseAt(await page.evaluate(()=>Date.now()+700));
  await expect(page.locator('#homeProgress')).toContainText('118 / 142');
  await expect(page.locator('#homeChapterCount')).toHaveText('主篇 142 關');
@@ -147,10 +174,11 @@ test('stage 118 continues through Jiange and keeps campaign saves on touch scree
  await expect(page.locator('#chapterDots [data-level="120"]')).toBeDisabled();
  await choose(20,118);
  await expect(page.locator('#storyTitle')).toHaveText('洮西收兵');
- await controlledBattle();
+ await controlledBattle(false,{xp:0,rank:0,lanes:3});
  await withdraw();
  await advance(300);
  await expect(page.locator('#resultEarned')).toHaveText('+0');
+ expect((await readSave()).heroGrowth.jiangwei).toEqual({xp:20,weapon:0});
  await camp();
  await expect(page.locator('#campContinue')).toContainText('第二十章尾聲');
  await tap('#campContinue');
@@ -182,7 +210,9 @@ test('stage 118 continues through Jiange and keeps campaign saves on touch scree
   await expect(page.locator('.history-sources a').first()).toBeVisible();
   await expect(page.locator('.history-sources a').first()).toHaveAttribute('href',/wikisource/);
   await tap('#storyDetails header button');
-  await controlledBattle(stage.kind==='pass-defense');
+  const xp=jiangWeiExperience[level],rank=level>119?1:0;
+  const growth=xp===undefined?undefined:{xp,rank,lanes:level===124?5:4,fourth:level===122};
+  await controlledBattle(stage.kind==='pass-defense',growth);
 
   await tap('#battleMenuButton');
   await tap('#battleMapButton');
@@ -237,12 +267,13 @@ test('stage 118 continues through Jiange and keeps campaign saves on touch scree
   await expect(page.locator('#resultText')).toContainText(stage.outcome);
   if(level===124){
    await expect(page.locator('#resultRetrySave')).toBeVisible();
-   expect(await readSave()).toMatchObject({completed:123,coins:550});
+   expect(await readSave()).toMatchObject({completed:123,coins:490,heroGrowth:{jiangwei:{xp:60,weapon:1}}});
    while(await page.locator('#skillIntro[open]').isVisible())await tap('#skillIntroContinue');
    await page.evaluate(()=>window.blockSave=false);
    await tap('#resultRetrySave');
   }
-  expect(await readSave()).toMatchObject({completed:level,coins:230+80*index,weapons:{guanyu:2},inventory:{grain:2}});
+  expect(await readSave()).toMatchObject({completed:level,coins:230+80*index-(level>119?60:0),weapons:{guanyu:2},inventory:{grain:2}});
+  if(growth)expect((await readSave()).heroGrowth.jiangwei).toEqual({xp:xp+20,weapon:rank});
   await camp();
   await expect(page.locator('#campTitle')).toContainText(stage.name);
   await tap('[data-talk=guanyu]');
@@ -251,10 +282,17 @@ test('stage 118 continues through Jiange and keeps campaign saves on touch scree
   await expect(portrait).toHaveAttribute('src',expressionPortrait(stage.guest));
   await portrait.evaluate(img=>img.decode());
   await tap('#campTalkNext');
+  if(level===119){
+   await tap('[data-shop=weapons]');
+   await tap('[data-buy-hero=jiangwei]');
+   await expect(page.locator('#campCoins')).toHaveText('170');
+   expect((await readSave()).heroGrowth.jiangwei).toEqual({xp:40,weapon:1});
+   await tap('#campShopBack');
+  }
   if(level===124){
    await tap('[data-shop=items]');
    await tap('[data-buy=herb]');
-   await expect(page.locator('#campCoins')).toHaveText('605');
+   await expect(page.locator('#campCoins')).toHaveText('545');
    await tap('#campShopBack');
    await expect(page.locator('#campContinue')).toContainText('第二十一章尾聲');
   }
@@ -266,18 +304,22 @@ test('stage 118 continues through Jiange and keeps campaign saves on touch scree
  await expect(page.locator('#storyTitle')).toHaveText('陰平越險');
  await page.reload();
  await expect(page.locator('#homeProgress')).toContainText('124 / 142');
- const cleared={completed:124,coins:605,weapons:{guanyu:2},inventory:{grain:2,herb:1}};
+ const cleared={completed:124,coins:545,weapons:{guanyu:2},inventory:{grain:2,herb:1}};
  expect(await readSave()).toMatchObject(cleared);
  const best=(await readSave()).battleRecords[124];
  await choose(21,124);
- await controlledBattle(true);
+ await controlledBattle(true,{xp:80,rank:1,lanes:5});
+ await tap('#cards [data-hero=liubei]');
+ await expect(page.locator('#activeSkills [data-skill="1"]')).toContainText('回槍反擊');
+ await expect(page.locator('#activeSkills [data-skill="1"]')).toBeEnabled();
+ await expect(page.locator('#activeSkills [data-skill="2"]')).toBeHidden();
  await queueFinalWave();
  await advance(31000);
  await expect(page.locator('#resultEarned')).toHaveText('+0');
  await expect(page.locator('#resultRecordBest')).toContainText('個人最佳');
- expect(await readSave()).toMatchObject({...cleared,battleRecords:{124:best}});
+ expect(await readSave()).toMatchObject({...cleared,battleRecords:{124:best},heroGrowth:{jiangwei:{xp:100,weapon:1}}});
 
- await page.goto('/hero/people.html',{waitUntil:'domcontentloaded'});
+ await page.goto(new URL('people.html',new URL(entry,baseURL)).href,{waitUntil:'domcontentloaded'});
  for(const [query,name,levels] of [['士載','鄧艾',[119,120,121,122,124]],['士季','鍾會',[122,123,124]],['元儉','廖化',[119,122,123,124]],['伯恭','張翼',[119,122,123,124]]]){
   await page.locator('#peopleSearch').fill(query);
   const card=page.locator(`[data-person="${name}"]`);

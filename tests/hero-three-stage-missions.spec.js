@@ -1,5 +1,6 @@
 const {test,expect}=require('@playwright/test');
 
+const entry=process.env.HERO_TEST_ENTRY||'/hero/';
 const saveKey='heroLegendProgress_v1';
 const stages=[
  {level:138,kind:'defense',chapter:24,title:'西陵守圍',terrain:'pass-defense',ending:'陸抗拿回西陵，晉軍撤退',next:'襄陽交印',resultTitle:'西陵守備完成'},
@@ -52,7 +53,7 @@ test('stage 71 opens from home with an old save before and after reload',async({
  await page.addInitScript(key=>{
   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({completed:70,coins:150,inventory:{grain:2}}));
  },saveKey);
- await page.goto('/hero/');
+ await page.goto(entry);
  for(const reload of [false,true]){
   if(reload)await page.reload();
   await expect(page.locator('#homeProgress')).toHaveText('已完成 70 / 142 關 · 下一站：宕渠收兵',{timeout:12000});
@@ -84,7 +85,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
   Element.prototype.requestFullscreen=undefined;
  },{level,saveKey,sun,savedRecordLevel});
  await page.clock.install({time:new Date('2026-11-27T00:00:00Z')});
- await page.goto('/hero/');
+ await page.goto(entry);
  const continueStory=page.locator(bonusButton?`#${bonusButton}`:'#startBtn');
  if(bonusButton)await expect(page.locator(`#${bonusButton}Progress`)).toContainText(`${bonusClears-1} /`);
  else await expect(page.locator('#homeProgress'),`Saved stage on home screen. Script errors: ${errors.join('; ')}`).toContainText(`下一站：${stage.title}`,{timeout:12000});
