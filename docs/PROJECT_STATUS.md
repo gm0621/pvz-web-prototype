@@ -20,6 +20,13 @@ npm run test:hero:engine
 npx playwright test --config=playwright.hero-input.config.js
 ```
 
+## 2026-11-30 段谷與沓中流程複測
+
+- 確認正式遊戲與圖鑑資源維持 `e5914aa`。複測提交 `e4ede84` 已完成 Pages 部署。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=e5914aa) · [人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=e5914aa) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46342498802)
+- 第 119、122 關都確認姜維固定在出戰名單、四路、可派三或四將。第三波首隊到場才開放撤離，所有在場友軍回到左側才結算。核對戰前與戰場行軍圖、圖鑑、營地與接第 120、123 關；首勝發 80 軍資，重玩不重發。
+- 同一份舊存檔從第 118 關跑到第 124 關，確認姜維每場成功出戰加 20 經驗，第 119 關營地購買的兵器隨武將進入第 122、124 關。劍閣結算後解鎖「回槍反擊」，重玩可使用。另驗證儲存失敗重試與重整。引擎回歸涵蓋這四關的三項主動技能、被動、MP 和傷害。
+- 459 項引擎測試通過。正式站用 Chromium 320×568、WebKit 390×844 手機與 WebKit 820×1180 平板模擬，通過 15 項關卡與圖鑑檢查、6 項正常敵波全程觸控，以及 2 項連續舊存檔流程。部署後另跑 4 項第 119、122 關的手機和平板驗證，並核對 49 份發布資源。程式庫更新包含回歸測試與交接紀錄。
+
 ## 2026-11-30 段谷與沓中劇情選將
 
 - 已發布 `e5914aa`，資源版本 `duangu-tazhong-1`。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=e5914aa) · [人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=e5914aa) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46340361035)
