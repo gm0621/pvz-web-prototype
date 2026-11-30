@@ -20,6 +20,14 @@ npm run test:hero:engine
 npx playwright test --config=playwright.hero-input.config.js
 ```
 
+## 2026-11-30 街亭、箕谷與洮西撤離複測
+
+- 複測提交 `eb63807` 已完成 Pages 部署。正式遊戲與圖鑑資源為 `91d3837`、`retreat-coaching-2`。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=91d3837) · [部署紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46351502277)
+- 第 97、98、118 關在 0.75× 下於第九隊到場時停一次，繼續後後續追兵到場不再暫停。已核對點提示選中武將與技能聚焦，手動按技能才扣 MP，實測王平加盾、鄧芝回血與夏侯霸推退追兵。
+- 用同一個瀏覽器關閉共用提醒，再重整後依序進入三關，確認 0.75× 和關閉設定都保留。第三波可照常下令撤離。
+- 正常敵波首勝及重玩逐別測王平、鄧芝、趙雲留在前方。指定武將未撤回時不結算或寫入通關，歸隊後通關。另由引擎確認箕谷缺少任一指定武將時的限制。舊兵器、進度及首勝軍資重整後保留，重玩不重領。
+- 463 項引擎測試、本機 21 項手機和平板瀏覽器模擬通過。正式站通過 12 項組合流程與設定檢查，以及 3 項 WebKit 平板正常敵波首勝及重玩。核對 8 份正式站資源。本次程式庫更新為回歸測試與交接紀錄。
+
 ## 2026-11-30 街亭、箕谷與洮西的撤離接應
 
 - 已發布 `91d3837`，資源版本 `retreat-coaching-2`。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=91d3837) · [人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=91d3837) · [部署紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46350336024)
