@@ -859,7 +859,7 @@ test('stage 115 preserves each supply batch and saves the transition to stage 11
  expect(errors).toEqual([]);
 });
 
-for(const [level,title] of [[117,'南安糧盡'],[118,'洮西收兵'],[119,'段谷撤兵']])test(`stage ${level} cannot settle an empty retreat and accepts a single surviving soldier`,async({page,hasTouch})=>{
+for(const [level,title] of [[117,'南安糧盡'],[118,'洮西收兵'],[119,'段谷撤兵'],[122,'沓中脫身']])test(`stage ${level} cannot settle an empty retreat and accepts a single surviving soldier`,async({page,hasTouch})=>{
  const entry=process.env.HERO_TEST_ENTRY||'/hero/';
  const press=(selector,options)=>hasTouch?page.locator(selector).tap(options):page.locator(selector).click(options);
  const advance=ms=>page.clock.runFor(ms);

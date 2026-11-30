@@ -19,9 +19,9 @@ const stages=[
  {level:158,kind:'defense',chapter:27,title:'湨水反擊',terrain:'pass-defense',ending:'成都王在湨水得勝並渡河',next:'惠帝復位',resultTitle:'湨水渡路守住',bonusButton:'homeExtra',bonusClears:16},
  {level:172,kind:'supply',stops:['西行路口','途中驛站','長安城門'],chapter:29,title:'長安西行',terrain:'',ending:'張方把晉惠帝和司馬穎從洛陽帶往長安',resultTitle:'西行補給送達',bonusButton:'homeChangan',bonusClears:6,peaceful:true},
  {level:109,kind:'defense',chapter:19,title:'漢中整軍',terrain:'pass-defense',ending:'漢中的隊伍整備完成',next:'涪城轉運'},
- {level:122,kind:'withdrawal',chapter:21,title:'沓中脫身',terrain:'pass-defense',ending:'姜維趕過陰平橋頭',next:'漢壽會師',resultTitle:'全軍撤回'},
+ {level:122,kind:'withdrawal',chapter:21,title:'沓中脫身',terrain:'pass-defense',ending:'姜維趕過陰平橋頭，魏軍沒能及時攔住',next:'漢壽會師',resultTitle:'全軍撤回',campGuest:'廖化',nextMission:'會師守備',selectThree:['jiangwei','liaohua','zhangyi']},
  {level:143,kind:'supply',stops:['石頭城外','途中驛站','洛陽城門'],chapter:25,title:'孫皓入洛',terrain:'',ending:'孫皓到了洛陽，受封歸命侯',next:'太康裁兵',resultTitle:'隨行補給送達',bonusButton:'homeExtra',bonusClears:1,peaceful:true,sun:true},
- {level:119,kind:'withdrawal',chapter:21,title:'段谷撤兵',terrain:'pass-defense',ending:'蜀軍在段谷戰敗。姜維把散開的隊伍撤回，自請降官',next:'芒水相持',resultTitle:'全軍撤回',campGuest:'姜維',nextMission:'第 1／3 波'},
+ {level:119,kind:'withdrawal',chapter:21,title:'段谷撤兵',terrain:'pass-defense',ending:'蜀軍在段谷戰敗。姜維把散開的隊伍撤回，自請降官',next:'芒水相持',resultTitle:'全軍撤回',campGuest:'姜維',nextMission:'第 1／3 波',selectThree:['jiangwei','zhangyi','liaohua']},
  {level:120,kind:'defense',chapter:21,title:'芒水相持',terrain:'pass-defense',ending:'兩軍在芒水一帶相持。次年姜維得知魏國已平定東邊的叛軍，便撤回成都。',next:'侯和退屯',campGuest:'姜維',nextMission:'山口'},
  {level:135,kind:'supply',stops:['成都城外','途中驛站','洛陽城門'],chapter:23,title:'安樂公入洛',terrain:'',ending:'劉禪到洛陽後受封安樂公',next:'洛陽建晉',resultTitle:'隨行補給送達',peaceful:true},
  {level:71,kind:'withdrawal',chapter:13,title:'宕渠收兵',terrain:'pass-defense',ending:'張郃收攏隊伍，退回南鄭',next:'鄴城魏王',resultTitle:'保全撤離',selectArmy:true},
@@ -69,7 +69,7 @@ test('stage 71 opens from home with an old save before and after reload',async({
 
 for(const stage of stages)test(`stage ${stage.level} clears and replays from an old save on touch`,async({page})=>{
  test.setTimeout(420000);
- const {level,chapter,next,kind,bonusButton,bonusClears,stops,peaceful,sun,selectArmy}=stage;
+ const {level,chapter,next,kind,bonusButton,bonusClears,stops,peaceful,sun,selectArmy,selectThree}=stage;
  const {stageLaneCount}=await import('../hero/battle-layout.mjs');
  const laneTotal=stageLaneCount(level);
  const waveLanes=[0,laneTotal-1,Math.floor(laneTotal/2)];
@@ -114,7 +114,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
   await advance(100);
  }
  async function reinforce(escorted,replay){
-  const formation=withdrawal?(level===119&&replay?[0,1,2,3]:[0,1,2]):[waveLanes[2],waveLanes[0],waveLanes[1]];
+  const formation=withdrawal?(selectThree&&replay?[0,1,2,3]:[0,1,2]):[waveLanes[2],waveLanes[0],waveLanes[1]];
   const cards=page.locator('#cards .card:visible');
   for(const [slot,lane] of formation.entries()){
    const card=cards.nth(slot),archer=page.locator('#cards [data-hero=archer]');
@@ -152,12 +152,12 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
    const chosen=deployment.locator('[data-choose][aria-pressed=true]');
    for(let count=await chosen.count();count<wanted;count++)await deployment.locator('[data-choose][aria-pressed=false]').first().tap();
   }
-  if(level===118||level===119){
+  if(level===118||selectThree){
    const leader=deployment.locator('[data-choose=jiangwei]');
    await expect(leader).toHaveText('劇情出戰');
    await expect(leader).toBeDisabled();
   }
-  if(level===119){
+  if(selectThree){
    const sizes=deployment.getByRole('combobox',{name:'武將名額'});
    await expect(deployment.locator('.deployment-layout')).toHaveText('本關戰線：4 路');
    await expect(sizes).toHaveValue('3');
@@ -174,7 +174,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
   if(sun)await expect(page.locator('#cards [data-hero=zhangfei]')).toContainText('黃蓋');
   await expect(page.locator('#field')).toHaveAttribute('data-terrain',terrain);
   await expect(lanes).toHaveCount(laneTotal);
-  if(level===119){
+  if(selectThree){
    await expect(page.locator('#cards [data-hero=liubei]')).toContainText('姜維');
    const fourth=page.locator('#cards [data-hero=hero4]');
    if(replay)await expect(fourth).toContainText('董厥');
@@ -420,6 +420,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
    if(level===119)await expect(page.locator('#campTalkText')).toContainText('快點清各隊回來多少人');
    if(level===120)await expect(page.locator('#campTalkText')).toContainText('前面還守得很嚴');
    if(level===121)await expect(page.locator('#campTalkText')).toContainText('每一批都要派友軍一路護送');
+   if(level===122)await expect(page.locator('#campTalkText')).toContainText('橋過去了，還得數清楚有幾隊跟上');
    await expect(page.locator('#campTalkPortrait')).toHaveAttribute('alt',campGuest);
    await expect(page.locator('#campTalkText')).not.toBeEmpty();
    await tap('#campTalkNext');
@@ -485,7 +486,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
  await continueStory.tap();
  await play(stage);
  let first=await finish(stage,'+80',230,2);
- if(level===119)expect(first.storyTeams[119]).toEqual({count:3,team:['jiangwei','zhangyi','liaohua']});
+ if(selectThree)expect(first.storyTeams[level]).toEqual({count:3,team:selectThree});
  if(stage.nextMission){
   await tap('#storySkip');
   if(stage.nextWithRoster){
@@ -533,7 +534,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
  await tap(`#chapterDots [data-level="${level}"]`);
  await play(stage,true);
  const replay=await finish(stage,'+0',sun?50:230,3);
- if(level===119)expect(replay.storyTeams[119]).toEqual({count:4,team:['jiangwei','zhangyi','liaohua','dongjue']});
+ if(selectThree)expect(replay.storyTeams[level]).toEqual({count:4,team:[...selectThree,'dongjue']});
  expect(replay.battleRecords[level]).toBeLessThanOrEqual(first.battleRecords[level]);
  await checkReload(next,replay);
  expect(errors).toEqual([]);
