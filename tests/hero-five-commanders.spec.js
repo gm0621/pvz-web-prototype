@@ -47,6 +47,7 @@ for(const {level,lanes,id,name,skill,remove,add,next,first,carry,route,mapRole,f
  });
  await page.goto(entry);
  async function openStage(chapter,stage){
+  await expect(page.locator('#startBtn')).toBeEnabled({timeout:30000});
   await tap('#chapterPicker summary');
   await tap(`#chapterTabs [data-chapter="${chapter}"]`);
   await tap(`#chapterDots [data-level="${stage}"]`);
@@ -272,7 +273,7 @@ for(const {level,lanes,id,name,skill,remove,add,next,first,carry,route,mapRole,f
     await advance(1800);
     expect(await clock()).toBe(frozen);
     await tap('#resumeBtn');
-    for(let spawned=10;spawned<=(level===118?12:10);spawned++){
+    for(let spawned=10;spawned<=([118,119].includes(level)?12:10);spawned++){
      await read(()=>{commanderBattle.nextSpawn=commanderBattle.time});
      await advance(35);
      expect(await read(()=>commanderBattle.spawned)).toBe(spawned);

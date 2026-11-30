@@ -21,7 +21,7 @@ const stages=[
  {level:109,kind:'defense',chapter:19,title:'漢中整軍',terrain:'pass-defense',ending:'漢中的隊伍整備完成',next:'涪城轉運'},
  {level:122,kind:'withdrawal',chapter:21,title:'沓中脫身',terrain:'pass-defense',ending:'姜維趕過陰平橋頭',next:'漢壽會師',resultTitle:'全軍撤回'},
  {level:143,kind:'supply',stops:['石頭城外','途中驛站','洛陽城門'],chapter:25,title:'孫皓入洛',terrain:'',ending:'孫皓到了洛陽，受封歸命侯',next:'太康裁兵',resultTitle:'隨行補給送達',bonusButton:'homeExtra',bonusClears:1,peaceful:true,sun:true},
- {level:119,kind:'withdrawal',chapter:21,title:'段谷撤兵',terrain:'pass-defense',ending:'蜀軍在段谷戰敗',next:'芒水相持',resultTitle:'全軍撤回'},
+ {level:119,kind:'withdrawal',chapter:21,title:'段谷撤兵',terrain:'pass-defense',ending:'蜀軍在段谷戰敗。姜維把散開的隊伍撤回，自請降官',next:'芒水相持',resultTitle:'全軍撤回',campGuest:'姜維',nextMission:'第 1／3 波'},
  {level:120,kind:'defense',chapter:21,title:'芒水相持',terrain:'pass-defense',ending:'兩軍在芒水一帶相持',next:'侯和退屯'},
  {level:135,kind:'supply',stops:['成都城外','途中驛站','洛陽城門'],chapter:23,title:'安樂公入洛',terrain:'',ending:'劉禪到洛陽後受封安樂公',next:'洛陽建晉',resultTitle:'隨行補給送達',peaceful:true},
  {level:71,kind:'withdrawal',chapter:13,title:'宕渠收兵',terrain:'pass-defense',ending:'張郃收攏隊伍，退回南鄭',next:'鄴城魏王',resultTitle:'保全撤離',selectArmy:true},
@@ -113,8 +113,8 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
   await tap('#resumeBtn');
   await advance(100);
  }
- async function reinforce(escorted){
-  const formation=withdrawal?[0,1,2]:[waveLanes[2],waveLanes[0],waveLanes[1]];
+ async function reinforce(escorted,replay){
+  const formation=withdrawal?(level===119&&replay?[0,1,2,3]:[0,1,2]):[waveLanes[2],waveLanes[0],waveLanes[1]];
   const cards=page.locator('#cards .card:visible');
   for(const [slot,lane] of formation.entries()){
    const card=cards.nth(slot),archer=page.locator('#cards [data-hero=archer]');
@@ -152,16 +152,34 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
    const chosen=deployment.locator('[data-choose][aria-pressed=true]');
    for(let count=await chosen.count();count<wanted;count++)await deployment.locator('[data-choose][aria-pressed=false]').first().tap();
   }
-  if(level===118){
+  if(level===118||level===119){
    const leader=deployment.locator('[data-choose=jiangwei]');
    await expect(leader).toHaveText('劇情出戰');
    await expect(leader).toBeDisabled();
+  }
+  if(level===119){
+   const sizes=deployment.getByRole('combobox',{name:'武將名額'});
+   await expect(deployment.locator('.deployment-layout')).toHaveText('本關戰線：4 路');
+   await expect(sizes).toHaveValue('3');
+   await expect(deployment.locator('[data-choose][aria-pressed=true]')).toHaveCount(3);
+   if(replay){
+    await sizes.selectOption('4');
+    await expect(deployment.locator('#deploymentStart')).toBeDisabled();
+    await deployment.locator('[data-choose=dongjue]').tap();
+    await expect(deployment.locator('[data-choose][aria-pressed=true]')).toHaveCount(4);
+   }
   }
   if(await deployment.isVisible())await tap('#deploymentStart');
   await expect(page.locator('#battle')).toBeVisible({timeout:30000});
   if(sun)await expect(page.locator('#cards [data-hero=zhangfei]')).toContainText('黃蓋');
   await expect(page.locator('#field')).toHaveAttribute('data-terrain',terrain);
   await expect(lanes).toHaveCount(laneTotal);
+  if(level===119){
+   await expect(page.locator('#cards [data-hero=liubei]')).toContainText('姜維');
+   const fourth=page.locator('#cards [data-hero=hero4]');
+   if(replay)await expect(fourth).toContainText('董厥');
+   else await expect(fourth).toHaveCount(0);
+  }
   await page.locator('#battleSpeed').selectOption('2');
   let sent=0,escorted=0,retreated=false,forward=false,paused=false;
   const remainingCounts=new Set();
@@ -335,7 +353,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
     await resume();
     retreated=true;
    }
-   if(!retreated)await reinforce(escorted);
+   if(!retreated)await reinforce(escorted,replay);
    await advance(1000);
   }
   slowBattle=false;
@@ -382,6 +400,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
   if(campGuest){
    await tap('#camp [data-talk=guanyu]');
    await expect(page.locator('#campTalkName')).toHaveText(campGuest);
+   if(level===119)await expect(page.locator('#campTalkText')).toContainText('快點清各隊回來多少人');
    await expect(page.locator('#campTalkPortrait')).toHaveAttribute('alt',campGuest);
    await expect(page.locator('#campTalkText')).not.toBeEmpty();
    await tap('#campTalkNext');
@@ -447,6 +466,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
  await continueStory.tap();
  await play(stage);
  let first=await finish(stage,'+80',230,2);
+ if(level===119)expect(first.storyTeams[119]).toEqual({count:3,team:['jiangwei','zhangyi','liaohua']});
  if(stage.nextMission){
   await tap('#storySkip');
   if(stage.nextWithRoster){
@@ -476,6 +496,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
  await tap(`#chapterDots [data-level="${level}"]`);
  await play(stage,true);
  const replay=await finish(stage,'+0',sun?50:230,3);
+ if(level===119)expect(replay.storyTeams[119]).toEqual({count:4,team:['jiangwei','zhangyi','liaohua','dongjue']});
  expect(replay.battleRecords[level]).toBeLessThanOrEqual(first.battleRecords[level]);
  await checkReload(next,replay);
  expect(errors).toEqual([]);

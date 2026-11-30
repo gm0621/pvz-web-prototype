@@ -859,7 +859,7 @@ test('stage 115 preserves each supply batch and saves the transition to stage 11
  expect(errors).toEqual([]);
 });
 
-for(const [level,title] of [[117,'南安糧盡'],[118,'洮西收兵']])test(`stage ${level} cannot settle an empty retreat and accepts a single surviving soldier`,async({page,hasTouch})=>{
+for(const [level,title] of [[117,'南安糧盡'],[118,'洮西收兵'],[119,'段谷撤兵']])test(`stage ${level} cannot settle an empty retreat and accepts a single surviving soldier`,async({page,hasTouch})=>{
  const entry=process.env.HERO_TEST_ENTRY||'/hero/';
  const press=(selector,options)=>hasTouch?page.locator(selector).tap(options):page.locator(selector).click(options);
  const advance=ms=>page.clock.runFor(ms);
@@ -892,7 +892,7 @@ for(const [level,title] of [[117,'南安糧盡'],[118,'洮西收兵']])test(`sta
  await press('#startBtn');
  await expect(page.locator('#storyTitle')).toHaveText(title);
  await press('#storySkip');
- if(level===118)await press('#deploymentStart');
+ if(level>=118)await press('#deploymentStart');
  await expect(page.locator('#battle')).toBeVisible({timeout:45000});
  await page.clock.pauseAt(await page.evaluate(()=>Date.now()+500));
  const before=await save();
@@ -907,7 +907,7 @@ for(const [level,title] of [[117,'南安糧盡'],[118,'洮西收兵']])test(`sta
  await page.evaluate(()=>{const b=window.emptyRetreatBattle;b.nextSpawn=b.time});
  await advance(100);
  expect(await page.evaluate(()=>window.emptyRetreatBattle.spawned)).toBe(9);
- if(level===118){
+ if(level>=118){
   await expect(page.locator('#pauseOverlay[data-reminder]')).toBeVisible();
   await press('#resumeBtn');
   await advance(100);
