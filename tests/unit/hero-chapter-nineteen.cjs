@@ -36,7 +36,7 @@ test('Xingshi extends the Wuzhang campaign save with six distinct narrated stage
  assert.match(STAGES[106].victory,/蜀軍內部的爭端/);
  assert.match(STAGES[111].victory,/曹爽率魏軍退去，漢中守住了/);
  assert.doesNotMatch(campaignMapSvg(112),/data-person="曹爽"/);
- for(const [query,levels] of [['文長',[98,107]],['公琰',[108,109,110,113]],['文偉',[110,111,112,113,116,117]],['昭伯',[111,112,115]]]){
+ for(const [query,levels] of [['文長',[75,97,98,107]],['公琰',[108,109,110,113]],['文偉',[110,111,112,113,116,117]],['昭伯',[111,112,115]]]){
   assert.deepEqual(searchPeople(query)[0].levels,levels,query);
  }
 });

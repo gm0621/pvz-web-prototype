@@ -36,7 +36,7 @@ test('all 172 levels have a usable default lineup and objective slots',async()=>
   if(scenario){
    assert.equal(stagePeople(level).leader.name,base.liubei.name,stage.name);
    assert.ok(scenario.required.every(id=>b.team.includes(id)),stage.name);
-   assert.notEqual(b.laneTotal,scenario.defaultSize);
+   assert.ok(scenario.sizes.every(size=>size<=b.laneTotal));
    assert.equal(doctrine(b).army,faction||'shu');
   }
  }
@@ -84,4 +84,60 @@ for(const level of [31,57,98])test(`level ${level} can complete through live wav
   assert.ok(b.participants.includes(b.team[0]));
   assert.ok(awardExperience(p,b).some(x=>x.id===b.team[0]&&x.amount===20));
  }
+});
+
+test('the five new scenarios can deploy alternate lineups and keep XP and weapons across appearances',async()=>{
+ const {STORY_DEPLOYMENTS,normalizeProgress,configureStoryRoster,heroesForLevel,createBattle,deploy,awardExperience,buyHeroWeapon}=await load();
+ let progress=normalizeProgress({completed:137,coins:500,weapons:{liubei:2},armyWeapons:{sun:{guanyu:1}},heroGrowth:{xuhuang:{xp:30,weapon:1},wangping:{xp:30,weapon:1}}});
+ for(const [level,lead,alternative,lanes] of [
+  [75,'huangzhong','zhaoyun',3],[80,'xuhuang','xiahoudun',5],[97,'wangping','zhugeliang',4],[124,'jiangwei','dongjue',5],[138,'lukang','zhuwan',4]
+ ]){
+  const config=STORY_DEPLOYMENTS[level],count=config.sizes[0];
+  progress.storyTeams[level]={count,team:[alternative,...config.choices.filter(id=>id!==alternative)]};
+  const b=createBattle(level,42);
+  configureStoryRoster(b,progress,heroesForLevel(level).archer);
+  assert.equal(b.laneTotal,lanes);
+  assert.equal(b.team[0],lead);
+  assert.equal(b.team[1],alternative);
+  const previous=progress.heroGrowth[lead].xp;
+  assert.ok(deploy(b,'liubei',0));
+  b.won=true;
+  assert.equal(awardExperience(progress,b)[0].id,lead);
+  assert.equal(progress.heroGrowth[lead].xp,previous+20);
+  assert.equal(progress.heroGrowth[alternative].xp,0);
+  assert.equal(buyHeroWeapon(progress,lead,()=>true),'');
+  progress=normalizeProgress(JSON.parse(JSON.stringify(progress)));
+ }
+ assert.equal(progress.weapons.liubei,2);
+ assert.equal(progress.armyWeapons.sun.guanyu,1);
+ for(const [level,slot,id] of [[31,'zhangfei','xuhuang'],[98,'zhangfei','wangping']]){
+  progress.storyTeams[level]={count:3,team:[id]};
+  const b=createBattle(level,42);
+  configureStoryRoster(b,progress,heroesForLevel(level).archer);
+  assert.equal(b.roster[slot].heroId,id);
+  assert.equal(b.weapons[slot],2);
+  assert.equal(progress.heroGrowth[id].xp,50);
+ }
+});
+
+test('Jieting settlement waits for Wang Ping and the whole living party',async()=>{
+ const {createBattle,normalizeProgress,configureStoryRoster,heroesForLevel,deploy,stepBattle,historyAction}=await load();
+ const b=createBattle(97),p=normalizeProgress();
+ configureStoryRoster(b,p,heroesForLevel(97).archer);
+ b.nextSpawn=Infinity;
+ assert.equal(historyAction(b,'retreat'),false);
+ b.mission.withdrawAt=b.time;
+ assert.equal(deploy(b,'archer',3),true);
+ assert.equal(historyAction(b,'retreat'),true);
+ stepBattle(b,.1);
+ assert.equal(b.over,false,'the escort alone cannot finish the withdrawal');
+ assert.equal(deploy(b,'liubei',0),true);
+ const troop=b.allies[0];
+ troop.x=.7;
+ assert.equal(historyAction(b,'retreat'),true);
+ stepBattle(b,.1);
+ assert.equal(b.over,false,'a surviving soldier is still outside the rally zone');
+ troop.x=.1;
+ stepBattle(b,.1);
+ assert.equal(b.won,true);
 });

@@ -24,11 +24,11 @@ const stages=[
   question:'哪一位天水官員在這次北伐投奔諸葛亮？',choices:['姜維','一名吳國使者','一名成都守軍'],refs:[zhuge,jiang]
  },
  {
-  name:'街亭撤離',year:228,place:'jieting',origin:'qishan',leader:'馬謖',guest:'王平',opponent:'張郃',
+  name:'街亭撤離',year:228,place:'jieting',origin:'qishan',leader:'王平',guest:'王平',opponent:'張郃',
   historyCast:['馬謖','王平','張郃','諸葛亮'],mission:'withdraw',coverWaves:true,scene:'mountain-front',enemyArmy:'魏軍追兵',
   matchupLabel:'魏軍援將・街亭取勝',
   history:'馬謖帶前軍到街亭，沒有照諸葛亮的部署行事，敗給張郃。王平事前勸過馬謖，戰敗時仍穩住部隊，收攏各路散兵。',
-  briefing:'照預警守住前兩波。第三波來時按「全軍撤離」，讓所有在場友軍退回左側。至少要有一隊平安撤回。',
+  briefing:'照預警守住前兩波。第三波來時按「全軍撤離」，讓王平和所有還在場的友軍都退回左側。',
   ending:'王平收攏散兵。街亭仍由魏軍取勝，諸葛亮撤回漢中。馬謖事後被處置，諸葛亮也請求降職。',
   camp:'散開的人先回來點名。街亭已經失守，我們還能把能帶回來的人帶回去。',
   question:'街亭失守後，誰穩住隊伍並收攏散兵？',choices:['王平','打下街亭的魏將','留守成都的官員'],refs:[zhuge,zhang,wang,ma]

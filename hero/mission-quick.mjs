@@ -1,6 +1,6 @@
-import {HISTORICAL_STAGES} from './history-stages.mjs?v=fixed-fronts-1';
-import {missionText} from './chapter-missions.mjs?v=fixed-fronts-1';
-import {retreatPartyNames,retreatPartyLabel,retreatRallyHint,supplyReady,coverWaveText,historyMissionText} from './history-missions.mjs?v=fixed-fronts-1';
+import {HISTORICAL_STAGES} from './history-stages.mjs?v=five-commanders-1';
+import {missionText} from './chapter-missions.mjs?v=five-commanders-1';
+import {retreatPartyNames,retreatPartyLabel,retreatRallyHint,supplyReady,coverWaveText,historyMissionText} from './history-missions.mjs?v=five-commanders-1';
 import {hasFireRoutes,hasGate,hasOutposts,canRepairGate} from './field-missions.mjs?v=yuesui-wukou-taoxi-1';
 const names=['上','中','下'];
 export function missionQuickState(b){

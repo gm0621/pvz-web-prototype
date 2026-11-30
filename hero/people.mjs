@@ -1,11 +1,11 @@
-import {STORY_DEPLOYMENTS} from './story-rosters.mjs?v=fixed-fronts-1';
-import {ALL_GENERALS as GENERALS} from './roster.mjs?v=fixed-fronts-1';
-import {skillSummary} from './roster-view.mjs?v=fixed-fronts-1';
-import {PEOPLE,searchPeople} from './people-data.mjs?v=fixed-fronts-1';
-import {paintPortrait} from './factions.mjs?v=fixed-fronts-1';
-import {STAGES,chapterInfo} from './story.mjs?v=fixed-fronts-1';
-import {historyEntries,novelSource} from './people-history.mjs?v=fixed-fronts-1';
-import {storyScenes} from './people-stories.mjs?v=hero-people-audit-1';
+import {STORY_DEPLOYMENTS} from './story-rosters.mjs?v=five-commanders-1';
+import {ALL_GENERALS as GENERALS} from './roster.mjs?v=five-commanders-1';
+import {skillSummary} from './roster-view.mjs?v=five-commanders-1';
+import {PEOPLE,searchPeople} from './people-data.mjs?v=five-commanders-1';
+import {paintPortrait} from './factions.mjs?v=five-commanders-1';
+import {STAGES,chapterInfo} from './story.mjs?v=five-commanders-1';
+import {historyEntries,novelSource} from './people-history.mjs?v=five-commanders-1';
+import {storyScenes} from './people-stories.mjs?v=five-commanders-1';
 
 const $=id=>document.getElementById(id);
 const node=(tag,text,className)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(className)e.className=className;return e};

@@ -46,7 +46,7 @@ const stages=[
   refs:[weiGenerals,liu]
  },
  {
-  name:'定軍山爭高地',year:219,place:'dingjun',origin:'yangping',leader:'劉備',opponent:'夏侯淵',shift:true,faction:'shu',
+  name:'定軍山爭高地',year:219,place:'dingjun',origin:'yangping',leader:'黃忠',opponent:'夏侯淵',shift:true,faction:'shu',
   mission:'formation',scene:'mountain-front',enemyArmy:'漢中守軍',commander:true,
   history:'劉備從陽平向南渡過沔水，在定軍山依山紮營。法正看準時機，劉備派黃忠從高處出擊，夏侯淵在此役戰死。',
   briefing:'夏侯淵蓄力時，戰場會亮出受威脅的路線。調動友軍避開預警，再擊破守軍。',

@@ -1,8 +1,8 @@
-import {portraitForDisplay} from './portrait-expressions.mjs?v=yuesui-wukou-taoxi-1';
-import {GENERALS} from './roster.mjs?v=fixed-fronts-1';
+import {portraitForDisplay} from './portrait-expressions.mjs?v=five-commanders-1';
+import {GENERALS} from './roster.mjs?v=five-commanders-1';
 import {WEATHER_GENERALS} from './weather-generals.mjs?v=passive-feedback-1';
-import {HEROES,STAGES,ENEMY_ART,enemyArt} from './story.mjs?v=fixed-fronts-1';
-import {BLANK_PORTRAIT,FACTIONS,factionFor,enemyPortrait,paintPortrait} from './factions.mjs?v=fixed-fronts-1';
+import {HEROES,STAGES,ENEMY_ART,enemyArt} from './story.mjs?v=five-commanders-1';
+import {BLANK_PORTRAIT,FACTIONS,factionFor,enemyPortrait,paintPortrait} from './factions.mjs?v=five-commanders-1';
 const fifthPortraits=['董卓','王允','荀彧','程昱','陳宮','鮑信'].map((name,i)=>({name,aliases:[name],asset:BLANK_PORTRAIT,atlas:'./assets/portraits/chapter-five.png',atlasRows:2,row:Math.floor(i/3),col:i%3,role:['掌權於洛陽、長安的軍閥','參與誅董卓的朝臣','守住鄄城的曹操軍謀士','協助保全兗州據點的謀士','迎呂布入兗州的謀士','迎曹操領兗州、戰死壽張的盟友'][i]}));
 const sixthPortraits=['漢獻帝','袁術','典韋','曹昂','曹安民','賈詡','郭嘉','荀攸','棗祗'].map((name,i)=>({name,aliases:name==='漢獻帝'?['漢獻帝','劉協']:[name],asset:BLANK_PORTRAIT,atlas:'./assets/portraits/chapter-six.png',row:Math.floor(i/3),col:i%3,role:['東漢皇帝・輾轉遷到許縣','淮南軍閥・197 年稱帝','曹操護衛・宛城遇害','曹操長子・宛城遇害','曹操的侄子・宛城遇害','張繡的謀士・後歸曹操','曹操軍謀士・參與下邳之計','曹操軍謀士・參與下邳之計','推動屯田的官員'][i]}));
 const seventhPortraits=['袁紹','顏良','文醜','許攸','張遼','淳于瓊'].map((name,i)=>({name,aliases:[name],asset:BLANK_PORTRAIT,atlas:'./assets/portraits/chapter-seven.png',atlasRows:2,row:Math.floor(i/3),col:i%3,role:['河北軍閥・官渡敗退','袁紹部將・白馬戰死','袁紹部將・延津戰死','由袁紹轉投曹操的謀士','白馬先鋒・與關羽同戰','袁軍糧屯守將・烏巢戰敗'][i]}));
@@ -11,6 +11,10 @@ const ninthPortraits=["高幹", "袁熙", "田疇", "蹋頓", "公孫康"].map((
 const tenthPortraits=["劉琮", "趙雲", "諸葛亮", "孫權", "周瑜", "魯肅"].map((name,i)=>({name,aliases:[name,...({趙雲:['子龍'],諸葛亮:['孔明'],孫權:['仲謀'],周瑜:['公瑾'],魯肅:['子敬']}[name]||[])],asset:BLANK_PORTRAIT,atlas:'./assets/portraits/chapter-ten.png',atlasRows:2,row:Math.floor(i/3),col:i%3,role:["劉表之子・荊州歸降", "劉備部將・長坂護人", "劉備的謀士・出使孫權", "江東領袖・決定抗曹", "孫權軍統帥・赤壁抗曹", "孫權的謀士・聯絡劉備"][i]}));
 const eleventhPortraits=['馬超','韓遂','許褚','徐晃','曹丕'].map((name,i)=>({name,aliases:[name,...({馬超:['孟起'],韓遂:['文約'],許褚:['仲康'],徐晃:['公明'],曹丕:['子桓']}[name]||[])],asset:BLANK_PORTRAIT,atlas:'./assets/portraits/chapter-eleven.png',atlasRows:2,row:Math.floor(i/3),col:i%3,role:['關中將領・潼關迎戰曹操','關中將領・與馬超聯合','曹操護衛・危急渡河護主','曹操部將・渡河設營','曹操之子・留守鄴城'][i]}));
 export const STORY_PEOPLE=[
+ {name:'董厥',aliases:['董厥','龔襲'],asset:'./assets/portraits/dong-jue.webp',role:'蜀漢援將・與姜維等人一起守劍閣'},
+ {name:'左奕',aliases:['左奕','左弈'],asset:'./assets/portraits/zuo-yi.webp',role:'東吳將領・先往西陵'},
+ {name:'吾彥',aliases:['吾彥','士則'],asset:'./assets/portraits/wu-yan.webp',role:'東吳將領・赴西陵配合築圍'},
+ {name:'朱琬',aliases:['朱琬'],asset:'./assets/portraits/zhu-wan.webp',role:'東吳鎮西將軍・擋住晉軍水師'},
  {name:'羊獻容',aliases:['羊獻容','羊皇后','惠羊后'],asset:'./assets/portraits/yang-xianrong.webp',role:'晉惠帝皇后・在宮廷角力中被廢'},
  {name:'司馬覃',aliases:['司馬覃','清河王'],asset:'./assets/portraits/sima-qin-jin.webp',role:'西晉清河王・幼年曾任太子'},
  {name:'嵇紹',aliases:['嵇紹','延祖','嵇侍中'],asset:'./assets/portraits/ji-shao-jin.webp',role:'西晉侍中・蕩陰護駕'},

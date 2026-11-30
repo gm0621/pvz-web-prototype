@@ -1,4 +1,4 @@
-import {hasPersonMention} from './characters.mjs?v=fixed-fronts-1';
+import {hasPersonMention} from './characters.mjs?v=five-commanders-1';
 
 const sourceLocations=new Map([
  ['https://zh.wikisource.org/wiki/三國志/卷9','https://zh.wikisource.org/wiki/三國志/卷09'],
@@ -64,7 +64,14 @@ const records={
 const sceneReferences={
  '孟獲':{94:'諸葛亮傳'},
  '孫桓':{86:'陸遜傳'},
- '黃崇':{127:'黃權傳',128:'黃權傳'}
+ '黃崇':{127:'黃權傳',128:'黃權傳'},
+ '董厥':{124:'《資治通鑑》'},
+ '左奕':{138:'陸抗'},
+ '吾彥':{138:'陸抗'},
+ '朱琬':{138:'陸抗'},
+ '黃忠':{75:'黃忠傳'},
+ '徐晃':{80:'徐晃傳'},
+ '王平':{97:'王平傳'}
 };
 
 export function historyEntries(person,stages){

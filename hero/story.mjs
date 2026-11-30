@@ -1,7 +1,7 @@
-import {ALL_GENERALS,SLOTS} from './roster.mjs?v=fixed-fronts-1';
-import {STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=fixed-fronts-1';
-import {HISTORICAL_STAGES} from './history-stages.mjs?v=fixed-fronts-1';
-import {FACTIONS,factionFor,stageFactionTitle,archerArtwork} from './factions.mjs?v=fixed-fronts-1';
+import {ALL_GENERALS,SLOTS} from './roster.mjs?v=five-commanders-1';
+import {STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=five-commanders-1';
+import {HISTORICAL_STAGES} from './history-stages.mjs?v=five-commanders-1';
+import {FACTIONS,factionFor,stageFactionTitle,archerArtwork} from './factions.mjs?v=five-commanders-1';
 import {THIRD_CHAPTER} from './chapter-three.mjs?v=passive-feedback-1';
 import {WEATHER_GENERALS} from './weather-generals.mjs?v=passive-feedback-1';
 import {SECOND_CHAPTER} from './chapter-two.mjs?v=passive-feedback-1';
@@ -13,8 +13,8 @@ export function heroesForLevel(level){
  if(!STORY_DEPLOYMENTS[level])return base;
  const {team}=storyLineup(level);
  const roster=Object.fromEntries(team.map((id,i)=>[SLOTS[i],ALL_GENERALS[id]]));
- const label=level===57?'東吳水軍弓兵':level===98?'蜀漢軍弓兵':null;
- const archer=label?{...base.archer,name:label,short:label}:base.archer;
+ const army=level===57?'東吳水軍':STAGES[level-1]?.factionLabel;
+ const archer=army?{...base.archer,name:army+'弓兵',short:army+'弓兵'}:base.archer;
  return {...roster,archer};
 }
 export const ENEMY_ART='./assets/yellow-turban-raider.png';

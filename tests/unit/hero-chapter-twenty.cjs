@@ -50,7 +50,7 @@ test('Jiang Wei’s campaign preserves the Xingshi save and distinguishes histor
   assert.deepEqual(entry.levels,levels);
   assert.equal(portraitForDisplay(entry.portrait).asset,expressionPortrait(name));
  }
- assert.equal(new Set(PEOPLE.map(p=>expressionPortrait(p.name))).size,155);
+ assert.equal(new Set(PEOPLE.map(p=>expressionPortrait(p.name))).size,159);
 });
 
 test('both chapter twenty retreats require a surviving party and wait for soldiers as well as heroes',async()=>{

@@ -66,8 +66,8 @@ for(const scenario of scenarios)test(`stage ${scenario.level} selects, fights, s
  expect(await page.evaluate(()=>window.rosterTestBattle.time)).toBe(before);
  await click('#resumeBtn');
  await page.evaluate(async level=>{
-  const e=await import(new URL('engine.mjs?v=fixed-fronts-1',location.href));
-  const {historyAction}=await import(new URL('history-missions.mjs?v=fixed-fronts-1',location.href));
+  const e=await import(new URL('engine.mjs?v=five-commanders-1',location.href));
+  const {historyAction}=await import(new URL('history-missions.mjs?v=five-commanders-1',location.href));
   const b=window.rosterTestBattle;
   b.bossSpawned=true;b.enemies=[];
   if(level===57){
@@ -133,8 +133,8 @@ test('story determines the fronts after replaying wider and narrower stages with
  for(const {chapter,level,lanes,size} of [
   {chapter:7,level:36,lanes:3,size:3},
   {chapter:9,level:47,lanes:5,size:5},
-  {chapter:21,level:124,lanes:5},
-  {chapter:24,level:138,lanes:4}
+  {chapter:21,level:124,lanes:5,size:3},
+  {chapter:24,level:138,lanes:4,size:3}
  ]){
   await page.goto(entry);
   await tap('#chapterPicker summary');
@@ -145,7 +145,7 @@ test('story determines the fronts after replaying wider and narrower stages with
    const picker=page.locator('#deployment');
    await expect(picker.locator('.deployment-layout')).toHaveText(`本關戰線：${lanes} 路`);
    await expect(picker.getByRole('combobox')).toHaveCount(lanes===3?0:1);
-   if(lanes===5){
+   if(level===47){
     await picker.getByRole('combobox',{name:'武將名額'}).selectOption('3');
     await expect(picker.locator('.deployment-layout')).toHaveText('本關戰線：5 路');
    }

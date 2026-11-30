@@ -3,10 +3,10 @@ const {test,expect}=require('@playwright/test');
 const KEY='heroLegendProgress_v1';
 const stages=[
  {name:'宕渠收兵',lanes:4,map:'南鄭 → 宕渠',leader:'張郃',opponent:'張飛',guest:'張郃'},
- {name:'鄴城魏王',lanes:5,map:'鄴城',leader:'曹操',opponent:'道路游軍',guest:'曹丕'},
- {name:'濡須對峙',lanes:3,map:'居巢 → 濡須',leader:'曹操',opponent:'孫權',guest:'曹操'},
+ {name:'鄴城魏王',lanes:3,map:'鄴城',leader:'曹操',opponent:'道路游軍',guest:'曹丕'},
+ {name:'濡須對峙',lanes:4,map:'居巢 → 濡須',leader:'曹操',opponent:'孫權',guest:'曹操'},
  {name:'馬鳴閣道',lanes:5,map:'陽平關 → 馬鳴閣道',leader:'徐晃',opponent:'陳式',guest:'徐晃'},
- {name:'定軍山爭高地',lanes:3,map:'陽平關 → 定軍山',leader:'劉備',opponent:'夏侯淵',guest:'黃忠'},
+ {name:'定軍山爭高地',lanes:3,map:'陽平關 → 定軍山',leader:'黃忠',opponent:'夏侯淵',guest:'黃忠'},
  {name:'漢中歸劉',lanes:3,map:'定軍山 → 沔陽',leader:'劉備',opponent:'曹操',offMap:true,guest:'法正'}
 ];
 
@@ -84,16 +84,19 @@ test('chapter thirteen continues old saves through the Hanzhong finale',async({p
   await expect(page.locator('.history-sources a').first()).toHaveAttribute('href',/wikisource/);
   await tap('#storyDetails header button');
   await tap('#storySkip');
-  if(!shu){
+  if(!shu||i===4){
    await expect(page.locator('#deployment')).toBeVisible();
-   await page.locator('#deployment select').selectOption(String(stage.lanes));
-   const chosen=page.locator('#deployment [data-choose][aria-pressed=true]');
-   for(let count=await chosen.count();count<stage.lanes;count++)await page.locator('#deployment [data-choose][aria-pressed=false]').first().tap();
+   const sizes=page.locator('#deployment select');
+   if(await sizes.count()){
+    await sizes.selectOption(String(stage.lanes));
+    const chosen=page.locator('#deployment [data-choose][aria-pressed=true]');
+    for(let count=await chosen.count();count<stage.lanes;count++)await page.locator('#deployment [data-choose][aria-pressed=false]').first().tap();
+   }
    await tap('#deploymentStart');
   }
   await expect(battle).toBeVisible({timeout:25000});
   await expect(page.locator('#battleTitle')).toContainText(shu?'劉備軍':'曹操軍');
-  await expect(page.locator('#cards [data-hero=liubei] strong')).toHaveText(shu?'劉備':'曹操');
+  await expect(page.locator('#cards [data-hero=liubei] strong')).toHaveText(i===4?'黃忠':shu?'劉備':'曹操');
   await expect(page.locator('.lane')).toHaveCount(stage.lanes);
   await page.locator('#battleSpeed').selectOption('2');
   if(stage.map){
@@ -118,9 +121,8 @@ test('chapter thirteen continues old saves through the Hanzhong finale',async({p
   }
   // Control enemy waves while exercising the actual touch controls, mission clock and settlement.
   if(i===4){
-   expect(await page.evaluate(()=>window.chapterBattle.weapons.liubei)).toBe(3);
+   expect(await page.evaluate(()=>window.chapterBattle.weapons)).toMatchObject({liubei:0,zhangfei:3});
    for(const [lane,key] of ['liubei','guanyu','zhangfei'].entries())await deploy(key,lane);
-   expect(await page.evaluate(()=>window.chapterBattle.skillNotice.text)).toBe('合擊・桃園同心');
    await page.evaluate(()=>{window.chapterBattle.spawned=999;window.chapterBattle.nextSpawn=0});
    await advance(100);
    await expect(page.locator('#bossIntroTitle')).toContainText('夏侯淵');
@@ -168,7 +170,7 @@ test('chapter thirteen continues old saves through the Hanzhong finale',async({p
     }
     await expect(page.locator('#missionObjective')).toHaveText('三波已守住 · 敵軍已清退');
    }else if(i===5){
-    expect(await page.evaluate(()=>window.chapterBattle.weapons.guanyu)).toBe(1);
+    expect(await page.evaluate(()=>window.chapterBattle.weapons.guanyu)).toBe(0);
     for(const [round,stop] of ['定軍山營地','山路驛站','沔陽營地'].entries()){
      await expect(page.locator('#missionQuick p')).toContainText(stop);
      await expect(page.locator('#missionQuickAction')).toHaveText('發送糧車');
@@ -190,7 +192,7 @@ test('chapter thirteen continues old saves through the Hanzhong finale',async({p
   }
   if(i===5){
    await expect(page.locator('#resultRetrySave')).toBeVisible();
-   expect(await save()).toMatchObject({completed:75,coins:440,weapons:{guanyu:1}});
+   expect(await save()).toMatchObject({completed:75,coins:440,heroGrowth:{huangzhong:{weapon:1}}});
    await page.evaluate(()=>window.blockSave=false);
    await tap('#resultRetrySave');
   }
@@ -205,15 +207,15 @@ test('chapter thirteen continues old saves through the Hanzhong finale',async({p
    await tap('#campPrepare');
    await expect(page.locator('#campHeroes [data-hero=liubei]')).toContainText('兵器強化 3／3');
    await tap('[data-shop=weapons]');
-   const sword=page.locator('[data-buy=guanyu]');
-   await expect(page.locator('[data-buy=liubei]')).toBeDisabled();
+   const bow=page.locator('[data-buy-hero=huangzhong]');
+   await expect(page.locator('[data-buy-hero=liubei]')).toBeDisabled();
    await page.evaluate(()=>window.blockSave=true);
-   await sword.tap();
+   await bow.tap();
    await expect(page.locator('#campMessage')).toContainText('無法保存');
-   expect(await save()).toMatchObject({coins:500,weapons:{guanyu:0}});
+   expect(await save()).toMatchObject({coins:500,heroGrowth:{huangzhong:{weapon:0}}});
    await page.evaluate(()=>window.blockSave=false);
-   await sword.tap();
-   expect(await save()).toMatchObject({coins:440,weapons:{guanyu:1},heroGrowth:{caocao:{weapon:1}}});
+   await bow.tap();
+   expect(await save()).toMatchObject({coins:440,weapons:{liubei:3,guanyu:0},heroGrowth:{caocao:{weapon:1},huangzhong:{weapon:1}}});
    await tap('#campShopBack');
   }
   await tap('#campContinue');
@@ -227,7 +229,7 @@ test('chapter thirteen continues old saves through the Hanzhong finale',async({p
  await expect(page.locator('#storyTitle')).toHaveText('沔陽傳令');
  await page.reload();
  await expect(page.locator('#homeProgress')).toContainText('76 / 142');
- expect(await save()).toMatchObject({completed:76,coins:520,weapons:{liubei:3,guanyu:1}});
+ expect(await save()).toMatchObject({completed:76,coins:520,weapons:{liubei:3,guanyu:0},heroGrowth:{huangzhong:{weapon:1}}});
  await page.goto('/hero/people.html',{waitUntil:'domcontentloaded'});
  for(const [query,name,level] of [['儁乂','張郃',71],['陳式','陳式',74],['漢升','黃忠',75],['孝直','法正',76]]){
   await page.locator('#peopleSearch').fill(query);

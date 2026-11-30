@@ -22,5 +22,16 @@ export const MASTER_STYLES={
  chenshi:{color:'#ffc080',motif:'crescent',tag:'山道破陣',notes:[248,495],wave:'triangle',slide:.45,noise:1900,weight:.44},
  zhouyu:{color:'#a6e1ff',motif:'banners',tag:'江上合陣',notes:[242,364,484],wave:'sine',slide:1.3,noise:1150,weight:.24},
  lusu:{color:'#b2e8dc',motif:'blossom',tag:'兩岸同心',notes:[405,540,660],wave:'sine',slide:1.18,noise:1250,weight:.21},
+ huangzhong:{color:'#ffcf72',motif:'arrows',tag:'穿雲定軍箭',notes:[830,1250,1830],wave:'triangle',slide:.35,noise:3550,weight:.4},
+ fazheng:{color:'#a9df92',motif:'banners',tag:'一鼓出陣',notes:[210,290,450],wave:'triangle',slide:1.2,noise:870,weight:.24},
+ zhugeliang:{color:'#d1f4fe',motif:'blossom',tag:'四方接應',notes:[390,590,790],wave:'sine',slide:1.25,noise:2500,weight:.22},
+ jiangwei:{color:'#9fe1c7',motif:'lance',tag:'劍閣不退',notes:[600,355,440],wave:'triangle',slide:.48,noise:2180,weight:.4},
+ zhangyi:{color:'#bbd6a8',motif:'wall',tag:'山口盾牆',notes:[132,198,396],wave:'triangle',slide:.7,noise:600,weight:.32},
+ liaohua:{color:'#f5b98a',motif:'crescent',tag:'老將開路',notes:[125,260,480],wave:'triangle',slide:.5,noise:1000,weight:.42},
+ dongjue:{color:'#a4e6bd',motif:'blossom',tag:'援隊到齊',notes:[330,470,620],wave:'sine',slide:1.2,noise:2100,weight:.25},
+ lukang:{color:'#ffb589',motif:'fortress',tag:'西陵固陣',notes:[242,350,510],wave:'triangle',slide:.85,noise:990,weight:.30},
+ zuoyi:{color:'#ff9170',motif:'crescent',tag:'前鋒破線',notes:[168,285,480],wave:'triangle',slide:.4,noise:1150,weight:.45},
+ wuyan:{color:'#9de2d8',motif:'wall',tag:'一步也不讓',notes:[142,227,360],wave:'triangle',slide:.7,noise:830,weight:.34},
+ zhuwan:{color:'#9dccfa',motif:'arrows',tag:'長江連矢',notes:[1060,1380,1860],wave:'triangle',slide:.38,noise:3490,weight:.36},
  lvmeng:{color:'#c9bbfa',motif:'grid',tag:'江面封陣',notes:[195,293,405],wave:'triangle',slide:.8,noise:1600,weight:.25}
 };

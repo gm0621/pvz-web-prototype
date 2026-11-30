@@ -1,7 +1,7 @@
 import {playScorePulse} from './battle-score.mjs?v=hero-score-1';
-import {skillPresentation} from './skill-presentation.mjs?v=story-rosters-1';
-import {MASTER_STYLES} from './master-style.mjs?v=story-rosters-1';
-import {STAGES,chapterInfo} from './story.mjs?v=fixed-fronts-1';
+import {skillPresentation} from './skill-presentation.mjs?v=five-commanders-1';
+import {MASTER_STYLES} from './master-style.mjs?v=five-commanders-1';
+import {STAGES,chapterInfo} from './story.mjs?v=five-commanders-1';
 const AUDIO_SETTINGS_KEY='heroLegendAudio_v1';
 let preferences;
 try{preferences=JSON.parse(localStorage.getItem(AUDIO_SETTINGS_KEY))}catch{/* Storage may be unavailable. */}
