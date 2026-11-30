@@ -1,4 +1,4 @@
-import {createPractice,castPractice,strikePracticeShield,mountPractice} from './skill-practice.mjs?v=xingshi-taoxi-1';
+import {createPractice,castPractice,strikePracticeShield,mountPractice} from './skill-practice.mjs?v=xingshi-taoxi-audit-1';
 import {ALL_GENERALS,activeText} from './roster.mjs?v=xingshi-taoxi-1';
 import {paintPortrait} from './factions.mjs?v=five-commanders-1';
 import {skillPresentation,skillArtwork} from './skill-presentation.mjs?v=xingshi-taoxi-1';

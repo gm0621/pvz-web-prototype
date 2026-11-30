@@ -1,5 +1,5 @@
 import {paintPortrait} from './factions.mjs?v=five-commanders-1';
-import {bossProfile,laneLabel} from './engine.mjs?v=xingshi-taoxi-1';
+import {bossProfile,laneLabel} from './engine.mjs?v=xingshi-taoxi-audit-1';
 import {battleBossPortrait} from './characters.mjs?v=xingshi-taoxi-1';
 import {hitSound} from './audio.mjs?v=xingshi-taoxi-1';
 const seen=new WeakMap();

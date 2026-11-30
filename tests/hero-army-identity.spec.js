@@ -29,7 +29,7 @@ test('victory camps and ending dialogue retain all six stage rosters, equipment 
  for(const level of [17,20,18,21,19,22]){
   const faction=army(level);await select(page,level);await page.locator('#storySkip').click();
   // Controlled completion validates result -> camp -> ending, not natural battle balance.
-  await page.evaluate(async()=>{const b=window.armyBattle,{deploy}=await import('/hero/engine.mjs?v=xingshi-taoxi-1');b.food=1000;deploy(b,'liubei',0);deploy(b,'zhangfei',1);b.allies.forEach(u=>u.x=.1);b.enemies=[];b.bossSpawned=true;b.nextSpawn=Infinity;Object.assign(b.mission,{rescued:3,delivered:3,sites:[8,8,8],ordered:true,withdrawAt:0,decoyUsed:true});});await page.clock.runFor(100);
+  await page.evaluate(async()=>{const b=window.armyBattle,{deploy}=await import('/hero/engine.mjs?v=xingshi-taoxi-audit-1');b.food=1000;deploy(b,'liubei',0);deploy(b,'zhangfei',1);b.allies.forEach(u=>u.x=.1);b.enemies=[];b.bossSpawned=true;b.nextSpawn=Infinity;Object.assign(b.mission,{rescued:3,delivered:3,sites:[8,8,8],ordered:true,withdrawAt:0,decoyUsed:true});});await page.clock.runFor(100);
   await expect(page.locator('#result')).toBeVisible();await page.locator('#resultNext').click();
   for(const [i,key] of keys.entries()){
    if(key==='liubei')continue;const button=page.locator(`[data-talk=${key}]`);await expect(button.locator('strong')).toHaveText(names[faction][i]);await expectExpressionPortrait(button.locator('img'),names[faction][i]);await button.click();
@@ -45,7 +45,7 @@ test('defeat camps preserve the active army and retry uses the same cards',async
 });
 test('coalition combat cannot start invented duels; switching back restores Zhang Fei duel portraits',async({page})=>{
  test.setTimeout(60000);await setup(page);
- for(const level of [19,20,21,3]){await select(page,level);await page.locator('#storySkip').click();await page.evaluate(async level=>{const b=window.armyBattle,{deploy}=await import('/hero/engine.mjs?v=xingshi-taoxi-1');b.food=1000;b.nextSpawn=Infinity;b.bossSpawned=true;for(const key of ['liubei','guanyu','zhangfei'])deploy(b,key,1);b.enemies=[{id:900,name:level===3?'鄧茂':level===21?'華雄':'徐榮',boss:true,lane:1,x:.17,hp:100,maxHp:500,damage:0,rate:100,speed:0,lastAttack:0,nextSkill:Infinity}];},level);await page.clock.runFor(100);
+ for(const level of [19,20,21,3]){await select(page,level);await page.locator('#storySkip').click();await page.evaluate(async level=>{const b=window.armyBattle,{deploy}=await import('/hero/engine.mjs?v=xingshi-taoxi-audit-1');b.food=1000;b.nextSpawn=Infinity;b.bossSpawned=true;for(const key of ['liubei','guanyu','zhangfei'])deploy(b,key,1);b.enemies=[{id:900,name:level===3?'鄧茂':level===21?'華雄':'徐榮',boss:true,lane:1,x:.17,hp:100,maxHp:500,damage:0,rate:100,speed:0,lastAttack:0,nextSkill:Infinity}];},level);await page.clock.runFor(100);
  if(level!==3){await expect(page.locator('#duelDialog')).toBeHidden();await page.locator('#battle [data-home]').click()}else{
  await expect(page.locator('#duelTitle')).toHaveText('張飛 對 鄧茂');await expectExpressionPortrait(page.locator('#versusHero'),'張飛');await expect(page.locator('#versusHeroName')).toHaveText('張飛');await page.locator('#duelEnter').click();await page.clock.runFor(100);await expectExpressionPortrait(page.locator('#duelHeroFace'),'張飛');await expect(page.locator('#duelHeroHpText')).toContainText('張飛');await expect(page.locator('#duelEnemyFace')).toHaveAttribute('alt','鄧茂');expect(await page.locator('#duelDialog').evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);
  }}

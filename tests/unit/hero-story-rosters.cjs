@@ -141,3 +141,46 @@ test('Jieting settlement waits for Wang Ping and the whole living party',async()
  stepBattle(b,.1);
  assert.equal(b.won,true);
 });
+
+test('Taoxi skill combinations preserve longer stops and protect the intended allies',async()=>{
+ const {createBattle,normalizeProgress,configureStoryRoster,heroesForLevel,deploy,castActive,damageAlly}=await load();
+ const progress=normalizeProgress({heroGrowth:{xiahouba:{xp:810,weapon:1}}});
+ const battle=createBattle(118,42);
+ configureStoryRoster(battle,progress,heroesForLevel(118).archer);
+ battle.food=300;
+ battle.time=10;
+ assert.ok(deploy(battle,'liubei',0));
+ assert.ok(deploy(battle,'guanyu',0));
+ assert.ok(deploy(battle,'archer',1));
+ const [jiang,ba,archer]=battle.allies;
+ const near={id:90,lane:0,x:.22,hp:200,maxHp:200};
+ const offLane={id:91,lane:1,x:.22,hp:200,maxHp:200};
+ const hp=ba.hp;
+ damageAlly(battle,ba,12);
+ assert.equal(ba.hp,hp-10);
+ assert.equal(ba.maxHp,268+45+30);
+
+ battle.enemies=[near,offLane];
+ assert.ok(castActive(battle,'liubei',0));
+ assert.equal(near.stunnedUntil,12);
+ assert.ok(castActive(battle,'guanyu',0));
+ assert.equal(near.stunnedUntil,12);
+ assert.ok(near.x>.22);
+ assert.equal(near.hp,165);
+ assert.equal(offLane.hp,200);
+
+ assert.ok(castActive(battle,'guanyu',1));
+ assert.equal(battle.heroResources.xiahouba.mp,0);
+ assert.deepEqual([jiang.shield,ba.shield,archer.shield],[55,55,0]);
+ assert.equal(ba.shieldUntil,16);
+
+ battle.heroResources.xiahouba.mp=60;
+ const x=near.x;
+ assert.ok(castActive(battle,'guanyu',2));
+ assert.equal(battle.heroResources.xiahouba.mp,10);
+ assert.equal(near.hp,100);
+ assert.ok(near.x>x);
+ assert.equal(offLane.hp,200);
+ assert.deepEqual([jiang.shield,ba.shield,archer.shield],[55,55,0],'the master technique does not replace a stronger shield');
+ assert.equal(battle.masterCast.heroId,'xiahouba');
+});

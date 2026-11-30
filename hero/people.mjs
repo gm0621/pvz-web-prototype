@@ -1,6 +1,6 @@
 import {STORY_DEPLOYMENTS} from './story-rosters.mjs?v=xingshi-taoxi-1';
 import {ALL_GENERALS as GENERALS} from './roster.mjs?v=xingshi-taoxi-1';
-import {skillSummary} from './roster-view.mjs?v=xingshi-taoxi-1';
+import {skillSummary} from './roster-view.mjs?v=xingshi-taoxi-audit-1';
 import {PEOPLE,searchPeople} from './people-data.mjs?v=xingshi-taoxi-1';
 import {paintPortrait} from './factions.mjs?v=five-commanders-1';
 import {STAGES,chapterInfo} from './story.mjs?v=xingshi-taoxi-1';
