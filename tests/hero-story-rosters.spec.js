@@ -66,7 +66,7 @@ for(const scenario of scenarios)test(`stage ${scenario.level} selects, fights, s
  expect(await page.evaluate(()=>window.rosterTestBattle.time)).toBe(before);
  await click('#resumeBtn');
  await page.evaluate(async level=>{
-  const e=await import(new URL('engine.mjs?v=five-commanders-1',location.href));
+  const e=await import(new URL('engine.mjs?v=commander-audit-1',location.href));
   const {historyAction}=await import(new URL('history-missions.mjs?v=five-commanders-1',location.href));
   const b=window.rosterTestBattle;
   b.bossSpawned=true;b.enemies=[];

@@ -35,7 +35,7 @@
 <link rel="stylesheet" href="./master-cutin.css?v=passive-feedback-1">
 <link rel="stylesheet" href="./skill-cutin.css?v=passive-feedback-1">
 <link rel="stylesheet" href="./passive-feedback.css?v=passive-feedback-1">
-<link rel="stylesheet" href="battle-focus.css?v=yiling-warning-1">
+<link rel="stylesheet" href="battle-focus.css?v=commander-audit-1">
 <link rel="stylesheet" href="field-missions.css?v=yuesui-wukou-taoxi-1">
 <link rel="stylesheet" href="home-cover.css?v=images-1">
 <link rel="stylesheet" href="./experience.css?v=experience-1">
@@ -122,7 +122,8 @@
    <p id="battleNotice" class="battle-notice" role="status" aria-live="polite">點選兵卡，再點一路出兵。</p>
    <aside id="firstGuide" class="first-guide" aria-label="第一關小教學" hidden><div aria-live="polite"><strong id="guideTitle"></strong><p id="guideText"></p></div><button id="guideDismiss" class="quiet-button">略過教學</button></aside>
    <div id="supplies" class="supplies"><button data-supply="herb" class="quiet-button"></button><button data-supply="grain" class="quiet-button"></button></div>
-   <div id="field" class="field"><div class="field-decor" aria-hidden="true"><span>義<br>軍</span><span>黃<br>巾</span></div><div id="attackRange" class="attack-range" aria-hidden="true" hidden><span>攻擊距離</span></div><div id="lanes" class="lanes"></div><div id="units" class="units"></div><div id="effects" class="battle-effects" aria-hidden="true"></div><div id="skillBanner" class="skill-banner" role="status" hidden></div><div id="pauseOverlay" class="field-pause" hidden><strong>戰局暫停中</strong><button id="resumeBtn" class="gold-button">繼續戰鬥</button></div></div>
+   <div id="field" class="field"><div class="field-decor" aria-hidden="true"><span>義<br>軍</span><span>黃<br>巾</span></div><div id="attackRange" class="attack-range" aria-hidden="true" hidden><span>攻擊距離</span></div><div id="lanes" class="lanes"></div><div id="units" class="units"></div><div id="effects" class="battle-effects" aria-hidden="true"></div><div id="skillBanner" class="skill-banner" role="status" hidden></div></div>
+   <div id="pauseOverlay" class="field-pause" hidden><strong>戰局暫停中</strong><button id="resumeBtn" class="gold-button">繼續戰鬥</button></div>
    <div class="deploy-caption"><span id="selectionHint">先選一張兵卡，再點戰場路線</span><small>每路最多三名友軍 · 主將突破即敗戰</small></div><div id="cards" class="cards" aria-label="四張出兵卡"></div>
   </section>
   <section id="camp" class="screen camp" aria-labelledby="campTitle" hidden>
@@ -168,7 +169,7 @@
  <button id="storageRetry" class="quiet-button" hidden>重試保存進度與軍資</button>
 
  <dialog id="campaignMapDialog" aria-labelledby="campaignMapTitle"><header><div><small id="campaignMapPeriod">戰役行程</small><h2 id="campaignMapTitle">三國行軍圖</h2></div><button id="campaignMapClose" class="quiet-button">返回戰場 ✕</button></header><div class="map-location"><h3 id="campaignMapLocation"></h3><span id="campaignMapModern"></span></div><div id="campaignMapMatchup" class="map-matchup"></div><div id="campaignMapCanvas"></div><div class="map-legend"><span>⚑ 目前位置</span><span>● 本關前的行軍地點</span><span>○ 後續地點</span></div><p id="campaignMapDetail"></p><p class="map-route-caption">劇情行軍路線：<span id="campaignMapRoute"></span></p><details><summary>查看所有關卡戰役位置</summary><ol id="campaignMapStages"></ol></details><p class="map-note" id="campaignMapNote">地名與方向為戰區示意；地形與路線間距依遊戲版面調整。</p></dialog>
- <script type="module" src="app.mjs?v=five-commanders-1"></script>
+ <script type="module" src="app.mjs?v=commander-audit-1"></script>
  <script type="module" src="home-cover.mjs?v=home-cover-1"></script>
 </body>
 </html>

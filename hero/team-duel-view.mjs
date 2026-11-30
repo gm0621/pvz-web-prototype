@@ -1,5 +1,5 @@
 import {teamPose} from './team-duel-beats.mjs?v=passive-feedback-1';
-import {DUEL_ENTRANCE_DURATION} from './engine.mjs?v=five-commanders-1';
+import {DUEL_ENTRANCE_DURATION} from './engine.mjs?v=commander-audit-1';
 import {hitSound} from './audio.mjs?v=five-commanders-1';
 export function renderTeamDuel(b){
  const $=id=>document.getElementById(id),d=b.duel,dialog=$('duelDialog');let root=$('teamDuel');

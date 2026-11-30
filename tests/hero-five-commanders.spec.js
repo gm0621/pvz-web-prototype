@@ -3,22 +3,26 @@ const entry=process.env.HERO_TEST_ENTRY||'/hero/';
 const key='heroLegendProgress_v1';
 const cases=[
  {level:75,lanes:3,id:'huangzhong',name:'黃忠',skill:'高地一箭',remove:'liubei',add:'zhaoyun',next:'漢中歸劉'},
- {level:80,lanes:5,id:'xuhuang',name:'徐晃',skill:'劈開缺口',remove:'caocao',add:'xiahoudun',next:'江陵失守'},
+ ...[0,1].map(first=>({level:80,lanes:5,id:'xuhuang',name:'徐晃',skill:'劈開缺口',remove:'caocao',add:'xiahoudun',next:'江陵失守',first})),
  {level:97,lanes:4,id:'wangping',name:'王平',skill:'收攏散兵',remove:'chenshi',add:'zhugeliang',next:'箕谷收兵'},
  {level:124,lanes:5,id:'jiangwei',name:'姜維',skill:'擋在關口',remove:'liaohua',add:'dongjue',next:'陰平越險'},
  {level:138,lanes:4,id:'lukang',name:'陸抗',skill:'圍線加盾',remove:'wuyan',add:'zhuwan',next:'襄陽交印'}
 ];
 
-for(const {level,lanes,id,name,skill,remove,add,next} of cases)test(`stage ${level} fixes its commander and fronts and saves the chosen team's growth`,async({page,hasTouch})=>{
+for(const {level,lanes,id,name,skill,remove,add,next,first} of cases)test(`stage ${level}${first===undefined?'':first===0?' outer camp first':' gate first'} confirms commander, mission and saved growth`,async({page,hasTouch})=>{
  const tap=(selector,options)=>hasTouch?page.locator(selector).tap(options):page.locator(selector).click(options);
  const save=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ const read=expression=>page.evaluate(expression);
+ const advance=ms=>page.clock.runFor(ms);
+ await page.clock.install();
  await page.addInitScript(({key,level,id})=>{
   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({
-   completed:level-1,coins:400,battleLanes:3,
+   completed:level===97?98:level-1,coins:400,battleLanes:3,
    weapons:{liubei:2},armyWeapons:{cao:{liubei:3},sun:{guanyu:1}},
    heroGrowth:{[id]:{xp:30,weapon:1}},
-   skillSeen:[id+':1']
+   storyTeams:{31:{lanes:5,count:3,team:['xuhuang','xuhuang']},98:{lanes:3,count:3,team:['wangping','wangping']}},
+   skillSeen:[id+':1','caocao:1','dianwei:1','zhaoyun:1','dengzhi:1']
   }));
   Element.prototype.requestFullscreen=undefined;
  },{key,level,id});
@@ -28,7 +32,11 @@ for(const {level,lanes,id,name,skill,remove,add,next} of cases)test(`stage ${lev
   await route.fulfill({response,body});
  });
  await page.goto(entry);
- await tap('#startBtn');
+ if(level===97){
+  await tap('#chapterPicker summary');
+  await tap('#chapterTabs [data-chapter="17"]');
+  await tap('#chapterDots [data-level="97"]');
+ }else await tap('#startBtn');
  await expect(page.locator('#journeyIntro .map-leader')).toContainText(name);
  await tap('#storySkip');
  const picker=page.locator('#deployment'),commander=picker.locator(`[data-choose=${id}]`);
@@ -36,7 +44,14 @@ for(const {level,lanes,id,name,skill,remove,add,next} of cases)test(`stage ${lev
  await expect(commander).toBeDisabled();
  await expect(picker.locator('.deployment-layout')).toHaveText(`本關戰線：${lanes} 路`);
  await expect(picker.getByRole('combobox')).toHaveCount(level===75?0:1);
- if(level!==75)await expect(picker.getByRole('combobox')).toHaveAccessibleName('武將名額');
+ if(level!==75){
+  const sizes=picker.getByRole('combobox',{name:'武將名額'});
+  const initial=await sizes.inputValue();
+  await sizes.selectOption(String(Number(initial)+1));
+  await expect(picker.locator('.deployment-layout')).toHaveText(`本關戰線：${lanes} 路`);
+  await expect(picker.locator('#deploymentStart')).toBeDisabled();
+  await sizes.selectOption(initial);
+ }
  const card=picker.locator('article').filter({has:page.locator(`[data-choose=${id}]`)});
  if(hasTouch)await card.locator('summary').tap();else await card.locator('summary').click();
  await tap(`[data-preview="${id}:active:1"]`);
@@ -49,35 +64,143 @@ for(const {level,lanes,id,name,skill,remove,add,next} of cases)test(`stage ${lev
  await expect(page.locator('#battle')).toBeVisible({timeout:45000});
  await expect(page.locator('#lanes .lane')).toHaveCount(lanes);
  await expect(page.locator('#cards [data-hero=liubei]')).toContainText(name);
- await page.evaluate(()=>{const b=window.commanderBattle;b.food=300;b.nextSpawn=Infinity});
- await tap('#cards [data-hero=liubei]');
- await tap('#lanes [data-lane="0"]',{position:{x:40,y:24}});
- if(await page.locator('#skillIntro[open]').isVisible())await tap('#skillIntroContinue');
- await expect(page.locator('#units .ally[data-kind=liubei]')).toHaveAttribute('aria-label',new RegExp(name));
- const state=await page.evaluate(()=>({id:commanderBattle.roster.liubei.heroId,weapon:commanderBattle.weapons.liubei,boss:commanderBattle.mission.kind}));
- expect(state.id).toBe(id);
- expect(state.weapon).toBe(1);
- if(level===75)expect(state.boss).toBe('formation');
+ await page.clock.pauseAt(await read(()=>Date.now()+800));
+ await page.locator('#battleSpeed').selectOption('2');
+ await read(()=>{const b=window.commanderBattle;b.food=300;b.nextSpawn=Infinity});
+ async function deploy(key,lane){
+  await tap(`#cards [data-hero=${key}]`);
+  await tap(`#lanes [data-lane="${lane}"]`,{position:{x:40,y:24}});
+  await advance(50);
+  if(await page.locator('#skillIntro[open]').isVisible())await tap('#skillIntroContinue');
+ }
 
- await page.evaluate(level=>{
-  const b=window.commanderBattle;
-  b.enemies=[];b.bossSpawned=true;
-  if(level===80)Object.assign(b.mission,{positions:[7,7],done:true});
-  if(level===97){b.mission.withdrawAt=b.time;b.allies[0].x=.8;}
- },level);
- if(level===97){
-  await expect(page.locator('#missionQuickAction')).toHaveText('全軍撤離');
-  await tap('#missionQuickAction');
+ await deploy('liubei',0);
+ await expect(page.locator('#units .ally[data-kind=liubei]')).toHaveAttribute('aria-label',new RegExp(name));
+ const state=await read(()=>({id:commanderBattle.roster.liubei.heroId,weapon:commanderBattle.weapons.liubei}));
+ expect(state).toEqual({id,weapon:1});
+ await tap('#cards [data-hero=liubei]');
+ const active=page.locator('#activeSkills [data-skill="0"]');
+ await expect(active).toContainText(skill);
+ await expect(active).toHaveAccessibleName(/20 MP/);
+ const shieldSkill=level===97||level===138;
+ if(!shieldSkill){
+  await tap('#activeSkills [data-skill="0"]');
+  expect(await read(()=>Object.values(commanderBattle.heroResources)[0].mp)).toBe(60);
+  await read(()=>{
+   const b=commanderBattle;
+   b.allies[0].lastAttack=1000;
+   b.enemies.push({id:90001,name:'測試敵兵',lane:0,x:.28,hp:150,maxHp:150,lastAttack:1000,speed:0,rate:1000,damage:0});
+  });
+ }
+ await tap('#activeSkills [data-skill="0"]');
+ const cast=await read(()=>({name:commanderBattle.skillCast.name,mp:Object.values(commanderBattle.heroResources)[0].mp,
+  hp:commanderBattle.enemies[0]?.hp,shield:commanderBattle.allies[0].shield}));
+ expect(cast.name).toBe(skill);
+ expect(cast.mp).toBe(40);
+ if(shieldSkill)expect(cast.shield).toBe(level===138?40:35);
+ else expect(cast.hp).toBe(150-{75:60,80:45,124:15}[level]);
+ await expect(active).toBeDisabled();
+ await read(()=>{commanderBattle.enemies=[];commanderBattle.allies[0].lastAttack=-10});
+
+ await tap('#battleMenuButton');
+ await tap('#battleMapButton');
+ await expect(page.locator('#campaignMapCanvas .map-leader')).toHaveAttribute('data-person',name);
+ const beforeMap=await read(()=>commanderBattle.time);
+ await advance(200);
+ expect(await read(()=>commanderBattle.time)).toBe(beforeMap);
+ await tap('#campaignMapClose');
+ if(await page.locator('#battleMenu').isVisible())await tap('#battleMenuClose');
+ await advance(150);
+ expect(await read(()=>commanderBattle.paused)).toBe(false);
+ if(level===138){
+  await tap('#battleMenuButton');
+  await tap('#tacticDrawerButton');
+  await expect(page.locator('#tacticDrawer')).toContainText('東吳軍・破陣');
+  await tap('#tacticDrawerClose');
+ }
+
+ if(level===80){
+  await deploy('archer',4);
+  await tap('#missionDrawerButton');
+  const points=page.locator('#missionChoices [data-action=outpost]');
+  const names=['外圍營地','城門圍陣'];
+  await expect(points.nth(0)).toContainText('第 1路');
+  await expect(points.nth(1)).toContainText('第 5路');
+  const selectPoint=(index)=>tap(`#missionChoices [data-action=outpost]:nth-child(${index+1})`);
+  await selectPoint(first);
+  await advance(1600);
+  await expect(page.locator('#missionObjective')).toContainText(names[first]);
+  const partial=await read(()=>commanderBattle.mission.positions.slice());
+  expect(partial[first]).toBeGreaterThan(0);
+  expect(partial[first]).toBeLessThan(7);
+  await tap('#pauseBtn');
+  await expect(page.locator('#missionDrawer')).toBeVisible();
+  await advance(1000);
+  expect(await read(()=>commanderBattle.mission.positions)).toEqual(partial);
+  await tap('#resumeBtn');
+  await expect(page.locator('#missionDrawer')).toBeVisible();
+  await advance(4400);
+  await expect(points.nth(first)).toContainText('已拿下');
+  await expect(page.locator('#missionObjective')).toContainText('1／2');
   await expect(page.locator('#result')).toBeHidden();
-  await page.evaluate(()=>{window.commanderBattle.allies[0].x=.1});
+  await selectPoint(1-first);
+  await advance(5400);
+  await expect(points.nth(1-first)).toContainText('已拿下');
+  await expect(page.locator('#missionObjective')).toContainText('清退剩餘敵軍');
+  await expect(page.locator('#result')).toBeHidden();
+  await read(()=>{commanderBattle.bossSpawned=true});
+  await advance(150);
+ }else if(level===97||level===124||level===138){
+  const quick=page.locator('#missionQuick');
+  const expected=[1,lanes,Math.floor(lanes/2)+1];
+  for(let i=0;i<(level===97?9:12);i++){
+   if(i%4===0)await expect(quick).toContainText(`第 ${i/4+1}／3 波 · 第 ${expected[i/4]}路`);
+   if(level===97&&i<9)await expect(page.locator('#missionQuickAction')).toHaveText('查看任務');
+   await read(()=>{commanderBattle.nextSpawn=commanderBattle.time});
+   if(level===97&&i===8){
+    await tap('#pauseBtn');
+    await advance(500);
+    expect(await read(()=>commanderBattle.spawned)).toBe(8);
+    await tap('#resumeBtn');
+   }
+   await advance(35);
+   expect(await read(()=>commanderBattle.spawned)).toBe(i+1);
+   expect(await read(()=>commanderBattle.enemies.at(-1).lane)).toBe(expected[Math.floor(i/4)]-1);
+  }
+  if(level===97){
+   await expect(page.locator('#missionQuickAction')).toHaveText('全軍撤離');
+   await deploy('archer',1);
+   await read(()=>{const b=commanderBattle;b.nextSpawn=Infinity;b.allies[0].x=.42;b.allies[1].x=.8});
+   await tap('#missionQuickAction');
+   await advance(2300);
+   expect(await read(()=>commanderBattle.allies[0].x)).toBeLessThanOrEqual(.18);
+   expect(await read(()=>commanderBattle.allies[1].x)).toBeGreaterThan(.18);
+   await expect(page.locator('#result')).toBeHidden();
+   await advance(5900);
+  }else{
+   await expect(quick).toContainText('清退剩下');
+   await expect(page.locator('#result')).toBeHidden();
+   await read(()=>{commanderBattle.enemies=[]});
+   await advance(150);
+  }
+ }else{
+  await read(()=>{const b=commanderBattle;b.spawned=14;b.nextSpawn=b.time});
+  await advance(150);
+  await expect(page.locator('#bossIntroTitle')).toContainText('夏侯淵');
+  await tap('#bossIntroContinue');
+  await read(()=>{commanderBattle.enemies[0].hp=0});
+  await advance(150);
+  await expect(page.locator('#resultText')).toContainText('夏侯淵戰死');
  }
  await expect(page.locator('#result')).toHaveAttribute('data-outcome','victory');
  let saved=await save();
- expect(saved.completed).toBe(level);
+ expect(saved.completed).toBe(level===97?98:level);
+ await expect(page.locator('#resultEarned')).toHaveText(level===97?'+0':'+80');
  expect(saved.heroGrowth[id]).toEqual({xp:50,weapon:1});
  expect(saved.heroGrowth[add].xp).toBe(0);
  expect(saved.storyTeams[level].team).toContain(add);
  expect(saved.storyTeams[level].team).not.toContain(remove);
+ await advance(3400);
  await tap('#resultNext');
  await expect(page.locator('#campHeroes')).toContainText(name);
  await tap('[data-shop=weapons]');
@@ -93,6 +216,44 @@ for(const {level,lanes,id,name,skill,remove,add,next} of cases)test(`stage ${lev
  await page.reload();
  expect((await save()).storyTeams[level].team).toContain(add);
  expect((await save()).heroGrowth[id]).toEqual({xp:50,weapon:2});
+ async function replay(chapter,replayLevel){
+  await tap('#chapterPicker summary');
+  await tap(`#chapterTabs [data-chapter="${chapter}"]`);
+  await tap(`#chapterDots [data-level="${replayLevel}"]`);
+  await tap('#storySkip');
+  await expect(picker).toBeVisible();
+ }
+ const chapters={75:13,80:14,97:17,124:21,138:24};
+ if((level===80&&first===0)||level===97){
+  const older=level===80?31:98;
+  await replay(older===31?6:17,older);
+  const carry=picker.locator(`article:has([data-choose=${id}])`);
+  await expect(carry).toContainText('經驗 50 · 兵器 2/3');
+  await expect(carry.locator('button[data-choose]')).toHaveAttribute('aria-pressed','true');
+  await tap('#deploymentStart');
+  await expect(page.locator('#battle')).toBeVisible();
+  await read(()=>{commanderBattle.food=300;commanderBattle.nextSpawn=Infinity});
+  expect(await read(()=>commanderBattle.weapons.zhangfei)).toBe(2);
+  await deploy('liubei',0);
+  if(older===98)await deploy('guanyu',1);
+  await deploy('zhangfei',2);
+  await read(()=>{commanderBattle.mission.withdrawAt=commanderBattle.time});
+  await advance(100);
+  await tap('#missionQuickAction');
+  await advance(200);
+  await expect(page.locator('#result')).toHaveAttribute('data-outcome','victory');
+  await expect(page.locator('#resultEarned')).toHaveText('+0');
+  expect((await save()).coins).toBe(saved.coins);
+  expect((await save()).completed).toBe(level===97?98:level);
+  expect((await save()).heroGrowth[id]).toEqual({xp:70,weapon:2});
+  await page.reload();
+ }
+ await replay(chapters[level],level);
+ await expect(picker.locator('.deployment-layout')).toHaveText(`本關戰線：${lanes} 路`);
+ await expect(picker.locator(`[data-choose=${add}]`)).toHaveAttribute('aria-pressed','true');
+ await expect(picker.locator(`article:has([data-choose=${id}])`)).toContainText((
+  (level===80&&first===0)||level===97?'經驗 70':'經驗 50')+' · 兵器 2/3');
+ expect((await save()).storyTeams[level].lanes).toBeUndefined();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  expect(errors).toEqual([]);
 });
@@ -100,7 +261,7 @@ for(const {level,lanes,id,name,skill,remove,add,next} of cases)test(`stage ${lev
 test('the five leads and four new faces have sourced stories and playable skills',async({page,baseURL,hasTouch})=>{
  const tap=locator=>hasTouch?locator.tap():locator.click();
  await page.goto(new URL('people.html',new URL(entry,baseURL)).href);
- for(const {name,level} of [...cases,{name:'董厥',level:124},{name:'左奕',level:138},{name:'吾彥',level:138},{name:'朱琬',level:138}]){
+ for(const {name,level} of [...cases.filter(c=>c.first!==1),{name:'董厥',level:124},{name:'左奕',level:138},{name:'吾彥',level:138},{name:'朱琬',level:138}]){
   await page.locator('#peopleSearch').fill(name);
   const card=page.locator(`[data-person="${name}"]`);
   await expect(card.locator('.kind-tag')).toHaveText('史實人物');

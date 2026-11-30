@@ -1,5 +1,5 @@
 import {paintPortrait} from './factions.mjs?v=five-commanders-1';
-import {bossProfile,laneLabel} from './engine.mjs?v=five-commanders-1';
+import {bossProfile,laneLabel} from './engine.mjs?v=commander-audit-1';
 import {battleBossPortrait} from './characters.mjs?v=five-commanders-1';
 import {hitSound} from './audio.mjs?v=five-commanders-1';
 const seen=new WeakMap();

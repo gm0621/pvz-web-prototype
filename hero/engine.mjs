@@ -1,4 +1,4 @@
-import {stepDoctrine,duelDoctrine,signature} from './army-doctrine.mjs?v=story-rosters-1';
+import {stepDoctrine,duelDoctrine,signature} from './army-doctrine.mjs?v=commander-audit-1';
 import {passiveCue,passiveLabel,learnedPassives,passiveName,tickPassives,passiveSnapshot,castPassiveFeedback} from './passive-feedback.mjs?v=five-commanders-1';
 import {OUTPOST_SECONDS,outpostLane,PASS_WAVE_SIZE,hasDirectedWaves,hasGate,passLane,channelName,hitGate,siegeLane} from './field-missions.mjs?v=yuesui-wukou-taoxi-1';
 import {extracted} from './history-missions.mjs?v=five-commanders-1';

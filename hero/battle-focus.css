@@ -30,6 +30,9 @@ body.battle-focus #activeSkills article:has(button:not([hidden]):only-of-type){g
 body.battle-focus #battleDock [hidden],body.battle-focus #battlePanels [hidden],body.battle-focus #field>[hidden],body.battle-focus .battle-top>[hidden]{display:none!important}
 body.battle-focus .deploy-caption,body.battle-focus #battleNotice{display:none}
 #battlePanels{position:absolute;inset:0;pointer-events:none;z-index:20}
+/* Keep the pause control above open drawers, within the battlefield grid cell. */
+body.battle-focus #pauseOverlay{grid-area:3 / 1 / 4 / 2;z-index:21;border-radius:12px}
+body.battle-focus #pauseOverlay[hidden]{display:none}
 .battle-drawer{pointer-events:auto;position:absolute;right:max(8px,env(safe-area-inset-right));bottom:110px;width:min(420px,calc(100% - 16px));max-height:calc(100% - 170px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;border:1px solid #b39051;border-radius:14px;padding:12px;background:#fff8e9fa;color:#214739;box-shadow:0 8px 35px #132d3b55}
 .battle-drawer>header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;position:sticky;top:-12px;background:#fff8e9;z-index:1;padding:4px 0}
 .battle-drawer button{min-height:44px}.battle-drawer p{font-size:13px;line-height:1.6}.battle-drawer #supplies{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.battle-drawer #battleMapButton{width:100%;min-height:44px;margin:8px 0}.battle-drawer #battleMapThumb{display:none}
