@@ -1,10 +1,10 @@
-import {STORY_DEPLOYMENTS} from './story-rosters.mjs?v=story-rosters-1';
-import {ALL_GENERALS as GENERALS} from './roster.mjs?v=story-rosters-1';
-import {skillSummary} from './roster-view.mjs?v=story-rosters-1';
-import {PEOPLE,searchPeople} from './people-data.mjs?v=story-rosters-1';
-import {paintPortrait} from './factions.mjs?v=story-rosters-1';
-import {STAGES,chapterInfo} from './story.mjs?v=story-rosters-1';
-import {historyEntries,novelSource} from './people-history.mjs?v=story-rosters-1';
+import {STORY_DEPLOYMENTS} from './story-rosters.mjs?v=fixed-fronts-1';
+import {ALL_GENERALS as GENERALS} from './roster.mjs?v=fixed-fronts-1';
+import {skillSummary} from './roster-view.mjs?v=fixed-fronts-1';
+import {PEOPLE,searchPeople} from './people-data.mjs?v=fixed-fronts-1';
+import {paintPortrait} from './factions.mjs?v=fixed-fronts-1';
+import {STAGES,chapterInfo} from './story.mjs?v=fixed-fronts-1';
+import {historyEntries,novelSource} from './people-history.mjs?v=fixed-fronts-1';
 import {storyScenes} from './people-stories.mjs?v=hero-people-audit-1';
 
 const $=id=>document.getElementById(id);

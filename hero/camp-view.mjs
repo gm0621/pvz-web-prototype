@@ -1,15 +1,15 @@
-import {STORY_DEPLOYMENTS} from './story-rosters.mjs?v=story-rosters-1';
+import {STORY_DEPLOYMENTS} from './story-rosters.mjs?v=fixed-fronts-1';
 import {CHAPTER_NUMERALS,MAIN_STORY_END} from './campaign-config.mjs?v=yuesui-wukou-taoxi-1';
-import {campGrowthCard} from './camp-growth.mjs?v=story-rosters-1';
-import {PEACH_GENERALS,SUN_GENERALS,SLOTS,heroLevel} from './roster.mjs?v=story-rosters-1';
-import {skillSummary} from './roster-view.mjs?v=story-rosters-1';
-import {renderHeroCamp} from './roster-view.mjs?v=story-rosters-1';
-import {STORY_PEOPLE,renderPeople} from './characters.mjs?v=story-rosters-1';
-import {STAGES,chapterInfo} from './story.mjs?v=story-rosters-1';
-import {factionFor,paintPortrait} from './factions.mjs?v=story-rosters-1';
-import {campConversation} from './camp-talk.mjs?v=story-rosters-1';
-import {GOODS,purchase,weaponsForLevel} from './campaign.mjs?v=story-rosters-1';
-import {CAMP_LINES} from './novel.mjs?v=story-rosters-1';
+import {campGrowthCard} from './camp-growth.mjs?v=fixed-fronts-1';
+import {PEACH_GENERALS,SUN_GENERALS,SLOTS,heroLevel} from './roster.mjs?v=fixed-fronts-1';
+import {skillSummary} from './roster-view.mjs?v=fixed-fronts-1';
+import {renderHeroCamp} from './roster-view.mjs?v=fixed-fronts-1';
+import {STORY_PEOPLE,renderPeople} from './characters.mjs?v=fixed-fronts-1';
+import {STAGES,chapterInfo} from './story.mjs?v=fixed-fronts-1';
+import {factionFor,paintPortrait} from './factions.mjs?v=fixed-fronts-1';
+import {campConversation} from './camp-talk.mjs?v=fixed-fronts-1';
+import {GOODS,purchase,weaponsForLevel} from './campaign.mjs?v=fixed-fronts-1';
+import {CAMP_LINES} from './novel.mjs?v=fixed-fronts-1';
 export function mountCamp({progress,level,heroes,stage,onSave,onContinue,won=true,fromFinale=false}){
  const $=id=>document.getElementById(id);let shop='items';
  const deployment=STORY_DEPLOYMENTS[level];

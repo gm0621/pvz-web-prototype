@@ -1,7 +1,7 @@
 const source=(volume,name,section=name)=>({title:`《三國志》・${name}傳`,url:`https://zh.wikisource.org/zh-hant/三國志/卷${volume}#${section}`});
 const ruler=source(33,'後主','後主_劉禪'),wei=source(40,'魏延'),yang=source(40,'楊儀'),wang=source(43,'王平');
 const jiang=source(44,'蔣琬'),fei=source(44,'費禕'),jiangWei=source(44,'姜維'),cao=source('09','曹爽','子_爽');
-const adaptation='地圖為歷史區域示意。三路任務、營地對話和兵卡為遊戲改編，史實登場人物請看歷史小檔案。';
+const adaptation='地圖為歷史區域示意。任務、營地對話和兵卡為遊戲改編，史實登場人物請看歷史小檔案。';
 
 const stages=[
  {
@@ -46,7 +46,7 @@ const stages=[
   historyCast:['王平','曹爽'],matchupLabel:'魏軍主帥・經駱谷進兵',
   mission:'pass-defense',scene:'mountain-front',enemyArmy:'魏軍前鋒',
   history:'244 年，曹爽率魏軍經駱谷進攻漢中。守軍少，王平主張先守住興勢，不讓魏軍進入平地。他派劉敏等先去守關，自己帶隊在後接應。',
-  briefing:'看預警，派友軍守住來敵的路。上路、下路、中路各來一波。守住防線、清完三波就過關。',
+  briefing:'看預警，派友軍守住來敵的路。預警依序指出三波敵軍的位置。守住防線、清完三波就過關。',
   ending:'興勢仍由蜀軍守住。涪縣援軍趕往漢中，費禕也從成都出發。',
   camp:'前面的隊伍守山口，我們在後面照應。援軍到了，大家就能互相支援。',
   question:'王平為什麼先派人守住興勢？',choices:['不讓魏軍踏入漢中平地','要把軍糧全搬去洛陽','等魏軍送來援兵'],refs:[wang,fei,cao,ruler]

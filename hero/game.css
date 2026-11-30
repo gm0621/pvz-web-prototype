@@ -60,3 +60,5 @@
 
 .unit.portrait-unit .unit-figure .sprite-upper{width:100%;height:100%;object-fit:contain;clip-path:none;border-radius:50%;}
 .unit.portrait-unit .sprite-leg{display:none;}
+
+.deployment-layout{font-weight:750;color:#254c39;}

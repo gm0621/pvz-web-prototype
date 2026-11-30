@@ -65,7 +65,9 @@ test('stage 71 opens from home with an old save before and after reload',async({
 
 for(const stage of stages)test(`stage ${stage.level} clears and replays from an old save on touch`,async({page})=>{
  test.setTimeout(420000);
- const {level,chapter,next,kind,bonusButton,bonusClears,stops,peaceful,sun,selectArmy,laneTotal=3}=stage;
+ const {level,chapter,next,kind,bonusButton,bonusClears,stops,peaceful,sun,selectArmy}=stage;
+ const {stageLaneCount}=await import('../hero/battle-layout.mjs');
+ const laneTotal=stageLaneCount(level);
  const waveLanes=[0,laneTotal-1,Math.floor(laneTotal/2)];
  const savedRecordLevel=Math.min(20,level-1);
  const cargo=kind==='supply',defense=kind==='defense',withdrawal=kind==='withdrawal',maicheng=level===82;
@@ -135,13 +137,15 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
  async function play({level,title,terrain,ending,resultTitle}){
   await expect(page.locator('#storyTitle')).toHaveText(title);
   await tap('#storySkip');
-  if(selectArmy&&laneTotal>3){
-   const deployment=page.locator('#deployment');
-   await deployment.getByRole('combobox',{name:'戰線與出戰名額'}).selectOption(String(laneTotal));
+  const deployment=page.locator('#deployment');
+  if(selectArmy&&laneTotal>3&&await deployment.isVisible()){
+   const sizes=deployment.getByRole('combobox',{name:'武將名額'});
+   const wanted=Math.min(laneTotal,Number(await sizes.locator('option').last().getAttribute('value')));
+   await sizes.selectOption(String(wanted));
    const chosen=deployment.locator('[data-choose][aria-pressed=true]');
-   for(let count=await chosen.count();count<laneTotal;count++)await deployment.locator('[data-choose][aria-pressed=false]').first().tap();
+   for(let count=await chosen.count();count<wanted;count++)await deployment.locator('[data-choose][aria-pressed=false]').first().tap();
   }
-  if(selectArmy||(bonusButton&&!sun))await tap('#deploymentStart');
+  if(await deployment.isVisible())await tap('#deploymentStart');
   await expect(page.locator('#battle')).toBeVisible({timeout:30000});
   if(sun)await expect(page.locator('#cards [data-hero=zhangfei]')).toContainText('黃蓋');
   await expect(page.locator('#field')).toHaveAttribute('data-terrain',terrain);

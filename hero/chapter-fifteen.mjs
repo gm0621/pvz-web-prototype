@@ -1,7 +1,7 @@
 const source=(volume,name)=>({title:`《三國志》卷${volume}・${name}`,url:`https://zh.wikisource.org/wiki/三國志/卷${volume}`});
 const liu=source('32','先主傳'),lu=source('58','陸遜傳'),huang=source('43','黃權傳');
 const chronicle={title:'《資治通鑑》卷 69',url:'https://zh.wikisource.org/wiki/資治通鑑/卷069'};
-const adaptation='對話、行軍圖和任務為遊戲改編。戰鬥沿用劉備軍的三路兵卡與養成，歷史人物是否在場以故事和歷史小檔案為準。';
+const adaptation='對話、行軍圖和任務為遊戲改編。戰鬥沿用劉備軍的兵卡與養成，歷史人物是否在場以故事和歷史小檔案為準。';
 
 const stages=[
  {

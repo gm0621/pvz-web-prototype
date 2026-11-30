@@ -2,7 +2,7 @@ const {test,expect}=require('@playwright/test');
 
 const team=['caocao','xiahoudun','caohong','caoren','xiahouyuan'];
 const entry=process.env.HERO_TEST_ENTRY||'/hero/';
-const audioModule='audio.mjs?v=story-rosters-1';
+const audioModule='audio.mjs?v=fixed-fronts-1';
 
 for(const [level,lanes] of [[40,4],[62,5]]){
  test(`${lanes} lanes keep warning, skill and arrows distinct through pause and foregrounding`,async({page,hasTouch})=>{
@@ -67,7 +67,7 @@ for(const [level,lanes] of [[40,4],[62,5]]){
   await tap('#startBtn');
   await tap('#storySkip');
   await expect(page.locator('#deployment')).toBeVisible();
-  await expect(page.getByRole('combobox',{name:'戰線與出戰名額'})).toHaveValue(String(lanes));
+  await expect(page.getByRole('combobox',{name:'武將名額'})).toHaveValue(String(lanes));
   await tap('#deploymentStart');
   await expect(page.locator('#battle')).toBeVisible({timeout:45000});
   await expect(page.locator('.lane')).toHaveCount(lanes);

@@ -1,7 +1,7 @@
 const source=(volume,name,section=name)=>({title:`《三國志》・${name}傳`,url:`https://zh.wikisource.org/zh-hant/三國志/卷${volume}#${section}`});
 const ruler=source(33,'後主','後主_劉禪'),jiangWei=source(44,'姜維');
 const dengAi=source(28,'鄧艾'),zhongHui=source(28,'鍾會'),zhangYi=source(45,'張翼'),liaoHua=source(45,'廖化');
-const adaptation='行軍圖是歷史區域與方向示意。三路任務、營地對話和可出戰隊伍為遊戲改編，史實人物請看歷史小檔案。';
+const adaptation='行軍圖是歷史區域與方向示意。任務、營地對話和可出戰隊伍為遊戲改編，史實人物請看歷史小檔案。';
 const retreat='哪一路亮起，就派友軍去擋。第三波追兵出現後按「全軍撤離」。至少保住一隊，讓所有還在場的友軍回到左側。';
 
 const stages=[

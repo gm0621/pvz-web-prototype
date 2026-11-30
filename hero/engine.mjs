@@ -1,14 +1,14 @@
 import {stepDoctrine,duelDoctrine,signature} from './army-doctrine.mjs?v=story-rosters-1';
 import {passiveCue,passiveLabel,learnedPassives,passiveName,tickPassives,passiveSnapshot,castPassiveFeedback} from './passive-feedback.mjs?v=passive-feedback-1';
 import {OUTPOST_SECONDS,outpostLane,PASS_WAVE_SIZE,hasDirectedWaves,hasGate,passLane,channelName,hitGate,siegeLane} from './field-missions.mjs?v=yuesui-wukou-taoxi-1';
-import {extracted} from './history-missions.mjs?v=story-rosters-1';
-import {createMission,stepMission,protectBarrier,missionReady,missionDuelReady} from './chapter-missions.mjs?v=story-rosters-1';
+import {extracted} from './history-missions.mjs?v=fixed-fronts-1';
+import {createMission,stepMission,protectBarrier,missionReady,missionDuelReady} from './chapter-missions.mjs?v=fixed-fronts-1';
 import {duelBeats} from './duel-patterns.mjs?v=passive-feedback-1';
 export {duelBeats} from './duel-patterns.mjs?v=passive-feedback-1';
 import {WEATHER_GENERALS} from './weather-generals.mjs?v=passive-feedback-1';
-import {campaignState,weaponBonus} from './campaign.mjs?v=story-rosters-1';
-import {heroSkill} from './skills.mjs?v=story-rosters-1';
-import {heroesForLevel,STAGES,UNLOCKS,FEATURES} from './story.mjs?v=story-rosters-1';
+import {campaignState,weaponBonus} from './campaign.mjs?v=fixed-fronts-1';
+import {heroSkill} from './skills.mjs?v=fixed-fronts-1';
+import {heroesForLevel,STAGES,UNLOCKS,FEATURES} from './story.mjs?v=fixed-fronts-1';
 
 export const SWING={duration:.58,impact:.24,frameTime:.08,frames:6};
 export const DUEL_DURATION=19;
@@ -134,7 +134,7 @@ function spawn(b){
 function resolveDuel(b){
  const duel=b.duel;duelDoctrine(b);
  for(const fighter of b.allies.filter(u=>u.id===duel.heroId||u.id===duel.partnerId)){fighter.pendingStrike=null;fighter.pendingCleave=null;fighter.swingStartedAt=-100;fighter.lastAttack=b.time;}
- b.notice=`${duel.bossName}${duel.outcome==='retreat'?'已撤走':'已被斬殺'}！繼續照應三路。`;b.noticeUntil=b.time+3;b.duel=null;
+ b.notice=`${duel.bossName}${duel.outcome==='retreat'?'已撤走':'已被斬殺'}！繼續照應各路。`;b.noticeUntil=b.time+3;b.duel=null;
 }
 export function stepBattle(b,seconds){
  if(!b||b.over||b.paused||b.introPending)return;

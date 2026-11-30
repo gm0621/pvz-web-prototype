@@ -1,8 +1,9 @@
-import {STORY_GENERALS,STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=story-rosters-1';
+import {stageLaneCount} from './battle-layout.mjs?v=fixed-fronts-1';
+import {STORY_GENERALS,STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=fixed-fronts-1';
 import {ADVANCED_GROWTH,growthBonuses,learningLevels} from './skill-growth.mjs?v=passive-feedback-1';
 export {growthBonuses,learningLevels,activeText} from './skill-growth.mjs?v=passive-feedback-1';
 import {PEACH_HEROES} from './hero-base.mjs?v=passive-feedback-1';
-import {FACTIONS,BLANK_PORTRAIT,ARCHER_ATLAS,factionFor} from './factions.mjs?v=story-rosters-1';
+import {FACTIONS,BLANK_PORTRAIT,ARCHER_ATLAS,factionFor} from './factions.mjs?v=fixed-fronts-1';
 export const SLOTS=['liubei','guanyu','zhangfei','hero4','hero5'];
 export const DEFAULT_TEAM=['caocao','xiahoudun','caohong'];
 const skill=(id,name,text,mp,cooldown,level=1)=>({id,name,text,mp,cooldown,level});
@@ -31,8 +32,13 @@ for(const g of Object.values({...PEACH_GENERALS,...SUN_GENERALS}))g.description=
 for(const [id,g] of Object.entries({...GENERALS,...PEACH_GENERALS,...SUN_GENERALS})){g.passives=[{level:1,name:'天賦',text:g.passive,type:'passive'},...ADVANCED_GROWTH[id].filter(s=>s.type==='passive')];g.skills.push(...ADVANCED_GROWTH[id].filter(s=>s.type==='active'))}
 export function nextLesson(g,level){return learningLevels(g).find(n=>n>level)}
 export function growthHint(g,xp){const next=nextLesson(g,heroLevel(xp));return next?`下一招 Lv.${next} · 還差 ${LEVEL_XP[next-1]-xp} 經驗`:'全部招式已學會'}
-export function configurePeachRoster(b,progress){b.heroMode=true;b.peachMode=true;b.laneTotal=3;b.team=Object.keys(PEACH_GENERALS);b.roster={...rosterFor(b.team,progress.heroGrowth),archer:PEACH_HEROES.archer};b.weapons={...progress.weapons};b.participants=[];b.heroResources={};return b}
-export function configureSunRoster(b,progress,archer){b.heroMode=true;b.sunMode=true;b.laneTotal=3;b.team=Object.keys(SUN_GENERALS);b.roster={...rosterFor(b.team,progress.heroGrowth),archer};b.weapons={...progress.armyWeapons.sun};b.participants=[];b.heroResources={};return b}
+function prepareStageLayout(b){
+ const lanes=stageLaneCount(b.level);
+ if(b.laneTotal===undefined)b.food=Math.min(300,b.food+60*(lanes-3));
+ b.laneTotal=lanes;
+}
+export function configurePeachRoster(b,progress){b.heroMode=true;b.peachMode=true;prepareStageLayout(b);b.team=Object.keys(PEACH_GENERALS);b.roster={...rosterFor(b.team,progress.heroGrowth),archer:PEACH_HEROES.archer,...(b.laneTotal>3?TROOPS:{})};b.weapons={...progress.weapons};b.participants=[];b.heroResources={};return b}
+export function configureSunRoster(b,progress,archer){b.heroMode=true;b.sunMode=true;prepareStageLayout(b);b.team=Object.keys(SUN_GENERALS);b.roster={...rosterFor(b.team,progress.heroGrowth),archer,...(b.laneTotal>3?TROOPS:{})};b.weapons={...progress.armyWeapons.sun};b.participants=[];b.heroResources={};return b}
 export const LEVEL_XP=[0,30,75,135,210,300,405,525,660,810];
 export const heroLevel=xp=>1+LEVEL_XP.slice(1).filter(n=>xp>=n).length;
 const number=(v,max)=>Number.isFinite(Number(v))?Math.max(0,Math.min(max,Math.floor(Number(v)))):0;
@@ -40,7 +46,7 @@ export function growthState(raw){return Object.fromEntries(Object.keys(ALL_GENER
 export function validTeam(team){return Array.isArray(team)&&team.length>=3&&team.length<=5&&new Set(team).size===team.length&&team.every(id=>Object.hasOwn(GENERALS,id))}
 export function selectedTeam(raw){return validTeam(raw)?[...raw]:[...DEFAULT_TEAM]}
 export function rosterFor(team,growth){return Object.fromEntries(SLOTS.slice(0,team.length).map((slot,i)=>{const id=team[i],g=ALL_GENERALS[id],level=heroLevel(growth[id].xp),bonus=growthBonuses(g,level);return [slot,{...g,heroId:id,heroLevel:level,...bonus,rate:Math.max(.45,g.rate-(bonus.rateReduction||0)),hp:g.hp+(level-1)*5+(bonus.hp||0)+(id==='caoren'?35:['caohong','zhangfei','huanggai'].includes(id)?25:0),damage:g.damage+(level-1)+(bonus.damage||0)+(['xiahoudun','guanyu','sunjian'].includes(id)?2:0),heal:undefined}]}))}
-export function configureRoster(b,progress,archer){b.heroMode=true;b.laneTotal=Math.min(maxLanes(b.level),[3,4,5].includes(progress.battleLanes)?progress.battleLanes:3);b.team=selectedTeam(progress.caoTeam).slice(0,b.laneTotal);for(const id of Object.keys(GENERALS))if(b.team.length<b.laneTotal&&!b.team.includes(id))b.team.push(id);b.roster={...rosterFor(b.team,progress.heroGrowth),archer,...TROOPS};b.weapons=Object.fromEntries(SLOTS.slice(0,b.team.length).map((key,i)=>[key,progress.heroGrowth[b.team[i]].weapon]));b.participants=[];b.heroResources={};return b}
+export function configureRoster(b,progress,archer){b.heroMode=true;prepareStageLayout(b);b.team=caoLineupForStage(b.level,progress.caoTeam);b.roster={...rosterFor(b.team,progress.heroGrowth),archer,...TROOPS};b.weapons=Object.fromEntries(SLOTS.slice(0,b.team.length).map((key,i)=>[key,progress.heroGrowth[b.team[i]].weapon]));b.participants=[];b.heroResources={};return b}
 const ranksFor=(progress,id)=>{
  const peach=Object.keys(PEACH_GENERALS).indexOf(id),sun=Object.keys(SUN_GENERALS).indexOf(id);
  if(peach>=0)return [progress.weapons,SLOTS[peach]];
@@ -54,8 +60,9 @@ export function weaponRank(progress,id){
 }
 export function configureStoryRoster(b,progress,archer){
  const config=STORY_DEPLOYMENTS[b.level];
- const {team,lanes}=storyLineup(b.level,progress.storyTeams?.[b.level]);
- Object.assign(b,{storyMode:true,storyArmy:factionFor(b.level)||'shu',heroMode:true,laneTotal:lanes,team,retreatSlots:config.retreatSlots,
+ const {team}=storyLineup(b.level,progress.storyTeams?.[b.level]);
+ prepareStageLayout(b);
+ Object.assign(b,{storyMode:true,storyArmy:factionFor(b.level)||'shu',heroMode:true,team,retreatSlots:config.retreatSlots,
   roster:{...rosterFor(team,progress.heroGrowth),archer,...TROOPS},
   weapons:Object.fromEntries(team.map((id,i)=>[SLOTS[i],weaponRank(progress,id)])),participants:[],heroResources:{}});
  return b;
@@ -79,6 +86,8 @@ export const TROOPS={
  sword:{name:'刀兵',short:'刀兵',cost:45,hp:100,damage:19,rate:1.1,range:.08,speed:.05,cooldown:3,description:'近戰：便宜、出手快。',weapon:'刀／近戰',asset:'./assets/yellow-turban-raider.png',troop:true},
  ambush:{name:'伏兵',short:'伏兵',cost:75,hp:85,damage:14,rate:1.2,range:.09,speed:.05,cooldown:6,description:'伏擊：第一次普攻額外 +35 傷害。',weapon:'短刀／近戰',asset:'./assets/yellow-turban-raider.png',troop:true}
 };
-export const maxLanes=level=>level>=47?5:level>=35?4:3;
+export function caoLineupForStage(level,team){
+ return selectedTeam(team).slice(0,stageLaneCount(level));
+}
 
 for(const [row,g] of Object.values(TROOPS).entries()){g.asset=BLANK_PORTRAIT;g.atlas='./assets/factions/cao-troops.png';g.row=row}

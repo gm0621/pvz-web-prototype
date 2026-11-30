@@ -1,5 +1,5 @@
-import {stageFactionTitle,paintPortrait} from './factions.mjs?v=story-rosters-1';
-import {STORY_PEOPLE} from './characters.mjs?v=story-rosters-1';
+import {stageFactionTitle,paintPortrait} from './factions.mjs?v=fixed-fronts-1';
+import {STORY_PEOPLE} from './characters.mjs?v=fixed-fronts-1';
 import {TWENTY_NINTH_CHAPTER} from './chapter-twenty-nine.mjs?v=yuesui-wukou-taoxi-1';
 
 export function mountHistoryLesson(stage,heroes){

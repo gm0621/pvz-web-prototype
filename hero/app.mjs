@@ -1,42 +1,42 @@
-import {STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=story-rosters-1';
+import {STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=fixed-fronts-1';
 import {CHAPTER_NUMERALS,MAIN_STORY_END,MAIN_STORY_CLEAR,BONUS_TITLE,WESTERN_JIN_END,LUOYANG_END,LUOYANG_BONUS_TITLE,CHANGAN_BONUS_TITLE} from './campaign-config.mjs?v=yuesui-wukou-taoxi-1';
-import {mountFinale} from './finale-view.mjs?v=story-rosters-1';
-import {supplyLeg} from './history-missions.mjs?v=story-rosters-1';
+import {mountFinale} from './finale-view.mjs?v=fixed-fronts-1';
+import {supplyLeg} from './history-missions.mjs?v=fixed-fronts-1';
 import {recordBattleVictory} from './battle-records.mjs?v=yuesui-wukou-taoxi-1';
 import {GATE_MAX,hasGate,channelHazard,channelName,siegeLane,hasFireRoutes,fireLaneState,pointCompleted,OUTPOST_SECONDS,outpostLane,hasDirectedWaves,passLane,PASS_WAVE_SIZE} from './field-missions.mjs?v=yuesui-wukou-taoxi-1';
-import {mountExperienceView} from './experience-view.mjs?v=story-rosters-1';
+import {mountExperienceView} from './experience-view.mjs?v=fixed-fronts-1';
 import {preloadBattleAssets,battleAssetsReady,prepareBattleAssets} from './battle-assets.mjs?v=images-2';
-import {mountBattleFocus} from './battle-focus.mjs?v=story-rosters-1';
+import {mountBattleFocus} from './battle-focus.mjs?v=fixed-fronts-1';
 import {advanceAutoSkills} from './auto-skills.mjs?v=battle-focus-1';
 import {renderPassiveFeedback} from './passive-view.mjs?v=passive-feedback-1';
-import {mountSkillIntro} from './skill-intro.mjs?v=story-rosters-1';
+import {mountSkillIntro} from './skill-intro.mjs?v=fixed-fronts-1';
 import {beginReading,installStoryReader} from './story-reader.mjs?v=yuesui-wukou-taoxi-1';
 import {shortPages} from './story-pages.mjs?v=passive-feedback-1';
-import {configureRoster,configurePeachRoster,configureSunRoster,configureStoryRoster,rosterFor,awardExperience,SLOTS,ALL_GENERALS as GENERALS} from './roster.mjs?v=story-rosters-1';
-import {openDeployment,mountActiveSkills} from './roster-view.mjs?v=story-rosters-1';
-import {castActive,lanesFor,laneLabel} from './engine.mjs?v=story-rosters-1';
-import {mountSkillGuide} from './skill-guide.mjs?v=story-rosters-1';
-import {battleBossPortrait,renderPeople,STORY_PEOPLE} from './characters.mjs?v=story-rosters-1';
-import {factionFor,stageFactionTitle,enemyPortrait,paintPortrait} from './factions.mjs?v=story-rosters-1';
-import {mountHistoryLesson} from './history-view.mjs?v=story-rosters-1';
-import {renderSkillCutin} from './skill-cutin.mjs?v=story-rosters-1';
-import {renderMasterCutin} from './master-cutin.mjs?v=story-rosters-1';
-import {renderBossCutin} from './boss-cutin.mjs?v=story-rosters-1';
+import {configureRoster,configurePeachRoster,configureSunRoster,configureStoryRoster,rosterFor,awardExperience,SLOTS,ALL_GENERALS as GENERALS} from './roster.mjs?v=fixed-fronts-1';
+import {openDeployment,mountActiveSkills} from './roster-view.mjs?v=fixed-fronts-1';
+import {castActive,lanesFor,laneLabel} from './engine.mjs?v=fixed-fronts-1';
+import {mountSkillGuide} from './skill-guide.mjs?v=fixed-fronts-1';
+import {battleBossPortrait,renderPeople,STORY_PEOPLE} from './characters.mjs?v=fixed-fronts-1';
+import {factionFor,stageFactionTitle,enemyPortrait,paintPortrait} from './factions.mjs?v=fixed-fronts-1';
+import {mountHistoryLesson} from './history-view.mjs?v=fixed-fronts-1';
+import {renderSkillCutin} from './skill-cutin.mjs?v=fixed-fronts-1';
+import {renderMasterCutin} from './master-cutin.mjs?v=fixed-fronts-1';
+import {renderBossCutin} from './boss-cutin.mjs?v=fixed-fronts-1';
 import {mountBattleKeys} from './battle-keys.mjs?v=battle-focus-1';
-import {mountJourney} from './journey-view.mjs?v=story-rosters-1';
-import {renderMission} from './chapter-mission-view.mjs?v=story-rosters-1';
-import {mountCampaignMap} from './campaign-map.mjs?v=story-rosters-1';
-import {advanceBattleFrame,normalizeBattleSpeed} from './battle-speed.mjs?v=story-rosters-1';
-import {mountNovel} from './novel.mjs?v=story-rosters-1';
-import {mountCamp} from './camp-view.mjs?v=story-rosters-1';
-import {rewardVictory,useSupply,weaponsForLevel} from './campaign.mjs?v=story-rosters-1';
+import {mountJourney} from './journey-view.mjs?v=fixed-fronts-1';
+import {renderMission} from './chapter-mission-view.mjs?v=fixed-fronts-1';
+import {mountCampaignMap} from './campaign-map.mjs?v=fixed-fronts-1';
+import {advanceBattleFrame,normalizeBattleSpeed} from './battle-speed.mjs?v=fixed-fronts-1';
+import {mountNovel} from './novel.mjs?v=fixed-fronts-1';
+import {mountCamp} from './camp-view.mjs?v=fixed-fronts-1';
+import {rewardVictory,useSupply,weaponsForLevel} from './campaign.mjs?v=fixed-fronts-1';
 import {createFirstGuide} from './first-guide.mjs?v=passive-feedback-1';
-import {mountStoryTask} from './story-play.mjs?v=story-rosters-1';
-import {CHAPTER_BACKGROUNDS,STAGE_LEADS} from './prologue.mjs?v=story-rosters-1';
-import {setMusicEnabled,setMusicMode,setMusicHome,musicTheme,musicOn,setSfx,sfxOn,unlockAudio,hitSound,setBattleMusicPressure,setBattleAudioPaused} from './audio.mjs?v=story-rosters-1';
-import {renderDuel} from './duel-view.mjs?v=story-rosters-1';
-import {chapterInfo,enemyArt,HEROES as BASE_HEROES,heroesForLevel,STAGES,ENEMY_ART,SHIELD_ART,FEATURES,heroDescription} from './story.mjs?v=story-rosters-1';
-import {bossProfile,LANE_CAPACITY,laneCount,ENEMY_SWING,enemyAttackFrame,skipDuelEntrance,positionHero,commandHero,moveHero,BOSS_SKILLS,SAVE_KEY,normalizeProgress,createBattle,deploy,canDeploy,attackFrame,SWING} from './engine.mjs?v=story-rosters-1';
+import {mountStoryTask} from './story-play.mjs?v=fixed-fronts-1';
+import {CHAPTER_BACKGROUNDS,STAGE_LEADS} from './prologue.mjs?v=fixed-fronts-1';
+import {setMusicEnabled,setMusicMode,setMusicHome,musicTheme,musicOn,setSfx,sfxOn,unlockAudio,hitSound,setBattleMusicPressure,setBattleAudioPaused} from './audio.mjs?v=fixed-fronts-1';
+import {renderDuel} from './duel-view.mjs?v=fixed-fronts-1';
+import {chapterInfo,enemyArt,HEROES as BASE_HEROES,heroesForLevel,STAGES,ENEMY_ART,SHIELD_ART,FEATURES,heroDescription} from './story.mjs?v=fixed-fronts-1';
+import {bossProfile,LANE_CAPACITY,laneCount,ENEMY_SWING,enemyAttackFrame,skipDuelEntrance,positionHero,commandHero,moveHero,BOSS_SKILLS,SAVE_KEY,normalizeProgress,createBattle,deploy,canDeploy,attackFrame,SWING} from './engine.mjs?v=fixed-fronts-1';
 
 const $=id=>document.getElementById(id);
 let HEROES=BASE_HEROES;
@@ -193,7 +193,7 @@ function beginBattle(level,ready=false){if((STORY_DEPLOYMENTS[level]||factionFor
  const returnMode=screen==='camp'?'camp':storyPhase==='ending'?'victory':$('storyPrologue').hidden?'prepare':'story';
  setMusicMode('prepare',level);syncMusicButton();
  openDeployment({level,progress,save:saveProgress,onStart:()=>beginBattle(level,true),onCancel:()=>{setMusicMode(returnMode,level);syncMusicButton()}});return
-}const assets=battleAssetUrls(level);if(!battleAssetsReady(assets)){prepareBattleAssets(assets,()=>beginBattle(level,ready));return}useRoster(level);setMusicMode('battle',level);syncMusicButton();battle=createBattle(level,Date.now(),weaponsForLevel(progress,level));if(STORY_DEPLOYMENTS[level]){configureStoryRoster(battle,progress,HEROES.archer);HEROES=battle.roster;battle.food=Math.min(300,battle.food+60*(lanesFor(battle)-3))}else if(factionFor(level)==='cao'){configureRoster(battle,progress,HEROES.archer);HEROES=battle.roster;battle.food=Math.min(300,battle.food+60*(lanesFor(battle)-3))}else if(factionFor(level)==='sun'){configureSunRoster(battle,progress,HEROES.archer);HEROES=battle.roster}else if(!factionFor(level)){configurePeachRoster(battle,progress);HEROES=battle.roster}buildDeploymentControls();firstGuide=createFirstGuide(level);selected=null;selectedUnitId=null;resultShown=false;duelShown=false;show('battle');$('battleChapter').textContent=`第${CHAPTER_NUMERALS[chapterInfo(level).chapter]}章 · ${chapterInfo(level).number}`;$('battleTitle').textContent=STAGES[level-1].name+(level>=17?` · ${stageFactionTitle(STAGES[level-1])}`:'');$('featureBadge').textContent=FEATURES[level-1].name;$('field').style.backgroundImage=`linear-gradient(#d4dfb655,#b9cda588),url("${STAGES[level-1].scene}")`;renderBattle();$('cards').querySelector('button')?.focus({preventScroll:true})}
+}const assets=battleAssetUrls(level);if(!battleAssetsReady(assets)){prepareBattleAssets(assets,()=>beginBattle(level,ready));return}useRoster(level);setMusicMode('battle',level);syncMusicButton();battle=createBattle(level,Date.now(),weaponsForLevel(progress,level));if(STORY_DEPLOYMENTS[level]){configureStoryRoster(battle,progress,HEROES.archer);HEROES=battle.roster}else if(factionFor(level)==='cao'){configureRoster(battle,progress,HEROES.archer);HEROES=battle.roster}else if(factionFor(level)==='sun'){configureSunRoster(battle,progress,HEROES.archer);HEROES=battle.roster}else if(!factionFor(level)){configurePeachRoster(battle,progress);HEROES=battle.roster}buildDeploymentControls();firstGuide=createFirstGuide(level);selected=null;selectedUnitId=null;resultShown=false;duelShown=false;show('battle');$('battleChapter').textContent=`第${CHAPTER_NUMERALS[chapterInfo(level).chapter]}章 · ${chapterInfo(level).number}`;$('battleTitle').textContent=STAGES[level-1].name+(level>=17?` · ${stageFactionTitle(STAGES[level-1])}`:'');$('featureBadge').textContent=FEATURES[level-1].name;$('field').style.backgroundImage=`linear-gradient(#d4dfb655,#b9cda588),url("${STAGES[level-1].scene}")`;renderBattle();$('cards').querySelector('button')?.focus({preventScroll:true})}
 function selectedUnit(){return battle?.allies.find(u=>u.hp>0&&(selectedUnitId!==null?u.id===selectedUnitId:selected!=='archer'&&!HEROES[selected]?.troop&&u.key===selected))}
 function syncPause(){if(!battle)return;$('field').classList.toggle('is-paused',battle.paused||!!battle.duel||!!battle.introPending);$('pauseOverlay').hidden=!battle.paused;$('pauseBtn').textContent=battle.paused?'▶ 繼續':'Ⅱ 暫停';$('pauseBtn').setAttribute('aria-pressed',String(battle.paused))}
 function setPause(value){if(!battle||battle.over)return;battle.paused=value;if(screen==='battle')setBattleAudioPaused(value);syncPause()}
@@ -276,7 +276,7 @@ function renderBattle(){
  $('attackRange').hidden=!controlled;if(controlled){$('attackRange').style.left=`${controlled.x*100}%`;$('attackRange').style.width=`${HEROES[controlled.key].range*100}%`;$('attackRange').style.top=`${(controlled.lane+.5)/lanesFor(battle)*100}%`}
  $('orders').hidden=!controlled;$('orderStatus').textContent=controlled?`${HEROES[selected].short} · ${{forward:'前進中',back:'後退中',hold:'駐守'}[controlled.order]||'自動前進'} · 換路${Math.max(0,Math.ceil((controlled.moveReadyAt||0)-battle.time))}秒`:'選擇已出戰武將，可調整位置';
  for(const button of $('orders').querySelectorAll('button')){const order=button.dataset.order;if(order==='up'||order==='down'){const target=controlled?controlled.lane+(order==='up'?-1:1):-1;const full=target>=0&&target<lanesFor(battle)&&laneCount(battle,target)>=LANE_CAPACITY;button.textContent=(order==='up'?'↑ ':'↓ ')+(full?'該路已滿':order==='up'?'上移':'下移');button.title=full?'先調走該路一名友軍，再移入':''}button.disabled=!controlled||battle.paused||battle.over||!!battle.duel||!!battle.introPending||((order==='up'||order==='down')&&(battle.time<(controlled.moveReadyAt||0)||(order==='up'?controlled.lane===0:controlled.lane===lanesFor(battle)-1)));}
- if(battle.introPending&&!$('bossIntro').open){const stage=STAGES[battle.level-1];paintPortrait($('bossIntroArt'),battleBossPortrait(stage.bossName,battle.level));$('bossIntroArt').alt=stage.bossName;$('bossIntroTitle').textContent=`${stage.bossTitle||'敵軍大將'}・${stage.bossName}`; $('bossIntroText').textContent=stage.bossIntro||(battle.level===3?'鄧茂：「黃巾先鋒鄧茂在此！誰敢擋我大軍？」\n張飛：「燕人張翼德在此！待俺前來會你！」':`${stage.bossName}：「想過此地，先接我一招！」\n劉備：「眾將留意，照應三路！」`); $('bossIntroTip').textContent=stage.bossTip||`${BOSS_SKILLS[battle.level-1]}：蓄力後重擊同路近處友軍。點場上武將，再點戰場位置即可調動（換路冷卻 2 秒）。`;const steps=[];if(stage.duelHero){if(stage.mission==='barrier')steps.push('先依符號提示，破掉兩面真旗');if(stage.duelPartner)steps.push(`${HEROES[stage.duelHero].short}與${HEROES[stage.duelPartner].short}都要存活在場`);if(stage.duelHpRatio)steps.push(`將${stage.bossName}生命打到 ${Math.round(stage.duelHpRatio*100)}% 以下`);steps.push(`讓${HEROES[stage.duelHero].short}與${stage.bossName}同路近身 → ${stage.duelPartner?'聯手交鋒':'自動單挑'}`);}$('bossDuelSteps').replaceChildren(...steps.map(text=>{const li=document.createElement('li');li.textContent=text;return li}));$('bossDuelSteps').hidden=!steps.length;$('bossIntro').showModal();}
+ if(battle.introPending&&!$('bossIntro').open){const stage=STAGES[battle.level-1];paintPortrait($('bossIntroArt'),battleBossPortrait(stage.bossName,battle.level));$('bossIntroArt').alt=stage.bossName;$('bossIntroTitle').textContent=`${stage.bossTitle||'敵軍大將'}・${stage.bossName}`; $('bossIntroText').textContent=stage.bossIntro||(battle.level===3?'鄧茂：「黃巾先鋒鄧茂在此！誰敢擋我大軍？」\n張飛：「燕人張翼德在此！待俺前來會你！」':`${stage.bossName}：「想過此地，先接我一招！」\n${HEROES.liubei.name}：「眾將留意，照應各路！」`); $('bossIntroTip').textContent=stage.bossTip||`${BOSS_SKILLS[battle.level-1]}：蓄力後重擊同路近處友軍。點場上武將，再點戰場位置即可調動（換路冷卻 2 秒）。`;const steps=[];if(stage.duelHero){if(stage.mission==='barrier')steps.push('先依符號提示，破掉兩面真旗');if(stage.duelPartner)steps.push(`${HEROES[stage.duelHero].short}與${HEROES[stage.duelPartner].short}都要存活在場`);if(stage.duelHpRatio)steps.push(`將${stage.bossName}生命打到 ${Math.round(stage.duelHpRatio*100)}% 以下`);steps.push(`讓${HEROES[stage.duelHero].short}與${stage.bossName}同路近身 → ${stage.duelPartner?'聯手交鋒':'自動單挑'}`);}$('bossDuelSteps').replaceChildren(...steps.map(text=>{const li=document.createElement('li');li.textContent=text;return li}));$('bossDuelSteps').hidden=!steps.length;$('bossIntro').showModal();}
  const gate=battle.mission?.gate,lives=$('lives');
  $('food').textContent=Math.floor(battle.food);
  lives.toggleAttribute('data-gate',gate!==undefined);

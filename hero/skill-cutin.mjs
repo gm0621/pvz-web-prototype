@@ -1,7 +1,7 @@
 import {skillPresentation,skillArtwork} from './skill-presentation.mjs?v=story-rosters-1';
-import {ALL_GENERALS} from './roster.mjs?v=story-rosters-1';
-import {paintPortrait} from './factions.mjs?v=story-rosters-1';
-import {hitSound} from './audio.mjs?v=story-rosters-1';
+import {ALL_GENERALS} from './roster.mjs?v=fixed-fronts-1';
+import {paintPortrait} from './factions.mjs?v=fixed-fronts-1';
+import {hitSound} from './audio.mjs?v=fixed-fronts-1';
 const seen=new WeakMap();
 export function renderSkillCutin(b){
  let root=document.getElementById('skillCutin'),fx=document.getElementById('skillBurst');

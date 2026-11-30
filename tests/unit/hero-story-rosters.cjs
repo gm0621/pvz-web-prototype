@@ -15,12 +15,14 @@ test('all 172 levels have a usable default lineup and objective slots',async()=>
  const {stagePeople}=await import('../../hero/characters.mjs');
  const {MAP_PLACES}=await import('../../hero/campaign-map.mjs');
  const {doctrine}=await import('../../hero/army-doctrine.mjs');
+ const {stageLaneCount}=await import('../../hero/battle-layout.mjs');
  const progress=normalizeProgress();
  assert.equal(STAGES.length,172);
  for(const [i,stage] of STAGES.entries()){
   const level=i+1,b=createBattle(level,42),faction=factionFor(level),base=heroesForLevel(level),scenario=STORY_DEPLOYMENTS[level];
   const configure=scenario?configureStoryRoster:faction==='cao'?configureRoster:faction==='sun'?configureSunRoster:configurePeachRoster;
   configure(b,progress,base.archer);
+  assert.equal(b.laneTotal,stageLaneCount(level),stage.name);
   assert.ok(b.roster.archer&&b.team.length>=3&&b.team.length<=5,stage.name);
   assert.equal(new Set(b.team).size,b.team.length,stage.name);
   for(const [j,id] of b.team.entries()){
@@ -34,7 +36,7 @@ test('all 172 levels have a usable default lineup and objective slots',async()=>
   if(scenario){
    assert.equal(stagePeople(level).leader.name,base.liubei.name,stage.name);
    assert.ok(scenario.required.every(id=>b.team.includes(id)),stage.name);
-   assert.notEqual(scenario.defaultLanes,scenario.defaultSize);
+   assert.notEqual(b.laneTotal,scenario.defaultSize);
    assert.equal(doctrine(b).army,faction||'shu');
   }
  }
@@ -50,7 +52,8 @@ test('saved roster choices are isolated by stage and new weapon ranks follow ide
  const b=createBattle(98);
  configureStoryRoster(b,p,heroesForLevel(98).archer);
  assert.deepEqual(b.team,['zhaoyun','dengzhi','weiyan','chenshi']);
- assert.equal(b.laneTotal,5);
+ assert.equal(b.laneTotal,4);
+ assert.equal(p.storyTeams[98].lanes,undefined);
  assert.equal(b.weapons.zhangfei,1);
  assert.equal(b.weapons.hero4,0);
  assert.equal(b.roster.liubei.heroLevel,3);
@@ -65,7 +68,6 @@ for(const level of [31,57,98])test(`level ${level} can complete through live wav
  for(const seed of [1,42,2026]){
   const p=normalizeProgress(),b=createBattle(level,seed);
   configureStoryRoster(b,p,heroesForLevel(level).archer);
-  b.food=Math.min(300,b.food+60*(b.laneTotal-3));
   for(let tick=0;tick<3500&&!b.over;tick++){
    if(b.introPending)b.introPending=false;
    for(let lane=0;lane<b.laneTotal;lane++){

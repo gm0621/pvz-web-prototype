@@ -1,31 +1,31 @@
-import {STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=story-rosters-1';
-import {skillButtons} from './skill-preview.mjs?v=story-rosters-1';
-import {campGrowthCard} from './camp-growth.mjs?v=story-rosters-1';
+import {stageLaneCount} from './battle-layout.mjs?v=fixed-fronts-1';
+import {STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=fixed-fronts-1';
+import {skillButtons} from './skill-preview.mjs?v=fixed-fronts-1';
+import {campGrowthCard} from './camp-growth.mjs?v=fixed-fronts-1';
 import {learnedPassives,passiveName} from './passive-feedback.mjs?v=passive-feedback-1';
-import {GENERALS,ALL_GENERALS,DEFAULT_TEAM,SLOTS,heroLevel,growthHint,growthBonuses,nextLesson,activeText,selectedTeam,maxLanes,buyHeroWeapon,weaponRank} from './roster.mjs?v=story-rosters-1';
-import {paintPortrait} from './factions.mjs?v=story-rosters-1';
-import {HISTORICAL_STAGES} from './history-stages.mjs?v=story-rosters-1';
-import {restorationSites} from './history-missions.mjs?v=story-rosters-1';
+import {GENERALS,ALL_GENERALS,DEFAULT_TEAM,SLOTS,heroLevel,growthHint,growthBonuses,nextLesson,activeText,caoLineupForStage,buyHeroWeapon,weaponRank} from './roster.mjs?v=fixed-fronts-1';
+import {paintPortrait} from './factions.mjs?v=fixed-fronts-1';
+import {HISTORICAL_STAGES} from './history-stages.mjs?v=fixed-fronts-1';
+import {restorationSites} from './history-missions.mjs?v=fixed-fronts-1';
 const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
 export function skillSummary(g,level){const bonus=growthBonuses(g,level);return [...g.skills.map(s=>({...s,type:'active'})),...g.passives].sort((a,b)=>a.level-b.level).map(s=>`${level<s.level?'🔒 Lv.'+s.level:s.type==='active'?'主動':'被動'}｜${s.name}：${s.type==='active'?activeText(g,s,level):s.text}${s.type==='active'?`（${s.mp} MP／${Math.max(1,s.cooldown-(bonus.cooldownReduction||0))} 秒）`:''}`).join('\n')}
 
 function deploymentTip(level){
  const stage=HISTORICAL_STAGES[level-17];
- const lanes='第 35 關起可選四路，第 47 關起可選五路。';
- if(['naval','siege','outposts','pass-defense','fire-raid'].includes(stage?.mission))return lanes+stage.bossTip;
- if(stage?.mission==='dispatch')return lanes+'派友軍接應三隊使者。可在任務面板選擇有友軍的路線。';
- if(stage?.supplyStops)return lanes+stage.bossTip;
- if(stage?.mission==='supply')return lanes+'各路都要有友軍接應。備車完成後按「發送糧車」，共送三批。';
- if(stage?.mission==='restoration')return lanes+`派友軍照應對應路線，完成${restorationSites(level).join('、')}整備。`;
- if(stage?.gateHold||stage?.fireRoutes)return lanes+stage.bossTip+(stage.retreatKeys?'':' 出戰名單的第一位與第三位武將都要撤回。');
+ if(['naval','siege','outposts','pass-defense','fire-raid'].includes(stage?.mission))return stage.bossTip;
+ if(stage?.mission==='dispatch')return '派友軍接應三隊使者。可在任務面板選擇有友軍的路線。';
+ if(stage?.supplyStops)return stage.bossTip;
+ if(stage?.mission==='supply')return '各路都要有友軍接應。備車完成後按「發送糧車」，共送三批。';
+ if(stage?.mission==='restoration')return `派友軍照應對應路線，完成${restorationSites(level).join('、')}整備。`;
+ if(stage?.gateHold||stage?.fireRoutes)return stage.bossTip+(stage.retreatKeys?'':' 出戰名單的第一位與第三位武將都要撤回。');
  if(stage?.mission==='withdraw'||stage?.mission==='decoy'){
   if(stage.retreatKeys){
    const required=stage.retreatKeys.map(key=>`第 ${SLOTS.indexOf(key)+1} 位武將`).join('、');
-   return lanes+`撤軍時，${required?required+'及':''}所有在場友軍都必須回到左側。`;
+   return `撤軍時，${required?required+'及':''}所有在場友軍都必須回到左側。`;
   }
-  return lanes+'撤軍時，第一位為領隊、第三位為護衛，兩人與所有在場友軍都必須平安撤回。';
+  return '撤軍時，第一位為領隊、第三位為護衛，兩人與所有在場友軍都必須平安撤回。';
  }
- return lanes;
+ return '';
 }
 
 export function openDeployment({level,progress,save,onStart,onCancel}){
@@ -33,14 +33,13 @@ export function openDeployment({level,progress,save,onStart,onCancel}){
  const config=STORY_DEPLOYMENTS[level];
  const generals=config?[...config.required,...config.choices]:Object.keys(GENERALS);
  const defaults=config?storyLineup(level,progress.storyTeams[level]):null;
- let lanes=defaults?.lanes??Math.min(maxLanes(level),progress.battleLanes||3);
- let count=defaults?.count??lanes;
- let team=defaults?.team??selectedTeam(progress.caoTeam).slice(0,count);
- for(const id of generals)if(team.length<count&&!team.includes(id))team.push(id);
+ const lanes=stageLaneCount(level);
+ let team=defaults?.team??caoLineupForStage(level,progress.caoTeam);
+ let count=team.length;
  const required=new Set(config?.required);
  dialog.replaceChildren();
  const title=el('h2','點將出征');
- const intro=el('p','點技能看介紹與展示。候選武將是遊戲搭配，劇情主將會固定在隊伍裡。');
+ const intro=el('p','點技能看介紹與展示。'+(config?'劇情主將會固定在隊伍裡。':''));
  const status=el('p'),grid=el('div');grid.className='roster-grid';
  const error=el('p');error.setAttribute('role','status');
  const go=el('button','出發 →');go.id='deploymentStart';go.className='gold-button';
@@ -56,9 +55,8 @@ export function openDeployment({level,progress,save,onStart,onCancel}){
   input.onchange=()=>{change(Number(input.value));render()};
   label.append(input);return label;
  }
- const lanesLabel=select(config?'戰線數':'戰線與出戰名額',config?.lanes??Array.from({length:maxLanes(level)-2},(_,i)=>i+3),lanes,
-  n=>config?`${n} 路`:`${n} 路 · ${n} 位武將`,n=>{lanes=n;if(!config){count=n;team=team.slice(0,count)}});
- const sizeLabel=config?select('武將名額',config.sizes,count,n=>`${n} 位武將`,n=>{count=n;team=team.slice(0,count)}):null;
+ const sizes=config?.sizes??Array.from({length:lanes-2},(_,i)=>i+3);
+ const sizeLabel=sizes.length>1?select('武將名額',sizes,count,n=>`${n} 位武將`,n=>{count=n;team=team.slice(0,count)}):null;
  const cards=generals.map(id=>{
   const g=ALL_GENERALS[id],card=el('article'),img=el('img');
   paintPortrait(img,g);img.alt=g.name;
@@ -84,19 +82,25 @@ export function openDeployment({level,progress,save,onStart,onCancel}){
  }
  go.onclick=()=>{
   if(team.length!==count)return;
-  const old=config?progress.storyTeams[level]:{team:progress.caoTeam,lanes:progress.battleLanes};
-  if(config)progress.storyTeams[level]={team:[...team],lanes,count};
-  else{progress.caoTeam=[...team];progress.battleLanes=lanes}
+  const old=config?progress.storyTeams[level]:progress.caoTeam;
+  if(config)progress.storyTeams[level]={team:[...team],count};
+  else{
+   const storedReserves=count===lanes?old.filter(id=>!team.includes(id)).slice(0,Math.max(0,old.length-lanes)):[];
+   progress.caoTeam=[...team,...storedReserves];
+  }
   if(!save()){
    if(config){if(old)progress.storyTeams[level]=old;else delete progress.storyTeams[level]}
-   else{progress.caoTeam=old.team;progress.battleLanes=old.lanes}
+   else progress.caoTeam=old;
    error.textContent='無法保存選將，請重試；原隊伍未變動。';return;
   }
   dialog.close();onStart();
  };
- dialog.append(title,intro,lanesLabel);
+ const layout=el('p',`本關戰線：${lanes} 路`);layout.className='deployment-layout';
+ dialog.append(title,intro,layout);
  if(sizeLabel)dialog.append(sizeLabel);
- dialog.append(el('p',config?.briefing??deploymentTip(level)),status,grid,error,go,cancel);
+ const tip=config?.briefing??deploymentTip(level);
+ if(tip)dialog.append(el('p',tip));
+ dialog.append(status,grid,error,go,cancel);
  render();dialog.showModal();dialog.scrollTop=0;
 }
 export function renderHeroCamp({progress,save,shop,refresh,ids=Object.keys(GENERALS),storyMode=false}){

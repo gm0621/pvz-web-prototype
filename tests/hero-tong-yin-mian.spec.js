@@ -68,7 +68,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
   if(level!==128){
    if(total===5){
     const deployment=page.locator('#deployment');
-    await deployment.getByRole('combobox',{name:'戰線與出戰名額'}).selectOption('5');
+    await deployment.getByRole('combobox',{name:'武將名額'}).selectOption('5');
     for(let i=0;i<2;i++)await deployment.locator('[data-choose][aria-pressed=false]:enabled').first().tap();
    }
    await tap('#deploymentStart');

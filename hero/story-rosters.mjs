@@ -63,21 +63,21 @@ export const STORY_GENERALS={
 };
 
 export const STORY_DEPLOYMENTS={
- 31:{required:['caocao','dianwei'],choices:['caohong','xiahoudun','caoren','xiahouyuan','yujin','xuhuang'],lanes:[3,4],sizes:[3,4],defaultLanes:4,defaultSize:3,retreatSlots:['liubei','zhangfei'],
+ 31:{required:['caocao','dianwei'],choices:['caohong','xiahoudun','caoren','xiahouyuan','yujin','xuhuang'],sizes:[3,4],defaultSize:3,retreatSlots:['liubei','zhangfei'],
   briefing:'曹操領隊、典韋留守退路。再選護衛照應曹操，撤離時曹操、你選的第一位護衛和在場友軍都要回到左側。'},
- 57:{required:['zhouyu'],choices:['chengpu','huanggai','lusu','lvmeng'],lanes:[4,5],sizes:[3,4],defaultLanes:5,defaultSize:4,
+ 57:{required:['zhouyu'],choices:['chengpu','huanggai','lusu','lvmeng'],sizes:[3,4],defaultSize:4,
   briefing:'周瑜帶隊護船。封航時可換路，主船抵達南岸後，再清退剩下的曹軍巡船。'},
- 98:{required:['zhaoyun','dengzhi'],choices:['wangping','chenshi','weiyan'],lanes:[4,5],sizes:[3,4],defaultLanes:4,defaultSize:3,retreatSlots:['liubei','guanyu'],
+ 98:{required:['zhaoyun','dengzhi'],choices:['wangping','chenshi','weiyan'],sizes:[3,4],defaultSize:3,retreatSlots:['liubei','guanyu'],
   briefing:'趙雲和鄧芝帶隊。第三波到了才能下令撤離，再帶兩人和所有在場友軍回到左側。'}
 };
 
 export function storyLineup(level,saved){
  const config=STORY_DEPLOYMENTS[level];
- const {required,choices,lanes,sizes,defaultLanes,defaultSize}=config;
+ const {required,choices,sizes,defaultSize}=config;
  const count=sizes.includes(saved?.count)?saved.count:defaultSize;
  const optional=Array.isArray(saved?.team)?saved.team.filter(id=>choices.includes(id)):[];
  const team=[...required,...new Set([...optional,...choices])].slice(0,count);
- return {lanes:lanes.includes(saved?.lanes)?saved.lanes:defaultLanes,count,team};
+ return {count,team};
 }
 
 export function storyLineups(raw){

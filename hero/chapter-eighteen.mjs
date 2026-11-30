@@ -1,7 +1,7 @@
 const source=(volume,name,section=name.replace(/傳.*$/,''))=>({title:`《三國志》卷${volume}・${name}`,url:`https://zh.wikisource.org/zh-hant/三國志/卷${volume}#${section}`});
 const ruler=source(33,'後主傳','後主_劉禪'),zhuge=source(35,'諸葛亮傳'),cao=source('09','曹真傳');
 const li=source(40,'李嚴傳'),yang=source(40,'楊儀傳'),zhang=source(17,'張郃傳及裴松之注'),guo=source(26,'郭淮傳');
-const adaptation='行軍圖是地理示意，三路任務與營地對話是遊戲改編。兵卡沿用原有養成，史實的登場人物請看歷史小檔案。';
+const adaptation='行軍圖是地理示意，任務與營地對話是遊戲改編。兵卡沿用原有養成，史實的登場人物請看歷史小檔案。';
 
 const stages=[
  {
@@ -59,7 +59,7 @@ const stages=[
   historyCast:['楊儀','諸葛亮','司馬懿','姜維'],mapOpponent:false,matchupLabel:'魏軍主帥・在渭南對峙',shift:true,
   mission:'withdraw',coverWaves:true,scene:'mountain-front',enemyArmy:'魏軍追兵',
   history:'234 年秋，諸葛亮在五丈原軍中病逝。楊儀安排各營撤回，姜維也在退兵隊伍中。這場北伐就此結束。',
-  briefing:'追兵會分三波從上、下、中路來。第三波一到，就按「全軍撤離」。至少保住一隊，讓所有在場友軍回到左側。',
+  briefing:'追兵會分三波來，哪一路亮起就派友軍去守。第三波一到，就按「全軍撤離」。至少保住一隊，讓所有在場友軍回到左側。',
   ending:'楊儀收束隊伍，蜀軍撤回漢中。諸葛亮病逝於五丈原，未能完成北伐的心願。',
   camp:'把各營的人點清楚，沿山路一起回去。丞相交代的事，我們會記在心裡。',
   question:'諸葛亮在五丈原病逝後，誰安排各營撤回？',choices:['楊儀','曹真','李嚴'],refs:[zhuge,yang,ruler]

@@ -5,7 +5,7 @@ const saveKey='heroLegendProgress_v1';
 const scenarios=[
  {level:31,chapter:6,leader:'曹操',locked:'dianwei',name:'典韋',replace:'caohong',choose:'xuhuang',picked:'徐晃',lanes:4,size:3,next:'陳地迎敵'},
  {level:57,chapter:10,leader:'周瑜',locked:'zhouyu',name:'周瑜',replace:'lusu',choose:'lvmeng',picked:'呂蒙',lanes:5,size:4,next:'赤壁撤軍'},
- {level:98,chapter:17,leader:'趙雲',locked:'zhaoyun',name:'趙雲',replace:'wangping',choose:'weiyan',picked:'魏延',lanes:5,size:3,next:'陳倉糧盡'}
+ {level:98,chapter:17,leader:'趙雲',locked:'zhaoyun',name:'趙雲',replace:'wangping',choose:'weiyan',picked:'魏延',lanes:4,size:3,next:'陳倉糧盡'}
 ];
 
 for(const scenario of scenarios)test(`stage ${scenario.level} selects, fights, settles, upgrades and retains its own lineup`,async({page,hasTouch})=>{
@@ -17,7 +17,7 @@ for(const scenario of scenarios)test(`stage ${scenario.level} selects, fights, s
  await page.addInitScript(({level,saveKey})=>{
   if(!localStorage.getItem(saveKey)){
    localStorage.setItem(saveKey,JSON.stringify({completed:level-1,coins:500,weapons:{liubei:2},
-    armyWeapons:{cao:{liubei:1},sun:{guanyu:2}},inventory:{grain:2}}));
+    armyWeapons:{cao:{liubei:1},sun:{guanyu:2}},inventory:{grain:2},battleLanes:3,storyTeams:{[level]:{lanes:3}}}));
   }
   Element.prototype.requestFullscreen=undefined;
  },{level,saveKey});
@@ -33,8 +33,8 @@ for(const scenario of scenarios)test(`stage ${scenario.level} selects, fights, s
  await expect(picker.locator(`[data-choose="${locked}"]`)).toHaveText('劇情出戰');
  await expect(picker.locator(`[data-choose="${locked}"]`)).toBeDisabled();
  const sizes=picker.getByRole('combobox',{name:'武將名額'});
- const laneCount=picker.getByRole('combobox',{name:'戰線數'});
- await laneCount.selectOption(String(lanes));
+ await expect(picker.locator('.deployment-layout')).toHaveText(`本關戰線：${lanes} 路`);
+ await expect(picker.getByRole('combobox')).toHaveCount(1);
  await expect(sizes).toHaveValue(String(size));
  await click(`#deployment [data-choose="${replace}"]`);
  await click(`#deployment [data-choose="${choose}"]`);
@@ -66,8 +66,8 @@ for(const scenario of scenarios)test(`stage ${scenario.level} selects, fights, s
  expect(await page.evaluate(()=>window.rosterTestBattle.time)).toBe(before);
  await click('#resumeBtn');
  await page.evaluate(async level=>{
-  const e=await import(new URL('engine.mjs?v=story-rosters-1',location.href));
-  const {historyAction}=await import(new URL('history-missions.mjs?v=story-rosters-1',location.href));
+  const e=await import(new URL('engine.mjs?v=fixed-fronts-1',location.href));
+  const {historyAction}=await import(new URL('history-missions.mjs?v=fixed-fronts-1',location.href));
   const b=window.rosterTestBattle;
   b.bossSpawned=true;b.enemies=[];
   if(level===57){
@@ -83,7 +83,9 @@ for(const scenario of scenarios)test(`stage ${scenario.level} selects, fights, s
  await expect(page.locator('#result')).toHaveAttribute('data-outcome','victory');
  expect((await saved()).completed).toBe(level);
  expect((await saved()).heroGrowth[level===31?'caocao':locked].xp).toBe(20);
- expect((await saved()).storyTeams[level]).toMatchObject({lanes,count:size});
+ expect((await saved()).storyTeams[level]).toMatchObject({count:size});
+ expect((await saved()).storyTeams[level].lanes).toBeUndefined();
+ expect((await saved()).battleLanes).toBeUndefined();
  await click('#resultNext');
  await expect(page.locator('#campHeroes')).toContainText(picked);
  await click('[data-shop=weapons]');
@@ -98,7 +100,7 @@ for(const scenario of scenarios)test(`stage ${scenario.level} selects, fights, s
  await click(`#chapterTabs [data-chapter="${chapter}"]`);
  await click(`#chapterDots [data-level="${level}"]`);
  await click('#storySkip');
- await expect(picker.getByRole('combobox',{name:'戰線數'})).toHaveValue(String(lanes));
+ await expect(picker.locator('.deployment-layout')).toHaveText(`本關戰線：${lanes} 路`);
  await expect(picker.locator(`[data-choose="${choose}"]`)).toHaveAttribute('aria-pressed','true');
  expect((await saved()).heroGrowth[choose].weapon).toBe(1);
  expect(errors).toEqual([]);
@@ -115,5 +117,55 @@ test('people book names the playable chapters and shows the new skills',async({p
   await expect(dialog).toContainText(`第 ${level} 關`);
   await expect(dialog.locator('.skill-list')).toContainText('主動');
   await tap(dialog.getByRole('button',{name:'關閉'}));
+ }
+});
+
+test('story determines the fronts after replaying wider and narrower stages with an old save',async({page,hasTouch})=>{
+ const tap=selector=>hasTouch?page.locator(selector).tap():page.locator(selector).click();
+ const team=['caoren','xiahouyuan','yujin','caocao','xiahoudun'];
+ await page.addInitScript(({saveKey,team})=>{
+  if(!localStorage.getItem(saveKey)){
+   localStorage.setItem(saveKey,JSON.stringify({completed:138,battleLanes:5,caoTeam:team,heroGrowth:{caoren:{xp:30,weapon:1}}}));
+  }
+  Element.prototype.requestFullscreen=undefined;
+ },{saveKey,team});
+
+ for(const {chapter,level,lanes,size} of [
+  {chapter:7,level:36,lanes:3,size:3},
+  {chapter:9,level:47,lanes:5,size:5},
+  {chapter:21,level:124,lanes:5},
+  {chapter:24,level:138,lanes:4}
+ ]){
+  await page.goto(entry);
+  await tap('#chapterPicker summary');
+  await tap(`#chapterTabs [data-chapter="${chapter}"]`);
+  await tap(`#chapterDots [data-level="${level}"]`);
+  await tap('#storySkip');
+  if(size){
+   const picker=page.locator('#deployment');
+   await expect(picker.locator('.deployment-layout')).toHaveText(`本關戰線：${lanes} 路`);
+   await expect(picker.getByRole('combobox')).toHaveCount(lanes===3?0:1);
+   if(lanes===5){
+    await picker.getByRole('combobox',{name:'武將名額'}).selectOption('3');
+    await expect(picker.locator('.deployment-layout')).toHaveText('本關戰線：5 路');
+   }
+   await tap('#deploymentStart');
+  }
+  await expect(page.locator('#battle')).toBeVisible({timeout:45000});
+  await expect(page.locator('#lanes .lane')).toHaveCount(lanes);
+  await expect(page.locator('#cards [data-hero=hero4]')).toHaveCount(0);
+  await expect(page.locator('#cards [data-hero=shield]')).toHaveCount(1);
+  if(level>=124){
+   await tap('#cards [data-hero=shield]');
+   const lastLane=page.locator('#lanes .lane').last();
+   const position={x:40,y:25};
+   if(hasTouch)await lastLane.tap({position});else await lastLane.click({position});
+   await expect(page.locator('.ally[data-kind=shield]')).toHaveCount(1);
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  const state=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),saveKey);
+  expect(state.battleLanes).toBeUndefined();
+  expect(state.heroGrowth.caoren).toEqual({xp:30,weapon:1});
+  if(level===36)expect(state.caoTeam).toEqual(team);
  }
 });

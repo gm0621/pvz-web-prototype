@@ -69,8 +69,9 @@ test('the Luoyang campaign can finish all six objectives with normal waves and o
     if(step%10===0){
      const mission=battle.mission;
      if(mission.kind==='withdraw')historyAction(battle,'retreat');
-     if(!mission.ordered)for(const [lane,key] of SLOTS.slice(0,3).entries()){
-      if(!battle.allies.some(unit=>unit.key===key&&unit.hp>0))deploy(battle,key,lane);
+     if(mission.gate<=50)historyAction(battle,'repair');
+     if(!mission.ordered)for(const [lane,key] of SLOTS.slice(0,battle.laneTotal).entries()){
+      if(battle.roster[key]&&!battle.allies.some(unit=>unit.key===key&&unit.hp>0))deploy(battle,key,lane);
       else if(enemyCount&&battle.allies.filter(unit=>unit.key==='archer'&&unit.hp>0&&unit.lane===lane).length<2)deploy(battle,'archer',lane);
       if(enemyCount)castActive(battle,key,0);
      }

@@ -2,7 +2,7 @@ const source=(volume,name)=>({title:`《三國志》卷${volume}・${name}`,url:
 const ruler=source(33,'後主傳'),zhuge=source(35,'諸葛亮傳'),zhao=source(36,'趙雲傳及裴松之注');
 const jiang=source(44,'姜維傳'),wang=source(43,'王平傳'),zhang=source(17,'張郃傳'),ma=source(39,'馬良傳附馬謖');
 const cao=source(9,'曹真傳及裴松之注'),guo=source(26,'郭淮傳');
-const adaptation='路線為歷史區域示意，過關任務和營地對話為遊戲改編。三路兵卡保留既有養成，史實登場人物請看歷史小檔案。';
+const adaptation='路線為歷史區域示意，過關任務和營地對話為遊戲改編。兵卡保留既有養成，史實登場人物請看歷史小檔案。';
 
 const stages=[
  {

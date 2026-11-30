@@ -65,8 +65,8 @@ test('Jin-Wu objectives finish normally with combat confined to the two Xiling s
    else configureRoster(battle,progress,archer);
    for(let step=0;step<3000&&!battle.over;step++){
     if(step%10===0){
-     for(const [lane,key] of SLOTS.slice(0,3).entries()){
-      if(!battle.allies.some(unit=>unit.key===key&&unit.hp>0))deploy(battle,key,lane);
+     for(const [lane,key] of SLOTS.slice(0,battle.laneTotal).entries()){
+      if(battle.roster[key]&&!battle.allies.some(unit=>unit.key===key&&unit.hp>0))deploy(battle,key,lane);
       else if(combat&&battle.allies.filter(unit=>unit.key==='archer'&&unit.hp>0&&unit.lane===lane).length<2)deploy(battle,'archer',lane);
       if(combat)castActive(battle,key,0);
      }
