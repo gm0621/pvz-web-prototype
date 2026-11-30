@@ -666,3 +666,184 @@ test('stage 114 preserves each messenger escort and saves the transition to stag
  expect(await save()).toEqual(replay);
  expect(errors).toEqual([]);
 });
+
+test('stage 115 preserves each supply batch and saves the transition to stage 116',async({page,hasTouch})=>{
+ test.setTimeout(240000);
+ const entry=process.env.HERO_TEST_ENTRY||'/hero/';
+ const loc=selector=>page.locator(selector);
+ const press=(target,options)=>hasTouch?target.tap(options):target.click(options);
+ const tap=selector=>press(loc(selector));
+ const advance=ms=>page.clock.runFor(ms);
+ const save=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),saveKey);
+ const errors=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ await page.addInitScript(key=>{
+  if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({
+   completed:114,coins:150,weapons:{guanyu:2},inventory:{grain:2},battleRecords:{114:80},
+   skillSeen:['liubei','guanyu','zhangfei'].flatMap(id=>[1,3,5,7,10].map(level=>id+':'+level))
+  }));
+  Element.prototype.requestFullscreen=undefined;
+ },saveKey);
+ await page.route('**/hero/engine.mjs?*',async route=>{
+  const response=await route.fetch();
+  await route.fulfill({response,body:(await response.text()).replace('return {level,mission:','return window.yinpingBattle={level,mission:')});
+ });
+ await page.clock.install({time:new Date('2026-11-30T04:00:00Z')});
+ await page.goto(entry);
+ const quick=loc('#missionQuickAction'),objective=loc('#missionObjective'),result=loc('#result');
+ const send=loc('#missionChoices [data-action=supply]'),guards=['liubei','guanyu','zhangfei'];
+ const state=()=>page.evaluate(()=>{
+  const {level,time,mission,spawned,enemies,bossSpawned}=window.yinpingBattle;
+  return {level,time,charge:mission.charge,delivered:mission.delivered,done:mission.done,spawned,enemies:enemies.length,cleared:bossSpawned&&enemies.length===0};
+ });
+ async function deploy(key,lane){
+  await tap(`#cards [data-hero=${key}]`);
+  const road=loc('#lanes .lane').nth(lane);
+  const width=await road.evaluate(node=>node.clientWidth);
+  await press(road,{position:{x:Math.round(width*.6),y:25}});
+ }
+ async function start(){
+  await expect(loc('#storyTitle')).toHaveText('陰平迎將');
+  await tap('#storySkip');
+  await expect(loc('#battle')).toBeVisible({timeout:45000});
+  await loc('#battleSpeed').selectOption('2');
+  await expect(objective).toContainText('軍糧 0／3 批');
+ }
+ async function moveEscort(id,order,targetLane){
+  await loc('#unitSelect').selectOption(id);
+  await tap('#commandDrawerButton');
+  await tap(`#orders [data-order=${order}]`);
+  await tap('#commandDrawerClose');
+  await expect(loc(`#units .ally[data-id="${id}"]`)).toHaveAttribute('data-lane',String(targetLane));
+ }
+ async function defend(){
+  let sawPendingEnemies=false;
+  for(let ticks=0;ticks<120&&!await result.isVisible();ticks++){
+   const progress=await state();
+   if(progress.done&&!progress.cleared){
+    sawPendingEnemies=true;
+    await expect(objective).toContainText('軍糧 3／3 批');
+    await expect(result).toBeHidden();
+   }
+   if(await quick.textContent()==='發送糧車')await quick.tap();
+   for(const [lane,id] of guards.entries()){
+    const capacity=await loc('#lanes .lane').nth(lane).locator('.lane-capacity').textContent();
+    if(/^[012]／/.test(capacity)&&await loc(`#cards [data-hero=${id}] .card-status`).textContent()==='可出戰')await deploy(id,lane);
+    else if(/^[012]／/.test(capacity)&&await loc('#cards [data-hero=archer] .card-status').textContent()==='可增援')await deploy('archer',lane);
+   }
+   await advance(1000);
+  }
+  await expect(result).toBeVisible();
+  await expect(result).toHaveAttribute('data-outcome','victory');
+  expect(await state()).toMatchObject({delivered:3,done:true,spawned:12,enemies:0,cleared:true});
+  return sawPendingEnemies;
+ }
+ async function campAndNext(coins,{buy=false}={}){
+  await advance(4200);
+  while(await loc('#skillIntro[open]').isVisible())await tap('#skillIntroContinue');
+  await tap('#resultNext');
+  await expect(loc('#campTitle')).toContainText('陰平迎將');
+  await expect(loc('#campCoins')).toHaveText(String(coins));
+  await tap('#camp [data-talk=guanyu]');
+  await expect(loc('#campTalkName')).toHaveText('夏侯霸');
+  await expect(loc('#campTalkText')).toContainText('我一度連回頭的路都找不到');
+  await tap('#campTalkNext');
+  if(buy){
+   await tap('[data-shop=items]');
+   await tap('[data-buy=herb]');
+   await expect(loc('#campCoins')).toHaveText('205');
+   await tap('#campShopBack');
+  }
+  await tap('#campContinue');
+  await expect(loc('#storyLine')).toContainText('蜀漢派人迎接夏侯霸');
+  await tap('#storySkip');
+  await expect(loc('#storyTitle')).toHaveText('漢壽新訊');
+  await expect(loc('#storyChapter')).toContainText('第二十章');
+  await expect(loc('#journeyIntro .journey-army')).toHaveAttribute('data-person','費禕');
+ }
+
+ await expect(loc('#chapterDots [data-level="116"]')).toBeDisabled();
+ await tap('#startBtn');
+ await start();
+ await page.clock.pauseAt(await page.evaluate(()=>Date.now()+500));
+ // Isolate the three preparation checks, then release all 12 enemies.
+ // Replay retains the ordinary spawn timing throughout.
+ await page.evaluate(()=>window.yinpingBattle.nextSpawn=Infinity);
+ await deploy('liubei',0);
+ await deploy('archer',1);
+ await advance(2400);
+ expect(await state()).toMatchObject({charge:0,delivered:0});
+ await expect(loc('#missionQuick')).toContainText('下路缺接應');
+ await deploy('archer',2);
+ const laneNames=['上','中','下'];
+ for(let batch=0;batch<3;batch++){
+  await advance(1200);
+  const before=await state();
+  expect(before.delivered).toBe(batch);
+  expect(before.charge).toBeGreaterThan(0);
+  expect(before.charge).toBeLessThan(10);
+  const escort=loc(`#units .ally[data-lane="${batch}"]`);
+  await expect(escort).toHaveCount(1);
+  const id=await escort.getAttribute('data-id');
+  const adjacent=batch===0?1:batch-1;
+  await moveEscort(id,batch===0?'down':'up',adjacent);
+  await advance(1900);
+  expect(await state()).toMatchObject({charge:before.charge,delivered:batch});
+  await expect(loc('#missionQuick')).toContainText(`${laneNames[batch]}路缺接應`);
+  await quick.tap();
+  await expect(send).toBeDisabled();
+  await expect(objective).toContainText(`備車 ${Math.floor(before.charge/10*100)}%`);
+  await tap('#missionDrawerClose');
+  await moveEscort(id,batch===0?'up':'down',batch);
+  await advance(350);
+  const moving=await state();
+  expect(moving.charge).toBeGreaterThan(before.charge);
+  await tap('#pauseBtn');
+  await advance(1250);
+  expect(await state()).toEqual(moving);
+  await expect(quick).toBeDisabled();
+  await expect(objective).toContainText('已暫停，保留進度');
+  await tap('#resumeBtn');
+  for(let tick=0;tick<20&&(await state()).charge<10;tick++)await advance(450);
+  expect(await state()).toMatchObject({charge:10,delivered:batch});
+  await expect(quick).toHaveText('發送糧車');
+  await quick.tap();
+  expect(await state()).toMatchObject({charge:0,delivered:batch+1});
+  await expect(objective).toContainText(`軍糧 ${batch+1}／3 批`);
+  await expect(quick).not.toHaveText('發送糧車');
+ }
+
+ await expect(result).toBeHidden();
+ expect(await state()).toMatchObject({delivered:3,done:true,spawned:0});
+ await page.evaluate(()=>{const b=window.yinpingBattle;b.nextSpawn=b.time+1});
+ expect(await defend()).toBe(true);
+ await expect(loc('#resultEarned')).toHaveText('+80');
+ await expect(loc('#resultSaved')).toContainText('已保存');
+ const first=await save();
+ const saved={completed:115,weapons:{guanyu:2}};
+ expect(first).toMatchObject({...saved,coins:230,inventory:{grain:2},heroGrowth:{liubei:{xp:20}},battleRecords:{114:80,115:expect.any(Number)}});
+ await campAndNext(230,{buy:true});
+ await tap('#storySkip');
+ await expect(loc('#battle')).toBeVisible({timeout:45000});
+ expect(await state()).toMatchObject({level:116});
+ await expect(objective).toContainText('接應 0／3 隊使者');
+
+ await page.reload();
+ await expect(loc('#homeProgress')).toContainText('下一站：漢壽新訊');
+ const kept={...saved,coins:205,inventory:{grain:2,herb:1}};
+ expect(await save()).toMatchObject({...kept,battleRecords:first.battleRecords});
+ await tap('#chapterPicker summary');
+ await tap('#chapterTabs [data-chapter="20"]');
+ await tap('#chapterDots [data-level="115"]');
+ await start();
+ await defend();
+ await expect(loc('#resultEarned')).toHaveText('+0');
+ const replay=await save();
+ expect(replay).toMatchObject({...kept,heroGrowth:{liubei:{xp:40}}});
+ expect(replay.battleRecords[115]).toBeLessThanOrEqual(first.battleRecords[115]);
+ await campAndNext(205);
+ await page.reload();
+ await expect(loc('#homeProgress')).toContainText('下一站：漢壽新訊');
+ expect(await save()).toEqual(replay);
+ expect(errors).toEqual([]);
+});
