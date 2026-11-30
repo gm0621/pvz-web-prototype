@@ -858,3 +858,57 @@ test('stage 115 preserves each supply batch and saves the transition to stage 11
  expect(await save()).toEqual(replay);
  expect(errors).toEqual([]);
 });
+
+test('stage 117 cannot settle an empty retreat and accepts a single surviving soldier',async({page,hasTouch})=>{
+ const entry=process.env.HERO_TEST_ENTRY||'/hero/';
+ const press=(selector,options)=>hasTouch?page.locator(selector).tap(options):page.locator(selector).click(options);
+ const advance=ms=>page.clock.runFor(ms);
+ const save=()=>page.evaluate(key=>localStorage.getItem(key),saveKey);
+ await page.addInitScript(key=>{
+  localStorage.setItem(key,JSON.stringify({completed:116,coins:150,weapons:{guanyu:2},inventory:{grain:2}}));
+  Element.prototype.requestFullscreen=undefined;
+ },saveKey);
+ await page.route('**/hero/engine.mjs?*',async route=>{
+  const response=await route.fetch();
+  await route.fulfill({response,body:(await response.text()).replace('return {level,mission:','return window.nananBattle={level,mission:')});
+ });
+ await page.clock.install({time:new Date('2026-11-30T04:00:00Z')});
+ await page.goto(entry);
+ const before=await save(),quick=page.locator('#missionQuickAction'),result=page.locator('#result');
+ await press('#startBtn');
+ await expect(page.locator('#storyTitle')).toHaveText('南安糧盡');
+ await press('#storySkip');
+ await expect(page.locator('#battle')).toBeVisible({timeout:45000});
+ await page.clock.pauseAt(await page.evaluate(()=>Date.now()+500));
+ await page.evaluate(()=>{
+  const b=window.nananBattle;
+  b.spawned=8;
+  b.nextSpawn=Infinity;
+ });
+ await advance(100);
+ await expect(page.locator('#missionChoices [data-action=retreat]')).toBeDisabled();
+ await expect(quick).toHaveText('查看任務');
+ await page.evaluate(()=>{const b=window.nananBattle;b.nextSpawn=b.time});
+ await advance(100);
+ expect(await page.evaluate(()=>window.nananBattle.spawned)).toBe(9);
+ await expect(quick).toHaveText('全軍撤離');
+ await press('#missionQuickAction');
+ await advance(400);
+ await expect(page.locator('#units .ally')).toHaveCount(0);
+ await expect(page.locator('#missionQuick p')).toContainText('請先召回至少一隊友軍');
+ await expect(result).toBeHidden();
+ expect(await save()).toBe(before);
+
+ const road=page.locator('#lanes .lane').first();
+ const width=await road.evaluate(node=>node.clientWidth);
+ await press('#cards [data-hero=archer]');
+ await press('#lanes .lane:first-child',{position:{x:Math.round(width*.6),y:25}});
+ await advance(400);
+ await expect(page.locator('#units .ally')).toHaveCount(1);
+ await expect(page.locator('#units .ally[data-kind=archer]')).toHaveCount(1);
+ expect(await page.locator('#units .ally').evaluate(unit=>parseFloat(unit.style.left))).toBeLessThanOrEqual(18);
+ await expect(result).toBeVisible();
+ await expect(result).toHaveAttribute('data-outcome','victory');
+ await expect(page.locator('#resultEarned')).toHaveText('+80');
+ expect(JSON.parse(await save())).toMatchObject({completed:117,coins:230,weapons:{guanyu:2},inventory:{grain:2}});
+});
