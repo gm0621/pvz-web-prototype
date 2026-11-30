@@ -231,7 +231,12 @@ test('withdrawal advice checks the wave, lane, readiness and health without chan
    {heroId:'dongjue',key:'hero4',lane:1,x:.3,hp:100,maxHp:100}
   ],
   enemies:[{lane:0,x:.38,hp:100},{lane:1,x:.4,hp:100}],
-  roster:Object.fromEntries(['liubei','guanyu','zhangfei','hero4'].map(key=>[key,{skills:[{mp:20}]}])),
+  roster:{
+   liubei:{name:'姜維',heroLevel:1,skills:[{id:'halt',level:1,mp:20}]},
+   guanyu:{name:'張翼',heroLevel:1,skills:[{id:'shield',level:1,mp:20}]},
+   zhangfei:{name:'廖化',heroLevel:1,skills:[{id:'push',level:1,mp:20}]},
+   hero4:{name:'董厥',heroLevel:1,skills:[{id:'heal',level:1,mp:20}]}
+  },
   heroResources:Object.fromEntries(['jiangwei','zhangyi','liaohua','dongjue'].map(id=>[id,{mp:60,ready:[]}]))
  };
  const snapshot=JSON.stringify(b);
@@ -250,6 +255,33 @@ test('withdrawal advice checks the wave, lane, readiness and health without chan
  b.paused=true;
  assert.equal(retreatCoaching(b),null);
  b.paused=false;
- b.level=118;
+ b.level=117;
  assert.equal(retreatCoaching(b),null);
+});
+
+test('Jigu withdrawal still requires both Zhao Yun and Deng Zhi at the left',async()=>{
+ const {createBattle,normalizeProgress,configureStoryRoster,heroesForLevel,deploy,stepBattle,historyAction}=await load();
+ const battle=createBattle(98);
+ configureStoryRoster(battle,normalizeProgress(),heroesForLevel(98).archer);
+ battle.food=300;
+ battle.nextSpawn=Infinity;
+ battle.spawned=8;
+ assert.ok(deploy(battle,'liubei',0));
+ assert.ok(deploy(battle,'archer',2));
+ stepBattle(battle,.1);
+ assert.equal(historyAction(battle,'retreat'),false);
+
+ battle.spawned=9;
+ stepBattle(battle,.1);
+ assert.ok(historyAction(battle,'retreat'));
+ stepBattle(battle,.1);
+ assert.equal(battle.over,false,'Deng Zhi is still missing');
+ assert.ok(deploy(battle,'guanyu',1));
+ const deng=battle.allies.find(unit=>unit.heroId==='dengzhi');
+ deng.x=.65;
+ stepBattle(battle,.1);
+ assert.equal(battle.over,false,'Deng Zhi has yet to reach the left');
+ deng.x=.1;
+ stepBattle(battle,.1);
+ assert.equal(battle.won,true);
 });

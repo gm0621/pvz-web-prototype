@@ -5,6 +5,7 @@ const cases=[
  {level:75,lanes:3,id:'huangzhong',name:'黃忠',skill:'高地一箭',remove:'liubei',add:'zhaoyun',next:'漢中歸劉'},
  ...[0,1].map(first=>({level:80,lanes:5,id:'xuhuang',name:'徐晃',skill:'劈開缺口',remove:'caocao',add:'xiahoudun',next:'江陵失守',first})),
  {level:97,lanes:4,id:'wangping',name:'王平',skill:'收攏散兵',remove:'chenshi',add:'zhugeliang',next:'箕谷收兵'},
+ {level:98,lanes:4,id:'zhaoyun',name:'趙雲',skill:'子龍開路',remove:'wangping',add:'weiyan',next:'陳倉糧盡'},
  {level:111,lanes:4,id:'wangping',name:'王平',skill:'收攏散兵',remove:'liaohua',add:'dongjue',next:'援軍解圍',carry:[17,98,'zhangfei'],fourth:'liaohua'},
  {level:118,lanes:3,id:'jiangwei',name:'姜維',skill:'擋在關口',remove:'zhangyi',add:'liaohua',next:'段谷撤兵',carry:[21,124,'liubei']},
  {level:119,lanes:4,id:'jiangwei',name:'姜維',skill:'擋在關口',remove:'liaohua',add:'dongjue',next:'芒水相持',carry:[20,118,'liubei'],route:'鍾題 → 段谷',mapRole:'姜維帶隊',fourth:'liaohua'},
@@ -16,10 +17,14 @@ const cases=[
 for(const {level,lanes,id,name,skill,remove,add,next,first,carry,route,mapRole,fourth} of cases)test(`stage ${level}${first===undefined?'':first===0?' outer camp first':' gate first'} confirms commander, mission and saved growth`,async({page,hasTouch})=>{
  const tap=(selector,options)=>hasTouch?page.locator(selector).tap(options):page.locator(selector).click(options);
  const save=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
- const chapters={75:13,80:14,97:17,111:19,118:20,119:21,122:21,124:21,138:24};
+ const chapters={75:13,80:14,97:17,98:17,111:19,118:20,119:21,122:21,124:21,138:24};
  const previous=({97:98,118:124,122:124})[level]??level-1;
  const completed=Math.max(level,previous);
- const retreat=[97,118,119,122].includes(level);
+ const retreat=[97,98,118,119,122].includes(level);
+ const [coach,coachName,coachSkill,effect]=({
+  97:['wangping','王平','收攏散兵','shield'],98:['dengzhi','鄧芝','接應傷兵','heal'],
+  118:['xiahouba','夏侯霸','回身擋敵','push']
+ })[level]??['dongjue','董厥','照看傷兵','heal'];
  const linked=carry??(level===97?[17,98,'zhangfei']:level===80&&first===0?[6,31,'zhangfei']:null);
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  const read=expression=>page.evaluate(expression);
@@ -100,9 +105,9 @@ for(const {level,lanes,id,name,skill,remove,add,next,first,carry,route,mapRole,f
  await page.clock.pauseAt(await read(()=>Date.now()+800));
  await page.locator('#battleSpeed').selectOption('2');
  await read(()=>{const b=window.commanderBattle;b.food=300;b.nextSpawn=Infinity});
- async function deploy(key,lane){
+ async function deploy(key,lane,x=40){
   await tap(`#cards [data-hero=${key}]`);
-  await tap(`#lanes [data-lane="${lane}"]`,{position:{x:40,y:24}});
+  await tap(`#lanes [data-lane="${lane}"]`,{position:{x,y:24}});
   await advance(50);
   if(await page.locator('#skillIntro[open]').isVisible())await tap('#skillIntroContinue');
  }
@@ -131,12 +136,12 @@ for(const {level,lanes,id,name,skill,remove,add,next,first,carry,route,mapRole,f
  expect(cast.name).toBe(skill);
  expect(cast.mp).toBe(40);
  if(shieldSkill)expect(cast.shield).toBe(level===138?40:35);
- else expect(cast.hp).toBe(150-(level===75?60:level===80?45:15));
+ else expect(cast.hp).toBe(150-(level===75?60:[80,98].includes(level)?45:15));
  await expect(active).toBeDisabled();
 
  if(level===118){
   const stunnedUntil=await read(()=>commanderBattle.enemies[0].stunnedUntil);
-  await deploy('guanyu',0);
+  await deploy('guanyu',0,145);
   await tap('#cards [data-hero=guanyu]');
   const early=page.locator('#activeSkills [data-skill="0"]');
   await expect(early).toContainText('回身擋敵');
@@ -160,9 +165,9 @@ for(const {level,lanes,id,name,skill,remove,add,next,first,carry,route,mapRole,f
  }
 
  await read(()=>{commanderBattle.enemies=[];commanderBattle.allies[0].lastAttack=-10});
- if(mapRole){
+ if(retreat&&effect==='heal'){
   const coaching=page.locator('#retreatCoaching');
-  const healer=await read(()=>Object.keys(commanderBattle.roster).find(k=>commanderBattle.roster[k].heroId==='dongjue'));
+  const healer=await page.evaluate(id=>Object.keys(commanderBattle.roster).find(k=>commanderBattle.roster[k].heroId===id),coach);
   await read(()=>{commanderBattle.allies[0].x=.28});
   await deploy(healer,0);
   const field=await page.locator('#field').boundingBox();
@@ -170,8 +175,8 @@ for(const {level,lanes,id,name,skill,remove,add,next,first,carry,route,mapRole,f
    const leader=commanderBattle.allies[0];leader.hp=leader.maxHp/2;
   });
   await advance(100);
-  await expect(coaching).toContainText('同路有人受傷，董厥可以幫忙回血。');
-  await expect(coaching).toHaveAccessibleName(/點選董厥查看技能/);
+  await expect(coaching).toContainText(`同路有人受傷，${coachName}可以幫忙回血。`);
+  await expect(coaching).toHaveAccessibleName(new RegExp(`點選${coachName}查看技能`));
   expect(await page.locator('#field').boundingBox()).toEqual(field);
   await tap('#pauseBtn');
   await advance(100);
@@ -243,10 +248,8 @@ for(const {level,lanes,id,name,skill,remove,add,next,first,carry,route,mapRole,f
     await advance(500);
     expect(await read(()=>commanderBattle.spawned)).toBe(8);
     await expect(page.locator('#pauseTitle')).toHaveText('戰局暫停中');
-    if(mapRole){
-     await page.locator('#battleSpeed').selectOption('0.75');
-     await read(()=>{commanderBattle.allies[0].x=.42});
-    }
+    await page.locator('#battleSpeed').selectOption('0.75');
+    await read(()=>{commanderBattle.allies[0].x=.42});
     await tap('#resumeBtn');
    }
    await advance(35);
@@ -254,14 +257,14 @@ for(const {level,lanes,id,name,skill,remove,add,next,first,carry,route,mapRole,f
    expect(await read(()=>commanderBattle.enemies.at(-1).lane)).toBe(expected[Math.floor(i/4)]-1);
   }
   if(retreat){
-   if(mapRole){
+   {
     const overlay=page.locator('#pauseOverlay'),coaching=page.locator('#retreatCoaching');
     const clock=()=>read(()=>commanderBattle.time);
     await expect(page.locator('#battleSpeed')).toHaveValue('0.75');
     await expect(overlay).toBeVisible();
     await expect(coaching).toBeHidden();
     await expect(overlay).toContainText('第三波追兵到了，可以撤離！');
-    await expect(page.locator('#pauseRoutes')).toContainText('第 1路');
+    await expect(page.locator('#pauseRoutes')).toContainText(lanes===3?'上路':'第 1路');
     await expect(page.locator('#resumeBtn')).toBeFocused();
     await expect(page.locator('#resumeBtn')).toBeInViewport({ratio:1});
     await expect(page.locator('#missionQuickAction')).toBeDisabled();
@@ -273,26 +276,41 @@ for(const {level,lanes,id,name,skill,remove,add,next,first,carry,route,mapRole,f
     await advance(35);
     expect(await read(()=>commanderBattle.spawned)).toBe(10);
     await expect(overlay).toBeHidden();
-    await expect(coaching).toContainText('董厥可以幫忙回血');
-    const state=()=>read(()=>({hp:commanderBattle.allies[0].hp,mp:commanderBattle.heroResources.dongjue.mp,ordered:commanderBattle.mission.ordered}));
+    if(effect!=='heal'){
+     await page.evaluate(id=>{
+      const b=commanderBattle,unit=b.allies.find(u=>u.heroId===id);
+      unit.x=.42;unit.shield=0;unit.lastAttack=1000;
+      Object.assign(b.heroResources[id],{mp:60,ready:[]});
+      b.enemies=[{id:90002,lane:unit.lane,x:.54,hp:150,maxHp:150,lastAttack:1000,speed:0,rate:1000,damage:0}];
+     },coach);
+     await advance(100);
+    }
+    await expect(coaching).toHaveAccessibleName(new RegExp(`點選${coachName}查看技能`));
+    const state=()=>page.evaluate(id=>({
+     hp:commanderBattle.allies[0].hp,mp:commanderBattle.heroResources[id].mp,
+     shield:commanderBattle.allies.find(u=>u.heroId===id).shield||0,
+     enemy:commanderBattle.enemies[0]?.x,ordered:commanderBattle.mission.ordered
+    }),coach);
     const before=await state();
     await tap('#retreatCoaching');
-    const skill=page.locator('#activeSkills [data-skill-hero="dongjue"] [data-skill="0"]');
+    const skill=page.locator(`#activeSkills [data-skill-hero="${coach}"] [data-skill="0"]`);
     await expect(skill).toBeFocused();
-    await expect(skill).toContainText('照看傷兵');
+    await expect(skill).toContainText(coachSkill);
     expect(await state()).toEqual(before);
     await tap('#activeSkills [data-skill="0"]');
-    const healed=await state();
-    expect(healed.hp).toBeGreaterThan(before.hp);
-    expect(healed.mp).toBe(before.mp-20);
-    expect(healed.ordered).toBe(false);
+    const after=await state();
+    if(effect==='heal')expect(after.hp).toBeGreaterThan(before.hp);
+    if(effect==='shield')expect(after.shield).toBeGreaterThan(before.shield);
+    if(effect==='push')expect(after.enemy).toBeGreaterThan(before.enemy);
+    expect(after.mp).toBe(before.mp-20);
+    expect(after.ordered).toBe(false);
     await expect(coaching).toBeHidden();
    }
    await expect(page.locator('#missionQuickAction')).toHaveText('全軍撤離');
    if(level!==118)await deploy('archer',1);
    await read(()=>{const b=commanderBattle;b.nextSpawn=Infinity;b.allies[0].x=.42;b.allies.find(u=>u.key==='archer').x=.8});
    await tap('#missionQuickAction');
-   const retreatPace=mapRole?2/.75:1;
+   const retreatPace=2/.75;
    await advance(Math.round(2300*retreatPace));
    expect(await read(()=>commanderBattle.allies[0].x)).toBeLessThanOrEqual(.18);
    expect(await read(()=>commanderBattle.allies.find(u=>u.key==='archer').x)).toBeGreaterThan(.18);
@@ -337,7 +355,7 @@ for(const {level,lanes,id,name,skill,remove,add,next,first,carry,route,mapRole,f
  await tap('#storySkip');
  await expect(page.locator('#storyTitle')).toHaveText(next);
  await page.reload();
- if(mapRole)await expect(page.locator('#battleSpeed')).toHaveValue('0.75');
+ if(retreat)await expect(page.locator('#battleSpeed')).toHaveValue('0.75');
  expect((await save()).storyTeams[level].team).toContain(add);
  expect((await save()).heroGrowth[id]).toEqual({xp:50,weapon:2});
  async function replay(chapter,replayLevel){

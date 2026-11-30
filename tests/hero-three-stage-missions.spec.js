@@ -29,6 +29,7 @@ const stages=[
  {level:123,kind:'defense',chapter:21,title:'漢壽會師',terrain:'pass-defense',ending:'退下來的蜀軍會合',next:'劍閣守關'},
  {level:74,kind:'defense',chapter:13,title:'馬鳴閣道',terrain:'pass-defense',ending:'徐晃保住了閣道',next:'定軍山爭高地',selectArmy:true,laneTotal:5},
  {level:76,kind:'supply',stops:['定軍山營地','山路驛站','沔陽營地'],chapter:13,title:'漢中歸劉',terrain:'',ending:'曹操撤回長安，漢中由劉備掌握',next:'沔陽傳令',chapterEnd:'第十三章尾聲',nextChapter:'第十四章'},
+ {level:97,kind:'withdrawal',chapter:17,title:'街亭撤離',terrain:'pass-defense',ending:'王平收攏散兵',next:'箕谷收兵',resultTitle:'全軍撤回'},
  {level:98,kind:'withdrawal',chapter:17,title:'箕谷收兵',terrain:'pass-defense',ending:'趙雲與鄧芝收兵回漢中',next:'陳倉糧盡',resultTitle:'全軍撤回'},
  {level:94,kind:'supply',stops:['越巂營地','山路驛站','滇池營地'],chapter:16,title:'南中收兵',terrain:'',ending:'諸葛亮回到成都',next:'漢中出師',chapterEnd:'第十六章尾聲',nextChapter:'第十七章'},
  {level:96,kind:'defense',chapter:17,title:'隴右響應',terrain:'pass-defense',ending:'蜀軍在隴右獲得響應',next:'街亭撤離'},
@@ -72,7 +73,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
  const waveLanes=[0,laneTotal-1,Math.floor(laneTotal/2)];
  const savedRecordLevel=Math.min(20,level-1);
  const cargo=kind==='supply',defense=kind==='defense',withdrawal=kind==='withdrawal',maicheng=level===82;
- const keyMoment=[119,122].includes(level);
+ const keyMoment=[97,98,118,119,122].includes(level);
  const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  page.on('requestfailed',request=>{
@@ -81,7 +82,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
  await page.addInitScript(({level,saveKey,sun,savedRecordLevel})=>{
   if(!localStorage.getItem(saveKey))localStorage.setItem(saveKey,JSON.stringify({
    completed:level-1,coins:150,weapons:{guanyu:2},armyWeapons:{cao:{liubei:1},...(sun?{sun:{zhangfei:2}}:{})},inventory:{grain:2},battleRecords:{[savedRecordLevel]:80},
-   skillSeen:['sunjian','chengpu','huanggai','liubei','guanyu','zhangfei','caocao','xiahoudun','caohong','jiangwei','zhangyi','liaohua'].flatMap(id=>[1,3,5,7,10].map(level=>id+':'+level))
+   skillSeen:['sunjian','chengpu','huanggai','liubei','guanyu','zhangfei','caocao','xiahoudun','caohong','jiangwei','zhangyi','liaohua','wangping','zhaoyun','dengzhi','weiyan','chenshi','xiahouba'].flatMap(id=>[1,3,5,7,10].map(level=>id+':'+level))
   }));
   Element.prototype.requestFullscreen=undefined;
  },{level,saveKey,sun,savedRecordLevel});
@@ -290,7 +291,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
    }
    if(withdrawal&&!retreated&&await quick.textContent()==='全軍撤離'){
     await expect(objective).toContainText('第 3 波已到');
-    await expect(objective).toContainText(maicheng?'帶關羽與友軍撤回左側':'帶友軍撤回左側');
+    await expect(objective).toContainText(({82:'帶關羽與友軍撤回左側',97:'帶王平與友軍撤回左側',98:'帶趙雲、鄧芝與友軍撤回左側'})[level]||'帶友軍撤回左側');
     expect(await page.locator('#units .enemy').count()).toBeGreaterThan(0);
     expect(await distance(lead)).toBeGreaterThan(18);
     const beforeRetreat=await save();
@@ -311,6 +312,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
      expect(Math.max(...returned)).toBeLessThanOrEqual(18);
      await expect(result).toBeHidden();
      await expect(objective).toContainText('1 隊友軍尚未回到左側');
+     if(level===98)await expect(objective).toContainText('等鄧芝回到左側');
      expect(await save()).toEqual(beforeRetreat);
      await expect(quick).toHaveText('重新撤離');
      await quick.tap();

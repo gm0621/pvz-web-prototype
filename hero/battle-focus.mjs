@@ -1,6 +1,6 @@
 import {HISTORICAL_STAGES} from './history-stages.mjs?v=duangu-tazhong-1';
 import {stageFactionTitle} from './factions.mjs?v=teamwork-tips-1';
-import {hasRetreatCoaching,retreatCoaching} from './retreat-coaching.mjs?v=slow-play-1';
+import {hasRetreatCoaching,retreatCoaching} from './retreat-coaching.mjs?v=retreat-coaching-2';
 import {mountMissionQuick} from './mission-quick.mjs?v=teamwork-tips-1';
 import {ARMY_STYLE,TACTICS,SIGNATURES,doctrine,useTactic} from './army-doctrine.mjs?v=commander-audit-1';
 export function mountBattleFocus({getBattle,getSelected,selectUnit,toggleAutoSkill,keyMomentPause,toggleKeyMomentPause}){
@@ -35,7 +35,7 @@ export function mountBattleFocus({getBattle,getSelected,selectUnit,toggleAutoSki
  menu.append($('battleMapButton'),$('supplies'),$('skillGuideButton'),$('battleKeyHint'));
  const sound=create('div');for(const source of document.querySelectorAll('.site-bar button')){if(source.id==='soundTest')continue;const proxy=button('',source.textContent,sound);proxy.onclick=()=>source.click();proxy.dataset.soundSource=source.id||'sfx'}menu.append(sound);
  const pauseSetting=button('keyMomentPauseToggle','',menu);
- pauseSetting.title='段谷、沓中的第三波追兵到場時暫停';
+ pauseSetting.title='街亭、箕谷、洮西、段谷和沓中的第三波追兵到場時暫停';
  function showPauseSetting(enabled){
   pauseSetting.textContent='關鍵時刻停一下：'+(enabled?'開':'關');
   pauseSetting.setAttribute('aria-pressed',String(enabled));
