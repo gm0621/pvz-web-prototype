@@ -3,10 +3,11 @@ import {CHAPTER_NUMERALS,MAIN_STORY_END,MAIN_STORY_CLEAR,BONUS_TITLE,WESTERN_JIN
 import {mountFinale} from './finale-view.mjs?v=teamwork-tips-1';
 import {supplyLeg} from './history-missions.mjs?v=teamwork-tips-1';
 import {recordBattleVictory} from './battle-records.mjs?v=yuesui-wukou-taoxi-1';
-import {GATE_MAX,hasGate,channelHazard,channelName,siegeLane,hasFireRoutes,fireLaneState,pointCompleted,OUTPOST_SECONDS,outpostLane,hasDirectedWaves,passLane,PASS_WAVE_SIZE} from './field-missions.mjs?v=yuesui-wukou-taoxi-1';
+import {GATE_MAX,hasGate,channelHazard,channelName,siegeLane,hasFireRoutes,fireLaneState,pointCompleted,OUTPOST_SECONDS,outpostLane,hasDirectedWaves,passLane,PASS_WAVE_SIZE,thirdWaveStarted} from './field-missions.mjs?v=yuesui-wukou-taoxi-1';
 import {mountExperienceView} from './experience-view.mjs?v=teamwork-tips-1';
 import {preloadBattleAssets,battleAssetsReady,prepareBattleAssets} from './battle-assets.mjs?v=images-2';
-import {mountBattleFocus} from './battle-focus.mjs?v=slow-play-1';
+import {hasRetreatCoaching} from './retreat-coaching.mjs?v=slow-play-1';
+import {mountBattleFocus} from './battle-focus.mjs?v=key-moment-1';
 import {advanceAutoSkills} from './auto-skills.mjs?v=battle-focus-1';
 import {renderPassiveFeedback} from './passive-view.mjs?v=passive-feedback-1';
 import {mountSkillIntro} from './skill-intro.mjs?v=teamwork-tips-1';
@@ -26,7 +27,7 @@ import {mountBattleKeys} from './battle-keys.mjs?v=battle-focus-1';
 import {mountJourney} from './journey-view.mjs?v=teamwork-tips-1';
 import {renderMission} from './chapter-mission-view.mjs?v=teamwork-tips-1';
 import {mountCampaignMap} from './campaign-map.mjs?v=teamwork-tips-1';
-import {advanceBattleFrame,normalizeBattleSpeed} from './battle-speed.mjs?v=slow-play-1';
+import {advanceBattleFrame,normalizeBattleSpeed} from './battle-speed.mjs?v=key-moment-1';
 import {mountNovel} from './novel.mjs?v=teamwork-tips-1';
 import {mountCamp} from './camp-view.mjs?v=slow-play-1';
 import {rewardVictory,useSupply,weaponsForLevel} from './campaign.mjs?v=teamwork-tips-1';
@@ -48,7 +49,10 @@ function sceneHeroes(level){
 function useRoster(level){HEROES=sceneHeroes(level);document.body.dataset.faction=factionFor(level)||'shu';for(const card of $('cards').children){const d=HEROES[card.dataset.hero];card.hidden=!d;if(!d)continue;paintPortrait(card.querySelector('img'),d);card.querySelector('img').alt=d.name;card.querySelector('strong').textContent=d.short;card.querySelector('.cost').textContent=`🌾 ${d.cost}`;}for(const actor of document.querySelectorAll('[data-actor]')){const d=HEROES[actor.dataset.actor];paintPortrait(actor,d);actor.alt=d.name;}}
 
 const GENERAL_ATTACK_SHEETS={'張梁':'zhang-liang.png','張寶':'zhang-bao.png'};
-let firstGuide=null,battleSpeed=1;
+let firstGuide=null,battleSpeed=1,reminderBattle=null;
+let keyMomentPause=true;
+const keyMomentPauseKey='heroKeyMomentPause_v1';
+try{keyMomentPause=localStorage.getItem(keyMomentPauseKey)!=='off'}catch{/* Keep the default when preferences are unavailable. */}
 const battleSpeedKey='heroBattleSpeed_v1';
 try{battleSpeed=normalizeBattleSpeed(localStorage.getItem(battleSpeedKey))}catch{/* Fall back to 1× when preferences are unavailable. */}
 let progress,screen='home',battle=null,selected=null,selectedUnitId=null,storyLevel=1,lineIndex=0,storyPhase='opening',lastFrame=0,resultShown=false,duelShown=false;
@@ -197,8 +201,39 @@ function beginBattle(level,ready=false){if((STORY_DEPLOYMENTS[level]||factionFor
  openDeployment({level,progress,save:saveProgress,onStart:()=>beginBattle(level,true),onCancel:()=>{setMusicMode(returnMode,level);syncMusicButton()}});return
 }const assets=battleAssetUrls(level);if(!battleAssetsReady(assets)){prepareBattleAssets(assets,()=>beginBattle(level,ready));return}useRoster(level);setMusicMode('battle',level);syncMusicButton();battle=createBattle(level,Date.now(),weaponsForLevel(progress,level));if(STORY_DEPLOYMENTS[level]){configureStoryRoster(battle,progress,HEROES.archer);HEROES=battle.roster}else if(factionFor(level)==='cao'){configureRoster(battle,progress,HEROES.archer);HEROES=battle.roster}else if(factionFor(level)==='sun'){configureSunRoster(battle,progress,HEROES.archer);HEROES=battle.roster}else if(!factionFor(level)){configurePeachRoster(battle,progress);HEROES=battle.roster}buildDeploymentControls();firstGuide=createFirstGuide(level);selected=null;selectedUnitId=null;resultShown=false;duelShown=false;show('battle');$('battleChapter').textContent=`第${CHAPTER_NUMERALS[chapterInfo(level).chapter]}章 · ${chapterInfo(level).number}`;$('battleTitle').textContent=STAGES[level-1].name+(level>=17?` · ${stageFactionTitle(STAGES[level-1])}`:'');$('featureBadge').textContent=FEATURES[level-1].name;$('field').style.backgroundImage=`linear-gradient(#d4dfb655,#b9cda588),url("${STAGES[level-1].scene}")`;renderBattle();$('cards').querySelector('button')?.focus({preventScroll:true})}
 function selectedUnit(){return battle?.allies.find(u=>u.hp>0&&(selectedUnitId!==null?u.id===selectedUnitId:selected!=='archer'&&!HEROES[selected]?.troop&&u.key===selected))}
-function syncPause(){if(!battle)return;$('field').classList.toggle('is-paused',battle.paused||!!battle.duel||!!battle.introPending);$('pauseOverlay').hidden=!battle.paused;$('pauseBtn').textContent=battle.paused?'▶ 繼續':'Ⅱ 暫停';$('pauseBtn').setAttribute('aria-pressed',String(battle.paused))}
-function setPause(value){if(!battle||battle.over)return;battle.paused=value;if(screen==='battle')setBattleAudioPaused(value);syncPause()}
+function syncPause(){
+ if(!battle)return;
+ const reminder=battle.paused&&reminderBattle===battle;
+ $('field').classList.toggle('is-paused',battle.paused||!!battle.duel||!!battle.introPending);
+ const overlay=$('pauseOverlay');
+ overlay.hidden=!battle.paused;
+ overlay.toggleAttribute('data-reminder',reminder);
+ const title=reminder?'第三波追兵到了，可以撤離！':'戰局暫停中';
+ if($('pauseTitle').textContent!==title)$('pauseTitle').textContent=title;
+ $('pauseMessage').hidden=$('pauseRoutes').hidden=!reminder;
+ const description=reminder?'pauseTitle pauseMessage pauseRoutes':'pauseTitle';
+ if($('resumeBtn').getAttribute('aria-describedby')!==description)$('resumeBtn').setAttribute('aria-describedby',description);
+ $('pauseBtn').textContent=battle.paused?'▶ 繼續':'Ⅱ 暫停';
+ $('pauseBtn').setAttribute('aria-pressed',String(battle.paused));
+}
+function setPause(value){
+ if(!battle||battle.over)return;
+ const resumingReminder=!value&&reminderBattle===battle;
+ if(!value)reminderBattle=null;
+ battle.paused=value;
+ if(screen==='battle')setBattleAudioPaused(value);
+ syncPause();
+ if(resumingReminder&&screen==='battle')$('pauseBtn').focus({preventScroll:true});
+}
+function pauseAtThirdWave(b){
+ if(b.over||!thirdWaveStarted(b))return;
+ reminderBattle=b;
+ const living=b.allies.filter(unit=>unit.hp>0);
+ const lanes=[...new Set(living.filter(unit=>unit.x>.18).map(unit=>unit.lane))].sort((a,b)=>a-b);
+ $('pauseRoutes').textContent=lanes.length?`還有隊友在前方：${lanes.map(lane=>laneLabel(b,lane)+'路').join('、')}`:living.length?'場上的隊友都在左側。':'場上沒有隊友，繼續後先派一隊。';
+ setPause(true);
+ $('resumeBtn').focus({preventScroll:true});
+}
 function buildControls(){
  const picker=document.createElement('label');picker.id='unitPicker';picker.className='unit-picker';picker.append('選擇場上友軍 ');const select=document.createElement('select');select.id='unitSelect';select.setAttribute('aria-label','選擇場上友軍');select.onchange=()=>{if(!battle||battle.paused||battle.over||battle.duel||battle.introPending)return;const unit=battle.allies.find(u=>u.hp>0&&String(u.id)===select.value);selected=unit?.key||null;selectedUnitId=unit?.id??null;renderBattle()};picker.append(select);$('field').after(picker);
  const controls=document.createElement('div');controls.id='orders';controls.className='orders';controls.setAttribute('aria-label','部隊調動');
@@ -382,7 +417,12 @@ function openCamp(level,won,{fromFinale=false}={}){
 }
 function frame(now){
  const dt=Math.min(.1,Math.max(0,(now-lastFrame)/1000));lastFrame=now;
- if(screen==='battle'&&battle&&!battle.over){advanceBattleFrame(battle,dt,battleSpeed);advanceAutoSkills(battle,castActive);renderBattle()}
+ if(screen==='battle'&&battle&&!battle.over){
+  const watchWave=keyMomentPause&&hasRetreatCoaching(battle.level)&&!thirdWaveStarted(battle);
+  advanceBattleFrame(battle,dt,battleSpeed,watchWave?pauseAtThirdWave:undefined);
+  advanceAutoSkills(battle,castActive);
+  renderBattle();
+ }
  requestAnimationFrame(frame);
 }
 const finaleView=mountFinale($('finale'));
@@ -463,4 +503,9 @@ updateHome();requestAnimationFrame(frame);
 mountSkillGuide({getBattle:()=>battle,getProgress:()=>progress,setPaused:setPause});
 const skillIntro=mountSkillIntro({getBattle:()=>battle,getProgress:()=>progress,save:()=>{const saved=saveProgress();if(saved&&battle?.over)$('resultSaved').textContent='軍資、經驗與進度已保存，可在營地使用';return saved},setPaused:setPause});
 
-battleFocus=mountBattleFocus({getBattle:()=>battle,getSelected:selectedUnit,selectUnit:selectBattleUnit,toggleAutoSkill});
+function toggleKeyMomentPause(){
+ keyMomentPause=!keyMomentPause;
+ try{localStorage.setItem(keyMomentPauseKey,keyMomentPause?'on':'off')}catch{/* The setting still applies in this tab. */}
+ return keyMomentPause;
+}
+battleFocus=mountBattleFocus({getBattle:()=>battle,getSelected:selectedUnit,selectUnit:selectBattleUnit,toggleAutoSkill,keyMomentPause,toggleKeyMomentPause});

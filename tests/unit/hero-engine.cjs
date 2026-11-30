@@ -443,3 +443,19 @@ test('team pincer turns both heroes and the boss toward their actual opponent, w
  for(let t=0;t<19;t+=.05){const p=teamPose({elapsed:t});assert.deepEqual(teamPose({elapsed:t}),p);for(const key of ['guanyu','zhangfei']){assert.equal(p[key].facing,p[key].x<p.enemy.x?1:-1);assert.ok(p[key].x>=17&&p[key].x<=83)}assert.equal(teamPose({elapsed:t},true).shake,0)}
  const p=teamPose({elapsed:9.7});assert.ok(p.guanyu.x>p.enemy.x);assert.ok(p.zhangfei.x<p.enemy.x);assert.equal(p.guanyu.facing,-1);assert.equal(p.enemy.facing,1);assert.equal(teamPose({elapsed:15.7}).enemy.fallen,false);assert.equal(teamPose({elapsed:16.2}).enemy.fallen,true);
 });
+
+test('a pause after the first third-wave spawn stops the rest of a fast frame',async()=>{
+ const {createBattle}=await engine;
+ const {advanceBattleFrame}=await import('../../hero/battle-speed.mjs');
+ const {thirdWaveStarted}=await import('../../hero/field-missions.mjs');
+ const b=createBattle(119);
+ b.spawned=8;
+ b.nextSpawn=b.time;
+ advanceBattleFrame(b,.1,2,battle=>{if(thirdWaveStarted(battle))battle.paused=true});
+ assert.equal(b.spawned,9);
+ assert.equal(b.time,.1);
+ assert.equal(b.mission.withdrawAt,b.time);
+ assert.equal(b.paused,true);
+ advanceBattleFrame(b,.1,2);
+ assert.equal(b.time,.1);
+});

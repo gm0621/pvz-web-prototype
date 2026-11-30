@@ -111,6 +111,7 @@ test('stage 118 continues through Jiange and keeps campaign saves on touch scree
    battle.nextSpawn=battle.time+1;
   });
   await advance(1000);
+  if(await page.locator('#pauseOverlay[data-reminder]').isVisible()){await tap('#resumeBtn');await advance(100)}
   await expect(page.locator('#missionQuickAction')).toHaveText('全軍撤離');
   await tap('#missionQuickAction');
   await advance(200);

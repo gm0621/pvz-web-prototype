@@ -3,7 +3,7 @@ import {stageFactionTitle} from './factions.mjs?v=teamwork-tips-1';
 import {hasRetreatCoaching,retreatCoaching} from './retreat-coaching.mjs?v=slow-play-1';
 import {mountMissionQuick} from './mission-quick.mjs?v=teamwork-tips-1';
 import {ARMY_STYLE,TACTICS,SIGNATURES,doctrine,useTactic} from './army-doctrine.mjs?v=commander-audit-1';
-export function mountBattleFocus({getBattle,getSelected,selectUnit,toggleAutoSkill}){
+export function mountBattleFocus({getBattle,getSelected,selectUnit,toggleAutoSkill,keyMomentPause,toggleKeyMomentPause}){
  const $=id=>document.getElementById(id),battle=$('battle'),field=$('field');
  const create=(tag,id,text)=>{const e=document.createElement(tag);if(id)e.id=id;if(text)e.textContent=text;return e};
  const top=battle.querySelector('.battle-top'),home=top.querySelector('[data-home]');home.textContent='主選單';home.style.minWidth='0';
@@ -34,6 +34,14 @@ export function mountBattleFocus({getBattle,getSelected,selectUnit,toggleAutoSki
  const tacticButtons=TACTICS.map(spec=>{const e=button('tactic-'+spec.id,spec.name+' · '+spec.cost,tactics);e.title=spec.text;e.onclick=()=>{const b=getBattle(),u=getSelected();if(useTactic(b,spec.id,u?.lane))close()};tactics.append(create('p',null,spec.text));return e});
  menu.append($('battleMapButton'),$('supplies'),$('skillGuideButton'),$('battleKeyHint'));
  const sound=create('div');for(const source of document.querySelectorAll('.site-bar button')){if(source.id==='soundTest')continue;const proxy=button('',source.textContent,sound);proxy.onclick=()=>source.click();proxy.dataset.soundSource=source.id||'sfx'}menu.append(sound);
+ const pauseSetting=button('keyMomentPauseToggle','',menu);
+ pauseSetting.title='段谷、沓中的第三波追兵到場時暫停';
+ function showPauseSetting(enabled){
+  pauseSetting.textContent='關鍵時刻停一下：'+(enabled?'開':'關');
+  pauseSetting.setAttribute('aria-pressed',String(enabled));
+ }
+ showPauseSetting(keyMomentPause);
+ pauseSetting.onclick=()=>showPauseSetting(toggleKeyMomentPause());
  const explanation=create('p',null,'點場上武將或使用友軍選單，技能與調動會切換到同一人。自動技能預設關閉，開啟後依 MP、冷卻及目標狀況施放；本場有效。任務與調動面板不會暫停戰鬥，可隨時收起。');menu.append(explanation);const tutorial=button('showBattleGuide','操作教學',menu);tutorial.onclick=()=>{close();const guide=$('firstGuide');guide.hidden=false;guide.classList.remove('guide-quiet');guide.dataset.step='manual';guide.dataset.lastStep='manual';guide.dataset.shownAt=String(getBattle()?.time||0);$('guideTitle').textContent='選將 → 點地移動 → 按技能';$('guideText').textContent='點兵卡再點路線出兵。點場上友軍調動，普通攻擊自動進行；長篇說明在「詳情」。';$('guideDismiss').textContent='知道了'};
  const coachingSlot=create('div','retreatCoachingSlot');
  const coaching=button('retreatCoaching','',coachingSlot);

@@ -158,6 +158,8 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
   let departure=0;
   const warnings=new Set(),litRoutes=new Set(),enemyRoutes=new Map();
   const waveText=page.locator('#waveText');
+  const keyMoment=[119,122].includes(level),reminder=page.locator('#pauseOverlay[data-reminder]');
+  let reminders=0;
   const positions=laneTotal===3?['上','下','中']:waveLanes.map(lane=>`第 ${lane+1}`);
   const cart=page.locator('#supplyCart');
   const lead=maicheng?page.locator('#units .ally').filter({has:page.getByText(/^關羽(?: · 駐守)?$/)}):page.locator('#units .ally[data-lane="1"]').first();
@@ -169,6 +171,15 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
   }
   if(withdrawal)await expect(buttons('retreat')).toBeDisabled();
   for(let i=0;i<135&&!await result.isVisible();i++){
+   if(keyMoment&&await reminder.isVisible()){
+    reminders++;
+    await expect(waveText).toHaveText(/ 9 \/ 12$/);
+    await expect(quick).toBeDisabled();
+    const positions=await page.locator('#units .ally').evaluateAll(units=>units.map(unit=>unit.style.left));
+    await advance(700);
+    expect(await page.locator('#units .ally').evaluateAll(units=>units.map(unit=>unit.style.left))).toEqual(positions);
+    await resume();
+   }
    const text=await objective.textContent();
    if(cargo&&await quick.textContent()==='發送糧車'){
     await expect(lanes.nth(sent)).toHaveAttribute('data-supply-route','true');
@@ -313,6 +324,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
   if(resultTitle)await expect(page.locator('#resultTitle')).toHaveText(resultTitle);
   await expect(page.locator('#resultText')).toContainText(stage.resultText||ending);
   expect(paused).toBe(true);
+  if(keyMoment)expect(reminders).toBe(1);
   if(cargo){
    expect(sent).toBe(3);
    expect(escorted).toBe(3);

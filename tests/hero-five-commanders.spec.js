@@ -252,6 +252,8 @@ for(const {level,lanes,id,name,skill,remove,add,next,first,carry,route,mapRole,f
     await tap('#pauseBtn');
     await advance(500);
     expect(await read(()=>commanderBattle.spawned)).toBe(8);
+    await expect(page.locator('#pauseTitle')).toHaveText('戰局暫停中');
+    if(mapRole)await read(()=>{commanderBattle.allies[0].x=.42});
     await tap('#resumeBtn');
    }
    await advance(35);
@@ -259,6 +261,23 @@ for(const {level,lanes,id,name,skill,remove,add,next,first,carry,route,mapRole,f
    expect(await read(()=>commanderBattle.enemies.at(-1).lane)).toBe(expected[Math.floor(i/4)]-1);
   }
   if(retreat){
+   if(mapRole){
+    const overlay=page.locator('#pauseOverlay'),clock=()=>read(()=>commanderBattle.time);
+    await expect(overlay).toBeVisible();
+    await expect(overlay).toContainText('第三波追兵到了，可以撤離！');
+    await expect(page.locator('#pauseRoutes')).toContainText('第 1路');
+    await expect(page.locator('#resumeBtn')).toBeFocused();
+    await expect(page.locator('#resumeBtn')).toBeInViewport({ratio:1});
+    await expect(page.locator('#missionQuickAction')).toBeDisabled();
+    const frozen=await clock();
+    await advance(1800);
+    expect(await clock()).toBe(frozen);
+    await tap('#resumeBtn');
+    await read(()=>{commanderBattle.nextSpawn=commanderBattle.time});
+    await advance(35);
+    expect(await read(()=>commanderBattle.spawned)).toBe(10);
+    await expect(overlay).toBeHidden();
+   }
    await expect(page.locator('#missionQuickAction')).toHaveText('全軍撤離');
    if(level!==118)await deploy('archer',1);
    await read(()=>{const b=commanderBattle;b.nextSpawn=Infinity;b.allies[0].x=.42;b.allies.find(u=>u.key==='archer').x=.8});
@@ -375,9 +394,9 @@ test('scenario commanders and new candidates have sourced stories and playable s
  }
 });
 
-test('slow play remembers the last speed and keeps progress independent',async({page,hasTouch})=>{
+test('slow play and key moment settings persist without changing progress',async({page,hasTouch})=>{
  const jump=selector=>hasTouch?page.locator(selector).tap():page.locator(selector).click();
- const speedKey='heroBattleSpeed_v1';
+ const speedKey='heroBattleSpeed_v1',pauseKey='heroKeyMomentPause_v1';
  const storage=name=>page.evaluate(k=>localStorage.getItem(k),name);
  await page.addInitScript(({key,speedKey})=>{
   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({completed:118,coins:210,weapons:{guanyu:2}}));
@@ -415,12 +434,31 @@ test('slow play remembers the last speed and keeps progress independent',async({
  await page.clock.runFor(1000);
  expect((await time())-before).toBeCloseTo(.525,1);
  expect(await storage(speedKey)).toBe('0.75');
+ const pauseSetting=page.locator('#keyMomentPauseToggle');
+ await jump('#battleMenuButton');
+ await expect(pauseSetting).toHaveAttribute('aria-pressed','true');
+ await jump('#keyMomentPauseToggle');
+ await expect(pauseSetting).toHaveAttribute('aria-pressed','false');
+ expect(await storage(pauseKey)).toBe('off');
+ await jump('#battleMenuClose');
  expect(await storage(key)).toBe(original);
 
  await page.reload();
  await start();
  await expect(speed).toHaveValue('0.75');
- await page.evaluate(()=>window.blockSpeedWrite=true);
+ await jump('#battleMenuButton');
+ await expect(pauseSetting).toHaveAttribute('aria-pressed','false');
+ await jump('#battleMenuClose');
+ await page.evaluate(()=>{speedBattle.spawned=8;speedBattle.nextSpawn=speedBattle.time;window.blockSpeedWrite=true});
+ await page.clock.runFor(100);
+ await expect(page.locator('#pauseOverlay')).toBeHidden();
+ await expect(page.locator('#missionQuickAction')).toBeEnabled();
+ await expect(page.locator('#missionQuickAction')).toHaveText('全軍撤離');
+ await jump('#battleMenuButton');
+ await jump('#keyMomentPauseToggle');
+ await jump('#battleMenuClose');
+ await page.clock.runFor(100);
+ await expect(page.locator('#pauseOverlay')).toBeHidden();
  await speed.selectOption('1.5');
  await expect(speed).toHaveValue('1.5');
  expect(await storage(speedKey)).toBe('0.75');

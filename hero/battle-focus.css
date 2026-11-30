@@ -103,3 +103,15 @@ body.battle-focus #retreatCoaching{
 body.battle-focus #retreatCoaching span:last-child{flex-shrink:0;color:#245b43}
 body.battle-focus #activeSkills .coached-skill:focus{outline:2px solid #8d5b23;outline-offset:-3px;background:#ffdf8e}
 @media(min-width:900px) and (min-height:501px){body.battle-focus #battleDock:has(#retreatCoachingSlot:not([hidden])) #cards{grid-row:4}}
+
+#pauseOverlay .pause-copy{display:flex;align-items:center;flex-direction:column;gap:20px}
+body.battle-focus #pauseOverlay[data-reminder]{justify-content:flex-end;padding:6px;background:#173b3233;backdrop-filter:none}
+#pauseOverlay[data-reminder] .pause-copy{
+ width:min(100%,500px);display:grid;grid-template-columns:minmax(0,1fr) auto;
+ gap:3px 8px;padding:8px 9px;border:1px solid #c9ac69;border-radius:10px;
+ background:#173b32;color:#fff4d5;box-sizing:border-box;
+}
+#pauseOverlay[data-reminder] #pauseTitle{font:750 14px/1.3 system-ui,sans-serif}
+#pauseMessage,#pauseRoutes{margin:0;grid-column:1;font-size:12px;line-height:1.4}
+#pauseRoutes{font-weight:750}
+#pauseOverlay[data-reminder] #resumeBtn{grid-column:2;grid-row:1/4;min-height:44px;padding:6px 10px;white-space:nowrap;font-size:13px}
