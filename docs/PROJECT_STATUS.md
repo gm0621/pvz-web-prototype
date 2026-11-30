@@ -8,7 +8,7 @@
 
 ## Obsidian 尚未同步時，從這裡接手
 
-1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `f6053dd`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=f6053dd) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46260895761) 人物圖鑑的最新已驗證版本為 `0ced4ae`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=0ced4ae) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46251466749)
+1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `4dae53b`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=4dae53b) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46332553944) 人物圖鑑的最新已驗證版本為 `4dae53b`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=4dae53b) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46332553944)
 2. **安裝並做基本驗證。** 在專案根目錄用 Node.js 20 以上與 npm。執行下列指令可驗證引擎、桌面滑鼠／鍵盤及手機平板觸控。更多測試和本機預覽見 [開發指南](DEVELOPMENT.md)。Playwright 會啟動 4174 埠的測試服務，先關閉佔用該埠的手動預覽。
 3. **開工前看目前進度。** 先讀 [AGENTS.md](../AGENTS.md) 的「重要約束」及下方與任務相關的紀錄。英雄演義是獨立的 `/hero/` 遊戲，關卡上限見 `hero/campaign-config.mjs`。正式存檔 `heroLegendProgress_v1` 與本機、線上跳關測試的存檔分開。跨電腦時瀏覽器存檔和未提交的檔案需另外移轉。保留滑鼠、鍵盤與觸控操作，也要保留首勝軍資、重玩及暫停的既有規則。 [跳關工具和存檔說明](hero-local-testing.md)
 4. **繼續當次工作。** 依使用者的新需求從最新 `main` 開分支，保留原工作區修改。完成後把變更、實際測試結果、版本與注意事項記在本檔。Obsidian 未同步時註明待補，能讀取後再更新。正式發布依當次授權。
@@ -19,6 +19,13 @@ npx playwright install chromium webkit
 npm run test:hero:engine
 npx playwright test --config=playwright.hero-input.config.js
 ```
+
+## 2026-11-30 劇情選將與全關卡出戰名單檢查
+
+- 已發布 `4dae53b`，資源版本 `story-rosters-1`。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=4dae53b) · [人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=4dae53b) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46332553944)
+- 第 31 關曹操領隊、典韋掩護，玩家自選接應護衛；第 57 關「江上聯盟」改由周瑜指揮東吳水軍護航，第 58 關切回曹操軍撤離；第 98 關由趙雲、鄧芝帶隊，第三波開放撤離。三場各有可選戰線和武將名額。新增典韋、徐晃、周瑜、魯肅、呂蒙、趙雲、鄧芝、王平、陳式、魏延 10 位可操作武將。人物圖鑑與戰場指南顯示技能與可用關卡。局部名單以 `storyTeams` 按關儲存，武將成長沿用 `heroGrowth`，舊兵器與軍資可繼續使用。
+- 逐關核對 172 關的行軍圖主事者、預設名單和戰線，共列出 89 關主事者與預設陣容不同。名單差異也包含使者、君主等劇情視角，後續先確認戰鬥角色再調整。第 75、80、97、111、124、138 關列為下一批候選，並優先處理蜀漢後期與西晉沿用的早期陣容。 [全關卡巡查](https://github.com/gm0621/pvz-web-prototype/blob/main/docs/hero-campaign-roster-audit.md)
+- 本機 453 項單元測試及 27 項瀏覽器流程通過。正式站 27 項流程通過，55 份發布資源一致。使用 320×568 Chromium 手機、390×844 WebKit 手機及 820×1180 WebKit 平板模擬，驗證選將、四／五路、暫停、技能指南、結算、營地購買、下關銜接、舊存檔重整與重玩、人物圖鑑。另以手機和平板模擬確認線上跳關入口可用、正式存檔隔離。三個改版關卡另由引擎以每關三組種子、正常敵波與合法部署自然結算。瀏覽器結算以受控戰局測 UI 和存檔。其他關卡完成資料核對，逐關手動遊玩與實機試讀待驗。
 
 ## 2026-11-29 英雄演義章回配樂
 
