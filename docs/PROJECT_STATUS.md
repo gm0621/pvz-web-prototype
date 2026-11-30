@@ -20,6 +20,13 @@ npm run test:hero:engine
 npx playwright test --config=playwright.hero-input.config.js
 ```
 
+## 2026-11-30 興勢選將與第十九章銜接複測
+
+- 第十九章測試修正 `1e9b7e6` 已部署。正式遊戲程式仍是 `d0d7444`，戰場樣式為 `pause-map-1`。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=1e9b7e6) · [部署紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46357716250)
+- 修復舊腳本跳過第 111 關點將畫面的問題。第 111 關「興勢守關」固定四路與王平帶隊。首勝場以董厥換下廖化，重玩從存檔恢復三將名單，再選第四位武將。
+- 首勝與重玩都實際跑完三波共 12 名敵兵，依序從第 1、4、3 路來敵，清完餘兵才結算。兩次均進入營地並銜接第 112 關「援軍解圍」。首勝領 80 軍資，重玩無首勝軍資，舊兵器、糧袋及營地購買的藥包都能重整保留。
+- 第十九章測試也跑完第 106 關接第 107 關、第 108 關暫停行軍圖、第 112 關存檔失敗重試及章末。320×568 Chromium、390×844 WebKit、820×1180 WebKit 各跑兩項瀏覽器觸控測試，本機與正式站各通過六項。第 111 關使用正常敵波，第十九章其餘關卡沿用控制敵波的流程測試。
+
 ## 2026-11-30 三關撤離複測與成都暫停行軍圖
 
 - 已發布 `d0d7444`，戰場樣式版本 `pause-map-1`。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=d0d7444) · [部署紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46354775678)
