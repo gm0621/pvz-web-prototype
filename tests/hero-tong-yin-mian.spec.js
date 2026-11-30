@@ -159,7 +159,8 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
     sawFinalDefense=true;
    }
    if(level===128&&!forward&&i>=7){
-    await command(page.locator('#units .ally[data-lane="1"]').first(),'forward');
+    const middle=Math.floor(total/2);
+    await command(page.locator(`#units .ally[data-lane="${middle}"]`).first(),'forward');
     forward=true;
    }
    if(level===128&&!retreated&&await quick.textContent()==='全軍撤離'){

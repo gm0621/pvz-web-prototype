@@ -8,7 +8,7 @@
 
 ## Obsidian 尚未同步時，從這裡接手
 
-1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `91d3837`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=91d3837) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46350336024) 人物圖鑑的最新已驗證版本為 `91d3837`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=91d3837) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46350336024)
+1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `b0a7022`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=b0a7022) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46353462601) 人物圖鑑的最新已驗證版本為 `b0a7022`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=b0a7022) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46353462601)
 2. **安裝並做基本驗證。** 在專案根目錄用 Node.js 20 以上與 npm。執行下列指令可驗證引擎、桌面滑鼠／鍵盤及手機平板觸控。更多測試和本機預覽見 [開發指南](DEVELOPMENT.md)。Playwright 會啟動 4174 埠的測試服務，先關閉佔用該埠的手動預覽。
 3. **開工前看目前進度。** 先讀 [AGENTS.md](../AGENTS.md) 的「重要約束」及下方與任務相關的紀錄。英雄演義是獨立的 `/hero/` 遊戲，關卡上限見 `hero/campaign-config.mjs`。正式存檔 `heroLegendProgress_v1` 與本機、線上跳關測試的存檔分開。跨電腦時瀏覽器存檔和未提交的檔案需另外移轉。保留滑鼠、鍵盤與觸控操作，也要保留首勝軍資、重玩及暫停的既有規則。 [跳關工具和存檔說明](hero-local-testing.md)
 4. **繼續當次工作。** 依使用者的新需求從最新 `main` 開分支，保留原工作區修改。完成後把變更、實際測試結果、版本與注意事項記在本檔。Obsidian 未同步時註明待補，能讀取後再更新。正式發布依當次授權。
@@ -19,6 +19,15 @@ npx playwright install chromium webkit
 npm run test:hero:engine
 npx playwright test --config=playwright.hero-input.config.js
 ```
+
+## 2026-11-30 麥城、五丈原與綿竹的撤離接應
+
+- 已發布 `b0a7022`，資源版本 `retreat-coaching-3`。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=b0a7022) · [人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=b0a7022) · [部署紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46353462601)
+- 第 82 關「麥城出走」、第 106 關「五丈原歸途」和第 128 關「綿竹撤兵」加入「關鍵時刻停一下」與可點的接應提示，沿用戰場「更多」裡的共用開關。第三波首隊到場時每場暫停一次，繼續後點提示選將，再由玩家按技能施放。
+- 接應提示依在場武將、同路目標、MP 與冷卻顯示。測過關羽青龍斬、劉備仁德回春和張飛燕人怒吼，並確認目標超過技能射程時不出攻擊提示。
+- 麥城須讓關羽和在場友軍回到左側。五丈原與綿竹須至少保住一隊且所有在場友軍都回到左側。沿用原結算、營地、章末銜接及重玩存檔。
+- 463 項引擎測試與本機 20 項瀏覽器觸控測試通過。正式站通過 9 項手機／平板接應與提醒複測，另以 820×1180 WebKit 平板通過 3 項正常敵波首勝與重玩。第三波暫停、手動放招及撤離使用 0.75× 驗證。核對 8 份正式站資源。
+- 另跑的第十九章延伸測試已通過第 106 關撤離並進入下一章，在第 108 關手動暫停後，測試腳本無法點開被暫停層擋住的行軍圖。這段是三關發布驗證以外的流程。
 
 ## 2026-11-30 街亭、箕谷與洮西撤離複測
 

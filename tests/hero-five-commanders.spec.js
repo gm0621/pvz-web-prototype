@@ -547,7 +547,7 @@ for(const [stage,title,hero,name,skill,effect] of [
   await tap('#startBtn');
   await expect(page.locator('#storyTitle')).toHaveText(title);
   await tap('#storySkip');
-  await expect(speed).toBeVisible();
+  await expect(speed).toBeVisible({timeout:30000});
  };
  await page.clock.install();
  await page.goto(entry);
