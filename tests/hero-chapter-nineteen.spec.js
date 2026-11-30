@@ -18,7 +18,7 @@ test('stage 106 continues through Xingshi and keeps campaign saves on touch scre
  await page.addInitScript(key=>{
   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({
    completed:106,coins:150,weapons:{guanyu:2},inventory:{grain:2},
-   skillSeen:['liubei','guanyu','zhangfei'].flatMap(id=>[1,3,5,7,10].map(level=>id+':'+level))
+   skillSeen:['liubei','guanyu','zhangfei','wangping','zhangyi','liaohua','dongjue'].flatMap(id=>[1,3,5,7,10].map(level=>id+':'+level))
   }));
   const write=Storage.prototype.setItem;
   Storage.prototype.setItem=function(name,value){
@@ -35,24 +35,88 @@ test('stage 106 continues through Xingshi and keeps campaign saves on touch scre
  const tap=selector=>page.locator(selector).tap();
  const advance=ms=>page.clock.runFor(ms);
  const readSave=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),saveKey);
- async function controlledBattle(waitForWaves=false){
+ async function deploy(key,lane){
+  await tap(`#cards [data-hero=${key}]`);
+  const road=page.locator('#lanes .lane').nth(lane);
+  const width=await road.evaluate(node=>node.clientWidth);
+  await road.tap({position:{x:Math.round(width*.6),y:25}});
+  await advance(200);
+ }
+ async function controlledBattle(level,waitForWaves=false,replay=false){
   await tap('#storySkip');
-  await expect(page.locator('#battle')).toBeVisible({timeout:25000});
+  if(level===111){
+   const picker=page.locator('#deployment'),start=picker.locator('#deploymentStart');
+   const commander=picker.locator('[data-choose=wangping]');
+   await expect(commander).toHaveText('劇情出戰');
+   await expect(commander).toHaveAttribute('aria-pressed','true');
+   await expect(commander).toBeDisabled();
+   await expect(picker.locator('.deployment-layout')).toHaveText('本關戰線：4 路');
+   const sizes=picker.getByRole('combobox',{name:'武將名額'});
+   const liaohua=picker.locator('[data-choose=liaohua]'),dongjue=picker.locator('[data-choose=dongjue]');
+   await expect(sizes).toHaveValue('3');
+   await expect(liaohua).toHaveAttribute('aria-pressed',String(!replay));
+   await expect(dongjue).toHaveAttribute('aria-pressed',String(replay));
+   if(replay){
+    await sizes.selectOption('4');
+    await expect(start).toBeDisabled();
+    await liaohua.tap();
+   }else{
+    await liaohua.tap();
+    await expect(start).toBeDisabled();
+    await dongjue.tap();
+   }
+   await expect(start).toBeEnabled();
+   await start.tap();
+  }
+  await expect(page.locator('#battle')).toBeVisible({timeout:45000});
   await expect(page.locator('#battleTitle')).toContainText('蜀漢軍');
-  expect(await page.evaluate(()=>window.chapterBattle.weapons.guanyu)).toBe(2);
   await page.locator('#battleSpeed').selectOption('2');
-  // Only enemy waves and starting food are sandboxed. Mission and save paths run through UI.
+  if(level===111){
+   await expect(page.locator('#lanes .lane')).toHaveCount(4);
+   await expect(page.locator('#cards [data-hero=liubei]')).toContainText('王平');
+   await expect(page.locator('#cards [data-hero=zhangfei]')).toContainText('董厥');
+   if(replay)await expect(page.locator('#cards [data-hero=hero4]')).toContainText('廖化');
+   return;
+  }
+  expect(await page.evaluate(()=>window.chapterBattle.weapons.guanyu)).toBe(2);
+  // The chapter's other encounters isolate mission and save behavior.
   await page.evaluate(wait=>{
    const battle=window.chapterBattle;
    battle.bossSpawned=!wait;
    battle.nextSpawn=Infinity;
    battle.food=300;
   },waitForWaves);
-  for(const [lane,key] of ['liubei','guanyu','zhangfei'].entries()){
-   await tap(`#cards [data-hero=${key}]`);
-   await page.locator('.lane').nth(lane).tap({position:{x:40,y:25}});
-   await advance(200);
+  for(const [lane,key] of ['liubei','guanyu','zhangfei'].entries())await deploy(key,lane);
+ }
+ async function defendXingshi(replay=false){
+  const objective=page.locator('#missionQuick p'),result=page.locator('#result');
+  const formation=[['liubei',0],['guanyu',3],['zhangfei',2],...(replay?[['hero4',1]]:[])];
+  const warnings=new Set(),arrivals=new Map();
+  let clearedRemainder=false;
+  for(let i=0;i<125&&!await result.isVisible();i++){
+   const text=await objective.textContent();
+   const warning=text.match(/第 (\d)／3 波 · 第 (\d)路來敵/);
+   if(warning)warnings.add(warning[1]+':'+warning[2]);
+   const enemies=await page.locator('#units .enemy').evaluateAll(units=>units.map(unit=>[Number(unit.dataset.id),Number(unit.dataset.lane)]));
+   for(const [id,lane] of enemies)arrivals.set(id,lane);
+   if(text.includes('三波已出場')){
+    expect(enemies.length).toBeGreaterThan(0);
+    await expect(result).toBeHidden();
+    clearedRemainder=true;
+   }
+   for(const [key,lane] of formation){
+    const status=await page.locator(`#cards [data-hero=${key}] .card-status`).textContent();
+    const capacity=await page.locator('#lanes .lane').nth(lane).locator('.lane-capacity').textContent();
+    if(status==='可出戰'&&/^[012]／/.test(capacity))await deploy(key,lane);
+    else if(lane!==1&&/^[12]／/.test(capacity)&&await page.locator('#cards [data-hero=archer] .card-status').textContent()==='可增援')await deploy('archer',lane);
+   }
+   await advance(1000);
   }
+  expect([...warnings]).toEqual(['1:1','2:4','3:3']);
+  expect([...arrivals].sort(([first],[second])=>first-second).map(([,lane])=>lane)).toEqual([0,3,2].flatMap(lane=>Array(4).fill(lane)));
+  expect(clearedRemainder).toBe(true);
+  await expect(result).toHaveAttribute('data-outcome','victory');
+  await expect(page.locator('#missionObjective')).toHaveText('三波已守住 · 敵軍已清退');
  }
  async function withdraw(){
   // Stage 106 now opens evacuation when the third wave actually enters.
@@ -84,14 +148,14 @@ test('stage 106 continues through Xingshi and keeps campaign saves on touch scre
   await tap(`#chapterDots [data-level="${level}"]`);
  }
 
- await page.goto('/hero/');
+ await page.goto(entry);
  await page.clock.pauseAt(await page.evaluate(()=>Date.now()+700));
  await expect(page.locator('#homeProgress')).toContainText('106 / 142');
  await expect(page.locator('#homeChapterCount')).toHaveText('主篇 142 關');
  await expect(page.locator('#homeStageCount')).toHaveText('番外 30 關');
  await choose(18,106);
  await expect(page.locator('#storyTitle')).toHaveText('五丈原歸途');
- await controlledBattle();
+ await controlledBattle(106);
  await withdraw();
  await advance(300);
  await expect(page.locator('#resultEarned')).toHaveText('+0');
@@ -116,7 +180,7 @@ test('stage 106 continues through Xingshi and keeps campaign saves on touch scre
   await expect(page.locator('.history-sources a').first()).toBeVisible();
   await expect(page.locator('.history-sources a').first()).toHaveAttribute('href',/wikisource/);
   await tap('#storyDetails header button');
-  await controlledBattle(stage.kind==='pass-defense');
+  await controlledBattle(level,stage.kind==='pass-defense');
 
   await tap('#battleMenuButton');
   await tap('#battleMapButton');
@@ -176,6 +240,8 @@ test('stage 106 continues through Xingshi and keeps campaign saves on touch scre
     }
     await advance(6200);
    }
+  }else if(level===111){
+   await defendXingshi();
   }else if(stage.kind==='pass-defense'){
    await expect(page.locator('#missionQuick')).toContainText('第 1／3 波 · 上路來敵');
    await tap('#pauseBtn');
@@ -221,6 +287,10 @@ test('stage 106 continues through Xingshi and keeps campaign saves on touch scre
   expect(await readSave()).toMatchObject({completed:level,coins:230+80*index,weapons:{guanyu:2},inventory:{grain:2}});
   await camp();
   await expect(page.locator('#campTitle')).toContainText(stage.name);
+  if(level===111){
+   await expect(page.locator('#campCoins')).toHaveText('550');
+   expect(await readSave()).toMatchObject({storyTeams:{111:{count:3,team:['wangping','zhangyi','dongjue']}}});
+  }
   await tap('[data-talk=guanyu]');
   const portrait=page.locator('#campTalkPortrait');
   await expect(portrait).toHaveAttribute('alt',stage.guest);
@@ -245,12 +315,25 @@ test('stage 106 continues through Xingshi and keeps campaign saves on touch scre
  const cleared={completed:112,coins:605,weapons:{guanyu:2},inventory:{grain:2,herb:1}};
  expect(await readSave()).toMatchObject(cleared);
  await choose(19,112);
- await controlledBattle();
+ await controlledBattle(112);
  await advance(18500);
  await expect(page.locator('#resultEarned')).toHaveText('+0');
  expect(await readSave()).toMatchObject(cleared);
 
- await page.goto('/hero/people.html',{waitUntil:'domcontentloaded'});
+ await page.reload();
+ await choose(19,111);
+ await controlledBattle(111,false,true);
+ await defendXingshi(true);
+ await expect(page.locator('#resultEarned')).toHaveText('+0');
+ expect(await readSave()).toMatchObject({...cleared,storyTeams:{111:{count:4,team:['wangping','zhangyi','dongjue','liaohua']}}});
+ await camp();
+ await expect(page.locator('#campTitle')).toContainText('興勢守關');
+ await expect(page.locator('#campCoins')).toHaveText('605');
+ await tap('#campContinue');
+ await tap('#storySkip');
+ await expect(page.locator('#storyTitle')).toHaveText('援軍解圍');
+
+ await page.goto(new URL('people.html',new URL(entry,page.url())).href,{waitUntil:'domcontentloaded'});
  for(const [query,name,level] of [['文長','魏延',107],['公琰','蔣琬',108],['文偉','費禕',112],['昭伯','曹爽',111]]){
   await page.locator('#peopleSearch').fill(query);
   const card=page.locator(`[data-person="${name}"]`);
