@@ -1,5 +1,6 @@
 const {test,expect}=require('@playwright/test');
 const saveKey='heroLegendProgress_v1';
+const entry=process.env.HERO_TEST_ENTRY||'/hero/';
 const stages=[
  {name:'棧道爭路',route:'斜谷 → 南谷口一帶',leader:'楊儀',guest:'王平',opponent:'魏延',marker:true,kind:'dispatch',year:234,outcome:'蜀軍內部的爭端'},
  {name:'成都接任',route:'成都',leader:'蔣琬',guest:'蔣琬',kind:'restoration',year:234,outcome:'蔣琬接下朝廷事務'},
@@ -259,4 +260,51 @@ test('stage 106 continues through Xingshi and keeps campaign saves on touch scre
  }
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>innerWidth));
  expect(errors).toEqual([]);
+});
+
+test('stage 108 map is tappable during a pause and only resumes a running battle',async({page,hasTouch})=>{
+ const press=selector=>hasTouch?page.locator(selector).tap():page.locator(selector).click();
+ await page.addInitScript(key=>localStorage.setItem(key,JSON.stringify({completed:107})),saveKey);
+ await page.clock.install();
+ await page.goto(entry);
+ await press('#startBtn');
+ await expect(page.locator('#storyTitle')).toHaveText('成都接任');
+ await press('#storySkip');
+ await expect(page.locator('#battle')).toBeVisible({timeout:30000});
+ await page.clock.pauseAt(await page.evaluate(()=>Date.now()+650));
+ const pause=page.locator('#pauseBtn'),map=page.locator('#campaignMapDialog'),food=page.locator('#food');
+ const step=ms=>page.clock.runFor(ms);
+ await press('#pauseBtn');
+ await expect(pause).toHaveAttribute('aria-pressed','true');
+ const pausedFood=await food.textContent();
+ await press('#battleMenuButton');
+ await press('#battleMapButton');
+ await expect(map).toBeVisible();
+ await expect(page.locator('#campaignMapRoute')).toHaveText('成都');
+ await step(2400);
+ await expect(food).toHaveText(pausedFood);
+ await press('#campaignMapClose');
+ await step(100);
+ await expect(map).toBeHidden();
+ await expect(pause).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('#battleMapButton')).toBeFocused();
+ await press('#battleMenuClose');
+ await expect(page.locator('#resumeBtn')).toBeVisible();
+ await step(1600);
+ await expect(food).toHaveText(pausedFood);
+ await press('#resumeBtn');
+ await step(1600);
+ await expect(pause).toHaveAttribute('aria-pressed','false');
+ await expect(food).not.toHaveText(pausedFood);
+
+ await press('#battleMenuButton');
+ await press('#battleMapButton');
+ await expect(map).toBeVisible();
+ const mapFood=await food.textContent();
+ await step(1600);
+ await expect(food).toHaveText(mapFood);
+ await press('#campaignMapClose');
+ await step(1600);
+ await expect(pause).toHaveAttribute('aria-pressed','false');
+ await expect(food).not.toHaveText(mapFood);
 });
