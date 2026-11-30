@@ -1,6 +1,6 @@
-import {stageFactionTitle} from './factions.mjs?v=five-commanders-1';
-import {stagePeople,mapPersonSvg,renderMatchup} from './characters.mjs?v=xingshi-taoxi-1';
-import {campaignMapSvg,includeSecondaryRoute,journeyRoute,MAP_PLACES,routeThrough} from './campaign-map.mjs?v=xingshi-taoxi-1';
+import {stageFactionTitle} from './factions.mjs?v=duangu-tazhong-1';
+import {stagePeople,mapPersonSvg,renderMatchup} from './characters.mjs?v=duangu-tazhong-1';
+import {campaignMapSvg,includeSecondaryRoute,journeyRoute,MAP_PLACES,routeThrough} from './campaign-map.mjs?v=duangu-tazhong-1';
 let cancelJourney=()=>{};
 export function mountJourney(level,stage){
  cancelJourney();let root=document.getElementById('journeyIntro');

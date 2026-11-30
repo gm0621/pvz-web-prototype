@@ -1,6 +1,6 @@
-import {HISTORICAL_STAGES} from './history-stages.mjs?v=five-commanders-1';
-import {stageFactionTitle} from './factions.mjs?v=five-commanders-1';
-import {mountMissionQuick} from './mission-quick.mjs?v=five-commanders-1';
+import {HISTORICAL_STAGES} from './history-stages.mjs?v=duangu-tazhong-1';
+import {stageFactionTitle} from './factions.mjs?v=duangu-tazhong-1';
+import {mountMissionQuick} from './mission-quick.mjs?v=duangu-tazhong-1';
 import {ARMY_STYLE,TACTICS,SIGNATURES,doctrine,useTactic} from './army-doctrine.mjs?v=commander-audit-1';
 export function mountBattleFocus({getBattle,getSelected,toggleAutoSkill}){
  const $=id=>document.getElementById(id),battle=$('battle'),field=$('field');

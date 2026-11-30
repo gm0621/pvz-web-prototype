@@ -1,7 +1,7 @@
 import {MASTER_STYLES} from './master-style.mjs?v=xingshi-taoxi-1';
-import {ALL_GENERALS} from './roster.mjs?v=xingshi-taoxi-1';
-import {paintPortrait} from './factions.mjs?v=five-commanders-1';
-import {hitSound} from './audio.mjs?v=xingshi-taoxi-1';
+import {ALL_GENERALS} from './roster.mjs?v=duangu-tazhong-1';
+import {paintPortrait} from './factions.mjs?v=duangu-tazhong-1';
+import {hitSound} from './audio.mjs?v=duangu-tazhong-1';
 const seen=new WeakMap();
 const ring=(r)=>`<circle cx="150" cy="70" r="${r}"/>`;
 const line=(x,y,x2,y2)=>`<path d="M${x} ${y}L${x2} ${y2}"/>`;

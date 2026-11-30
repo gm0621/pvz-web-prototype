@@ -63,7 +63,7 @@ test('saved roster choices are isolated by stage and new weapon ranks follow ide
  assert.deepEqual(p.caoTeam,['caocao','xiahoudun','caohong']);
 });
 
-for(const level of [31,57,98])test(`level ${level} can complete through live waves with the new default army`,async()=>{
+for(const level of [31,57,98,119,122])test(`level ${level} can complete through live waves with the new default army`,async()=>{
  const {createBattle,normalizeProgress,configureStoryRoster,heroesForLevel,deploy,castActive,stepBattle,historyAction,SLOTS,awardExperience}=await load();
  for(const seed of [1,42,2026]){
   const p=normalizeProgress(),b=createBattle(level,seed);

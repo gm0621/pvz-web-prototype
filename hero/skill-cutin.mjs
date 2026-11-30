@@ -1,7 +1,7 @@
 import {skillPresentation,skillArtwork} from './skill-presentation.mjs?v=xingshi-taoxi-1';
-import {ALL_GENERALS} from './roster.mjs?v=xingshi-taoxi-1';
-import {paintPortrait} from './factions.mjs?v=five-commanders-1';
-import {hitSound} from './audio.mjs?v=xingshi-taoxi-1';
+import {ALL_GENERALS} from './roster.mjs?v=duangu-tazhong-1';
+import {paintPortrait} from './factions.mjs?v=duangu-tazhong-1';
+import {hitSound} from './audio.mjs?v=duangu-tazhong-1';
 const seen=new WeakMap();
 export function renderSkillCutin(b){
  let root=document.getElementById('skillCutin'),fx=document.getElementById('skillBurst');

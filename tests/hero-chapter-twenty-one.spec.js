@@ -17,7 +17,7 @@ test('stage 118 continues through Jiange and keeps campaign saves on touch scree
  await page.addInitScript(key=>{
   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({
    completed:118,coins:150,weapons:{guanyu:2},inventory:{grain:2},
-   skillSeen:['liubei','guanyu','zhangfei'].flatMap(id=>[1,3,5,7,10].map(level=>id+':'+level))
+   skillSeen:['liubei','guanyu','zhangfei','jiangwei','zhangyi','liaohua','xiahouba'].flatMap(id=>[1,3,5,7,10].map(level=>id+':'+level))
   }));
   const write=Storage.prototype.setItem;
   Storage.prototype.setItem=function(name,value){
@@ -44,9 +44,10 @@ test('stage 118 continues through Jiange and keeps campaign saves on touch scree
  }
  async function controlledBattle(waitForWaves=false){
   await tap('#storySkip');
+  if(await page.locator('#deployment').isVisible())await tap('#deploymentStart');
   await expect(page.locator('#battle')).toBeVisible({timeout:25000});
   await expect(page.locator('#battleTitle')).toContainText('蜀漢軍');
-  expect(await page.evaluate(()=>window.chapterBattle.weapons.guanyu)).toBe(2);
+  expect((await readSave()).weapons.guanyu).toBe(2);
   await page.locator('#battleSpeed').selectOption('2');
   // Only enemy waves and starting food are sandboxed. Mission and save paths run through UI.
   await page.evaluate(wait=>{
@@ -55,8 +56,9 @@ test('stage 118 continues through Jiange and keeps campaign saves on touch scree
    battle.nextSpawn=Infinity;
    battle.food=300;
   },waitForWaves);
-  for(const [lane,key] of ['liubei','guanyu','zhangfei'].entries()){
-   await tap(`#cards [data-hero=${key}]`);
+  const generals=page.locator('#cards .card:visible');
+  for(let lane=0;lane<3;lane++){
+   await generals.nth(lane).tap();
    await page.locator('.lane').nth(lane).tap({position:{x:40,y:25}});
    await advance(200);
   }
@@ -214,7 +216,7 @@ test('stage 118 continues through Jiange and keeps campaign saves on touch scree
    }
   }
   else if(stage.kind==='pass-defense'){
-   await expect(page.locator('#missionQuick')).toContainText('第 1／3 波 · 上路來敵');
+   await expect(page.locator('#missionQuick')).toContainText(level===124?'第 1／3 波 · 第 1 路來敵':'第 1／3 波 · 上路來敵');
    await tap('#pauseBtn');
    const frozen=await snapshot();
    await advance(900);
@@ -222,8 +224,8 @@ test('stage 118 continues through Jiange and keeps campaign saves on touch scree
    await tap('#pauseBtn');
    await queueFinalWave();
    await advance(100);
-   await expect(page.locator('#missionQuick')).toContainText('第 3／3 波 · 中路來敵');
-   await expect(page.locator('.lane').nth(1)).toHaveAttribute('data-threat','true');
+   await expect(page.locator('#missionQuick')).toContainText(level===124?'第 3／3 波 · 第 3 路來敵':'第 3／3 波 · 中路來敵');
+   await expect(page.locator('.lane').nth(level===124?2:1)).toHaveAttribute('data-threat','true');
    await expect(page.locator('#result')).toBeHidden();
    await advance(31000);
   }else if(stage.kind==='withdraw'){
@@ -275,7 +277,7 @@ test('stage 118 continues through Jiange and keeps campaign saves on touch scree
  expect(await readSave()).toMatchObject({...cleared,battleRecords:{124:best}});
 
  await page.goto('/hero/people.html',{waitUntil:'domcontentloaded'});
- for(const [query,name,levels] of [['士載','鄧艾',[119,120,121,122,124]],['士季','鍾會',[122,123,124]],['元儉','廖化',[122,123,124]],['伯恭','張翼',[123,124]]]){
+ for(const [query,name,levels] of [['士載','鄧艾',[119,120,121,122,124]],['士季','鍾會',[122,123,124]],['元儉','廖化',[119,122,123,124]],['伯恭','張翼',[119,122,123,124]]]){
   await page.locator('#peopleSearch').fill(query);
   const card=page.locator(`[data-person="${name}"]`);
   const chapterAppearances=card.locator('.stage-pills span').filter({hasText:/第 (119|12[0-4]) 關/});

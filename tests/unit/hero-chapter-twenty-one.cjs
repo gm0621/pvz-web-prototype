@@ -40,13 +40,15 @@ test('Jiange extends a finished Di Dao save with six historical routes and disti
  assert.match(chapter[0].victory,/段谷戰敗/);
  assert.match(chapter[2].victory,/侯和失利.*留駐沓中/);
  assert.match(chapter[5].victory,/劍閣擋住了鍾會.*鄧艾走陰平/);
+ assert.match(campaignMapSvg(119),/姜維帶隊/);
+ assert.match(campaignMapSvg(122),/退向陰平/);
  assert.doesNotMatch(campaignMapSvg(122),/map-opponent/);
  assert.match(campaignMapSvg(124),/map-opponent" data-person="鍾會"/);
  assert.doesNotMatch(campaignMapSvg(124),/data-person="鄧艾"/);
  assert.deepEqual(mentionedPeople('燕人張翼德在此！').map(p=>p.name),['張飛']);
  assert.deepEqual(mentionedPeople('張翼與廖化守關。').map(p=>p.name).sort(),['廖化','張翼']);
  for(const [alias,name,levels] of [
-  ['士載','鄧艾',[119,120,121,122,124,125,126,127,128,129,130,131,132,133,134]],['士季','鍾會',[122,123,124,125,130,131,132,133,134]],['元儉','廖化',[111,118,122,123,124,129]],['伯恭','張翼',[111,118,123,124]]
+  ['士載','鄧艾',[119,120,121,122,124,125,126,127,128,129,130,131,132,133,134]],['士季','鍾會',[122,123,124,125,130,131,132,133,134]],['元儉','廖化',[111,118,119,122,123,124,129]],['伯恭','張翼',[111,118,119,122,123,124]]
  ]){
   const [entry]=searchPeople(alias);
   assert.equal(entry.name,name);

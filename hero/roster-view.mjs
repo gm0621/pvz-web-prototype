@@ -1,12 +1,12 @@
 import {stageLaneCount} from './battle-layout.mjs?v=fixed-fronts-1';
-import {STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=xingshi-taoxi-1';
-import {skillButtons} from './skill-preview.mjs?v=xingshi-taoxi-audit-1';
-import {campGrowthCard} from './camp-growth.mjs?v=xingshi-taoxi-audit-1';
+import {STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=duangu-tazhong-1';
+import {skillButtons} from './skill-preview.mjs?v=duangu-tazhong-1';
+import {campGrowthCard} from './camp-growth.mjs?v=duangu-tazhong-1';
 import {learnedPassives,passiveName} from './passive-feedback.mjs?v=five-commanders-1';
-import {GENERALS,ALL_GENERALS,DEFAULT_TEAM,SLOTS,heroLevel,growthHint,growthBonuses,nextLesson,activeText,caoLineupForStage,buyHeroWeapon,weaponRank} from './roster.mjs?v=xingshi-taoxi-1';
-import {paintPortrait} from './factions.mjs?v=five-commanders-1';
-import {HISTORICAL_STAGES} from './history-stages.mjs?v=five-commanders-1';
-import {restorationSites} from './history-missions.mjs?v=five-commanders-1';
+import {GENERALS,ALL_GENERALS,DEFAULT_TEAM,SLOTS,heroLevel,growthHint,growthBonuses,nextLesson,activeText,caoLineupForStage,buyHeroWeapon,weaponRank} from './roster.mjs?v=duangu-tazhong-1';
+import {paintPortrait} from './factions.mjs?v=duangu-tazhong-1';
+import {HISTORICAL_STAGES} from './history-stages.mjs?v=duangu-tazhong-1';
+import {restorationSites} from './history-missions.mjs?v=duangu-tazhong-1';
 const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
 export function skillSummary(g,level){const bonus=growthBonuses(g,level);return [...g.skills.map(s=>({...s,type:'active'})),...g.passives].sort((a,b)=>a.level-b.level).map(s=>`${level<s.level?'🔒 Lv.'+s.level:s.type==='active'?'主動':'被動'}｜${s.name}：${s.type==='active'?activeText(g,s,level):s.text}${s.type==='active'?`（${s.mp} MP／${Math.max(1,s.cooldown-(bonus.cooldownReduction||0))} 秒）`:''}`).join('\n')}
 

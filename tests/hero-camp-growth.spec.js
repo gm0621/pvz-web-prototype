@@ -3,7 +3,7 @@ test('all armies show independent XP, next lessons and max level without modifyi
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/hero/');
  for(const level of [1,17,20]){
  const expected=await page.evaluate(async level=>{
-  const {campaignState}=await import('/hero/campaign.mjs?v=xingshi-taoxi-1'),r=await import('/hero/roster.mjs?v=xingshi-taoxi-1'),{mountCamp}=await import('/hero/camp-view.mjs?v=xingshi-taoxi-audit-1'),{STAGES}=await import('/hero/story.mjs?v=xingshi-taoxi-1');
+  const {campaignState}=await import('/hero/campaign.mjs?v=duangu-tazhong-1'),r=await import('/hero/roster.mjs?v=duangu-tazhong-1'),{mountCamp}=await import('/hero/camp-view.mjs?v=duangu-tazhong-1'),{STAGES}=await import('/hero/story.mjs?v=duangu-tazhong-1');
   const generals=level===1?r.PEACH_GENERALS:level===17?r.GENERALS:r.SUN_GENERALS,ids=Object.keys(generals),values=[65,210,810,395,30,525];const p=campaignState({coins:1000,heroGrowth:Object.fromEntries(ids.map((id,i)=>[id,{xp:values[i],weapon:1}]))},level);window.campFixture=p;window.originalCamp=JSON.stringify(p);document.querySelectorAll('main>.screen').forEach(e=>e.hidden=true);document.getElementById('home').hidden=true;document.getElementById('camp').hidden=false;document.getElementById('camp').classList.add('active');
   mountCamp({progress:p,level,heroes:Object.fromEntries(r.SLOTS.slice(0,3).map((slot,i)=>[slot,generals[ids[i]]])),stage:STAGES[level-1],onSave:()=>true,onContinue:()=>{}});
   return {ids,names:ids.map(id=>generals[id].name),firstSkill:generals[ids[0]].skills.find(s=>s.level===3).name,secondSkill:generals[ids[1]].skills.find(s=>s.level===7).name};

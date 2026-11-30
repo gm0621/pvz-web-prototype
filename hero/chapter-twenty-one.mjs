@@ -7,7 +7,7 @@ const retreat='哪一路亮起，就派友軍去擋。第三波追兵出現後�
 const stages=[
  {
   name:'段谷撤兵',year:256,origin:'zhongti',place:'duangu',leader:'姜維',guest:'姜維',opponent:'鄧艾',
-  historyCast:['姜維','鄧艾'],matchupLabel:'魏將鄧艾・在段谷擊敗蜀軍',
+  historyCast:['姜維','鄧艾'],mapLeaderRole:'姜維帶隊',mapOpponentRole:'段谷迎擊',matchupLabel:'魏將鄧艾・在段谷擊敗蜀軍',
   mission:'withdraw',coverWaves:true,scene:'mountain-front',enemyArmy:'魏軍追兵',
   history:'從狄道撤兵後，姜維隔年再度出兵，原本約了另一支蜀軍在上邽會合。援軍未到，鄧艾在段谷擊敗姜維，蜀軍有許多人傷亡。',
   briefing:retreat,
@@ -37,7 +37,7 @@ const stages=[
  },
  {
   name:'沓中脫身',year:263,origin:'tazhong',place:'yinping',leader:'姜維',guest:'廖化',opponent:'鄧艾',mapOpponent:false,
-  historyCast:['姜維','廖化','鄧艾','鍾會'],matchupLabel:'鄧艾進逼沓中・鍾會另由漢中進軍',
+  historyCast:['姜維','廖化','鄧艾','鍾會'],mapLeaderRole:'退向陰平',matchupLabel:'鄧艾進逼沓中・鍾會另由漢中進軍',
   mission:'withdraw',coverWaves:true,scene:'mountain-front',enemyArmy:'魏軍追兵',
   history:'魏軍分道進攻。鄧艾在沓中牽制姜維，鍾會另率軍進入漢中。姜維回撤時遇上追兵，又聽說陰平橋頭被魏軍堵住，便改道牽動守兵，再趁空隙返回橋頭。',
   briefing:retreat,
@@ -70,7 +70,7 @@ const stages=[
 export const TWENTY_FIRST_CHAPTER=stages.map((stage,index)=>({
  name:stage.name,year:stage.year,chapter:21,number:index+1,faction:'shu',factionLabel:'蜀漢軍',place:stage.name,
  mapPlace:stage.place,originPlace:stage.origin,detailedRoute:true,viaPlaces:[],viewpointShift:!!stage.shift,historyCast:stage.historyCast,
- leaderName:stage.leader,opponentName:stage.opponent,mapOpponent:stage.mapOpponent??!!stage.opponent,matchupLabel:stage.matchupLabel,
+ leaderName:stage.leader,opponentName:stage.opponent,mapOpponent:stage.mapOpponent??!!stage.opponent,mapLeaderRole:stage.mapLeaderRole,mapOpponentRole:stage.mapOpponentRole,matchupLabel:stage.matchupLabel,
  scene:`./assets/scenes/${stage.scene}.jpg`,mission:stage.mission,missionTitle:stage.missionTitle,missionSites:stage.missionSites,
  ...(stage.supplyStops?{supplyStops:stage.supplyStops}:{}),
  ...(stage.coverWaves?{coverWaves:true}:{}),

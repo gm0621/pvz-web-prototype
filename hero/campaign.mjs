@@ -1,7 +1,7 @@
-import {storyLineups} from './story-rosters.mjs?v=xingshi-taoxi-1';
+import {storyLineups} from './story-rosters.mjs?v=duangu-tazhong-1';
 import {LEARNING_LEVELS} from './skill-growth.mjs?v=passive-feedback-1';
-import {growthState,selectedTeam,DEFAULT_TEAM,ALL_GENERALS} from './roster.mjs?v=xingshi-taoxi-1';
-import {factionFor} from './factions.mjs?v=five-commanders-1';
+import {growthState,selectedTeam,DEFAULT_TEAM,ALL_GENERALS} from './roster.mjs?v=duangu-tazhong-1';
+import {factionFor} from './factions.mjs?v=duangu-tazhong-1';
 import {normalizeBattleRecords} from './battle-records.mjs?v=yuesui-wukou-taoxi-1';
 import {CAMPAIGN_LENGTH} from './campaign-config.mjs?v=yuesui-wukou-taoxi-1';
 // Local campaign economy, independent of the original zombie game's account/store.

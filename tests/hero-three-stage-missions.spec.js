@@ -79,7 +79,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
  await page.addInitScript(({level,saveKey,sun,savedRecordLevel})=>{
   if(!localStorage.getItem(saveKey))localStorage.setItem(saveKey,JSON.stringify({
    completed:level-1,coins:150,weapons:{guanyu:2},armyWeapons:{cao:{liubei:1},...(sun?{sun:{zhangfei:2}}:{})},inventory:{grain:2},battleRecords:{[savedRecordLevel]:80},
-   skillSeen:['sunjian','chengpu','huanggai','liubei','guanyu','zhangfei','caocao','xiahoudun','caohong'].flatMap(id=>[1,3,5,7,10].map(level=>id+':'+level))
+   skillSeen:['sunjian','chengpu','huanggai','liubei','guanyu','zhangfei','caocao','xiahoudun','caohong','jiangwei','zhangyi','liaohua'].flatMap(id=>[1,3,5,7,10].map(level=>id+':'+level))
   }));
   Element.prototype.requestFullscreen=undefined;
  },{level,saveKey,sun,savedRecordLevel});
@@ -109,12 +109,13 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
  }
  async function reinforce(escorted){
   const formation=withdrawal?[0,1,2]:[waveLanes[2],waveLanes[0],waveLanes[1]];
-  for(const [slot,key] of ['liubei','guanyu','zhangfei'].entries()){
-   const card=page.locator(`#cards [data-hero=${key}]`),archer=page.locator('#cards [data-hero=archer]');
-   const road=lanes.nth(formation[slot]),width=await road.evaluate(node=>node.clientWidth);
+  const cards=page.locator('#cards .card:visible');
+  for(const [slot,lane] of formation.entries()){
+   const card=cards.nth(slot),archer=page.locator('#cards [data-hero=archer]');
+   const road=lanes.nth(lane),width=await road.evaluate(node=>node.clientWidth);
    const status=await card.locator('.card-status').textContent();
    // Keep one escort on each untested cargo route and a free slot for the lane swap.
-   const archerAllowed=!maicheng&&(!cargo||formation[slot]<escorted);
+   const archerAllowed=!maicheng&&(!cargo||lane<escorted);
    const capacity=cargo&&escorted<3?/^1/:/^[12]/;
    if(status==='可出戰'){
     await card.tap();
