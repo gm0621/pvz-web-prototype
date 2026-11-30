@@ -1,6 +1,6 @@
 import {STORY_DEPLOYMENTS} from './story-rosters.mjs?v=teamwork-tips-1';
 import {ALL_GENERALS as GENERALS} from './roster.mjs?v=teamwork-tips-1';
-import {skillSummary} from './roster-view.mjs?v=teamwork-tips-1';
+import {skillSummary} from './roster-view.mjs?v=slow-play-1';
 import {PEOPLE,searchPeople} from './people-data.mjs?v=teamwork-tips-1';
 import {paintPortrait} from './factions.mjs?v=teamwork-tips-1';
 import {STAGES,chapterInfo} from './story.mjs?v=teamwork-tips-1';

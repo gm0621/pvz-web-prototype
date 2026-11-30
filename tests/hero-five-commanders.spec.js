@@ -170,7 +170,8 @@ for(const {level,lanes,id,name,skill,remove,add,next,first,carry,route,mapRole,f
    const leader=commanderBattle.allies[0];leader.hp=leader.maxHp/2;
   });
   await advance(100);
-  await expect(coaching).toHaveText('同路有人受傷，董厥可以幫忙回血。');
+  await expect(coaching).toContainText('同路有人受傷，董厥可以幫忙回血。');
+  await expect(coaching).toHaveAccessibleName(/點選董厥查看技能/);
   expect(await page.locator('#field').boundingBox()).toEqual(field);
   await tap('#pauseBtn');
   await advance(100);
@@ -178,8 +179,15 @@ for(const {level,lanes,id,name,skill,remove,add,next,first,carry,route,mapRole,f
   await tap('#resumeBtn');
   await advance(100);
   await expect(coaching).toBeVisible();
-  await tap(`#cards [data-hero=${healer}]`);
+  const state=()=>read(()=>({hp:commanderBattle.allies[0].hp,mp:commanderBattle.heroResources.dongjue.mp,ordered:commanderBattle.mission.ordered}));
+  const before=await state();
+  await tap('#retreatCoaching');
+  const skill=page.locator('#activeSkills [data-skill-hero="dongjue"] [data-skill="0"]');
+  await expect(skill).toBeFocused();
+  await expect(skill).toContainText('照看傷兵');
+  expect(await state()).toEqual(before);
   await tap('#activeSkills [data-skill="0"]');
+  expect((await state()).mp).toBe(before.mp-20);
   await expect(coaching).toBeHidden();
  }
 
@@ -365,4 +373,60 @@ test('scenario commanders and new candidates have sourced stories and playable s
   await expect(dialog.getByRole('link',{name:/三國志|資治通鑑/}).first()).toBeVisible();
   await tap(dialog.getByRole('button',{name:'關閉'}));
  }
+});
+
+test('slow play remembers the last speed and keeps progress independent',async({page,hasTouch})=>{
+ const jump=selector=>hasTouch?page.locator(selector).tap():page.locator(selector).click();
+ const speedKey='heroBattleSpeed_v1';
+ const storage=name=>page.evaluate(k=>localStorage.getItem(k),name);
+ await page.addInitScript(({key,speedKey})=>{
+  if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({completed:118,coins:210,weapons:{guanyu:2}}));
+  Element.prototype.requestFullscreen=undefined;
+  const write=Storage.prototype.setItem;
+  Storage.prototype.setItem=function(k,v){
+   if(k===speedKey&&window.blockSpeedWrite)throw Error('test blocked setting');
+   return write.call(this,k,v);
+  };
+ },{key,speedKey});
+ await page.route('**/hero/engine.mjs?*',async route=>{
+  const response=await route.fetch();
+  await route.fulfill({response,body:(await response.text()).replace('return {level,mission:','return window.speedBattle={level,mission:')});
+ });
+ await page.clock.install();
+ const speed=page.locator('#battleSpeed');
+ const start=async()=>{
+  await jump('#startBtn');
+  await expect(page.locator('#storyTitle')).toHaveText('段谷撤兵');
+  await jump('#storySkip');
+  await jump('#deploymentStart');
+  await expect(speed).toBeVisible();
+ };
+ await page.goto(entry);
+ await start();
+ await expect(speed).toHaveValue('1');
+ await expect(speed.locator('option[value="0.75"]')).toHaveText('慢慢玩');
+ await expect(speed).toBeInViewport({ratio:1});
+ await expect(page.locator('#battleMenuButton')).toBeInViewport({ratio:1});
+ const original=await storage(key);
+ await page.clock.pauseAt(await page.evaluate(()=>Date.now()+200));
+ await speed.selectOption('0.75');
+ const time=()=>page.evaluate(()=>speedBattle.time);
+ const before=await time();
+ await page.clock.runFor(1000);
+ expect((await time())-before).toBeCloseTo(.525,1);
+ expect(await storage(speedKey)).toBe('0.75');
+ expect(await storage(key)).toBe(original);
+
+ await page.reload();
+ await start();
+ await expect(speed).toHaveValue('0.75');
+ await page.evaluate(()=>window.blockSpeedWrite=true);
+ await speed.selectOption('1.5');
+ await expect(speed).toHaveValue('1.5');
+ expect(await storage(speedKey)).toBe('0.75');
+ expect(await storage(key)).toBe(original);
+
+ await page.evaluate(k=>{window.blockSpeedWrite=false;localStorage.setItem(k,'invalid')},speedKey);
+ await page.reload();
+ await expect(speed).toHaveValue('1');
 });

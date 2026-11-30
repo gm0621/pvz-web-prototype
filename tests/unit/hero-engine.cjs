@@ -350,7 +350,7 @@ for(const level of [3,4,5,7,8,9,10])test(`finisher ${level} keeps HP through win
 
 for(const fps of [10,30,60])test(`battle speed scales the common simulation clock at ${fps} FPS`,async()=>{
  const {createBattle}=await engine;const {advanceBattleFrame}=await import('../../hero/battle-speed.mjs');
- for(const speed of [1,1.5,2]){
+ for(const speed of [.75,1,1.5,2]){
   const b=createBattle(1);b.nextSpawn=Infinity;b.food=0;
   for(let i=0;i<fps;i++)advanceBattleFrame(b,1/fps,speed);
   assert.ok(Math.abs(b.time-.7*speed)<1e-8);assert.ok(Math.abs(b.food-12*.7*speed)<1e-8);
@@ -364,7 +364,7 @@ test('speed changes take effect immediately, never unpause, and do not advance b
 });
 test('duels and their entrance keep the original pace at all selected speeds',async()=>{
  const {createBattle,deploy,stepBattle,skipDuelEntrance}=await engine;const {advanceBattleFrame}=await import('../../hero/battle-speed.mjs');
- for(const speed of [1,1.5,2]){
+ for(const speed of [.75,1,1.5,2]){
   const b=createBattle(3);b.nextSpawn=Infinity;deploy(b,'zhangfei',1);b.enemies=[{...testEnemy(90,.17),boss:true,name:'鄧茂'}];stepBattle(b,.1);
   const time=b.time,food=b.food;advanceBattleFrame(b,.1,speed);assert.ok(Math.abs(b.duel.entranceElapsed-.0805)<1e-8);
   skipDuelEntrance(b);advanceBattleFrame(b,.1,speed);assert.ok(Math.abs(b.duel.elapsed-.0805)<1e-8);assert.equal(b.time,time);assert.equal(b.food,food);

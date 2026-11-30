@@ -6,14 +6,14 @@ import {recordBattleVictory} from './battle-records.mjs?v=yuesui-wukou-taoxi-1';
 import {GATE_MAX,hasGate,channelHazard,channelName,siegeLane,hasFireRoutes,fireLaneState,pointCompleted,OUTPOST_SECONDS,outpostLane,hasDirectedWaves,passLane,PASS_WAVE_SIZE} from './field-missions.mjs?v=yuesui-wukou-taoxi-1';
 import {mountExperienceView} from './experience-view.mjs?v=teamwork-tips-1';
 import {preloadBattleAssets,battleAssetsReady,prepareBattleAssets} from './battle-assets.mjs?v=images-2';
-import {mountBattleFocus} from './battle-focus.mjs?v=teamwork-tips-1';
+import {mountBattleFocus} from './battle-focus.mjs?v=slow-play-1';
 import {advanceAutoSkills} from './auto-skills.mjs?v=battle-focus-1';
 import {renderPassiveFeedback} from './passive-view.mjs?v=passive-feedback-1';
 import {mountSkillIntro} from './skill-intro.mjs?v=teamwork-tips-1';
 import {beginReading,installStoryReader} from './story-reader.mjs?v=yuesui-wukou-taoxi-1';
 import {shortPages} from './story-pages.mjs?v=passive-feedback-1';
 import {configureRoster,configurePeachRoster,configureSunRoster,configureStoryRoster,rosterFor,awardExperience,SLOTS,ALL_GENERALS as GENERALS} from './roster.mjs?v=teamwork-tips-1';
-import {openDeployment,mountActiveSkills} from './roster-view.mjs?v=teamwork-tips-1';
+import {openDeployment,mountActiveSkills} from './roster-view.mjs?v=slow-play-1';
 import {castActive,lanesFor,laneLabel} from './engine.mjs?v=teamwork-tips-1';
 import {mountSkillGuide} from './skill-guide.mjs?v=teamwork-tips-1';
 import {battleBossPortrait,renderPeople,STORY_PEOPLE} from './characters.mjs?v=teamwork-tips-1';
@@ -26,9 +26,9 @@ import {mountBattleKeys} from './battle-keys.mjs?v=battle-focus-1';
 import {mountJourney} from './journey-view.mjs?v=teamwork-tips-1';
 import {renderMission} from './chapter-mission-view.mjs?v=teamwork-tips-1';
 import {mountCampaignMap} from './campaign-map.mjs?v=teamwork-tips-1';
-import {advanceBattleFrame,normalizeBattleSpeed} from './battle-speed.mjs?v=teamwork-tips-1';
+import {advanceBattleFrame,normalizeBattleSpeed} from './battle-speed.mjs?v=slow-play-1';
 import {mountNovel} from './novel.mjs?v=teamwork-tips-1';
-import {mountCamp} from './camp-view.mjs?v=teamwork-tips-1';
+import {mountCamp} from './camp-view.mjs?v=slow-play-1';
 import {rewardVictory,useSupply,weaponsForLevel} from './campaign.mjs?v=teamwork-tips-1';
 import {createFirstGuide} from './first-guide.mjs?v=passive-feedback-1';
 import {mountStoryTask} from './story-play.mjs?v=teamwork-tips-1';
@@ -49,6 +49,8 @@ function useRoster(level){HEROES=sceneHeroes(level);document.body.dataset.factio
 
 const GENERAL_ATTACK_SHEETS={'張梁':'zhang-liang.png','張寶':'zhang-bao.png'};
 let firstGuide=null,battleSpeed=1;
+const battleSpeedKey='heroBattleSpeed_v1';
+try{battleSpeed=normalizeBattleSpeed(localStorage.getItem(battleSpeedKey))}catch{/* Fall back to 1× when preferences are unavailable. */}
 let progress,screen='home',battle=null,selected=null,selectedUnitId=null,storyLevel=1,lineIndex=0,storyPhase='opening',lastFrame=0,resultShown=false,duelShown=false;
 let storageReadFailed=false;
 try{progress=normalizeProgress(JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'))}catch{
@@ -406,7 +408,13 @@ $('resultRetrySave').onclick=()=>{if(battle&&saveProgress()){$('resultSaved').te
 
 for(const button of $('supplies').children)button.onclick=()=>{if(useSupply(battle,progress,button.dataset.supply,saveProgress)){hitSound('heal');renderBattle()}};
 for(const button of document.querySelectorAll('[data-home]'))button.onclick=goHome;
-$('battleSpeed').onchange=()=>{battleSpeed=normalizeBattleSpeed($('battleSpeed').value);$('battleSpeed').value=String(battleSpeed)};
+const speedPicker=$('battleSpeed');
+speedPicker.value=String(battleSpeed);
+speedPicker.onchange=()=>{
+ battleSpeed=normalizeBattleSpeed(speedPicker.value);
+ speedPicker.value=String(battleSpeed);
+ try{localStorage.setItem(battleSpeedKey,String(battleSpeed))}catch{/* The selected speed still applies in this tab. */}
+};
 $('pauseBtn').onclick=()=>setPause(!battle.paused);$('resumeBtn').onclick=()=>setPause(false);
 $('duelDialog').addEventListener('cancel',event=>event.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&battle&&!battle.over)setPause(true)});
@@ -455,4 +463,4 @@ updateHome();requestAnimationFrame(frame);
 mountSkillGuide({getBattle:()=>battle,getProgress:()=>progress,setPaused:setPause});
 const skillIntro=mountSkillIntro({getBattle:()=>battle,getProgress:()=>progress,save:()=>{const saved=saveProgress();if(saved&&battle?.over)$('resultSaved').textContent='軍資、經驗與進度已保存，可在營地使用';return saved},setPaused:setPause});
 
-battleFocus=mountBattleFocus({getBattle:()=>battle,getSelected:selectedUnit,toggleAutoSkill});
+battleFocus=mountBattleFocus({getBattle:()=>battle,getSelected:selectedUnit,selectUnit:selectBattleUnit,toggleAutoSkill});

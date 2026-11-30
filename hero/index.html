@@ -35,7 +35,7 @@
 <link rel="stylesheet" href="./master-cutin.css?v=passive-feedback-1">
 <link rel="stylesheet" href="./skill-cutin.css?v=passive-feedback-1">
 <link rel="stylesheet" href="./passive-feedback.css?v=passive-feedback-1">
-<link rel="stylesheet" href="battle-focus.css?v=teamwork-tips-1">
+<link rel="stylesheet" href="battle-focus.css?v=slow-play-1">
 <link rel="stylesheet" href="field-missions.css?v=yuesui-wukou-taoxi-1">
 <link rel="stylesheet" href="home-cover.css?v=images-1">
 <link rel="stylesheet" href="./experience.css?v=experience-1">
@@ -115,7 +115,7 @@
    <p id="storyAdaptation" class="story-footnote">劇情依《三國演義》改編 · 點「下一句」繼續</p>
   </section>
   <section id="battle" class="screen battle" aria-labelledby="battleTitle" hidden>
-   <div class="battle-top"><button class="home-button" data-home>← 回主選單</button><div><span id="battleChapter" class="eyebrow"></span><h2 id="battleTitle"></h2><span id="featureBadge" class="feature-badge"></span></div><label class="battle-speed" title="一般戰鬥速度；單挑維持原速">速度 <select id="battleSpeed" aria-label="戰鬥速度（單挑維持原速）"><option value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><button id="pauseBtn" class="quiet-button" aria-pressed="false">Ⅱ 暫停</button></div>
+   <div class="battle-top"><button class="home-button" data-home>← 回主選單</button><div><span id="battleChapter" class="eyebrow"></span><h2 id="battleTitle"></h2><span id="featureBadge" class="feature-badge"></span></div><label class="battle-speed" title="慢慢玩為 0.75×；單挑維持原速">速度 <select id="battleSpeed" aria-label="戰鬥速度（慢慢玩為 0.75 倍，單挑維持原速）"><option value="0.75">慢慢玩</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><button id="pauseBtn" class="quiet-button" aria-pressed="false">Ⅱ 暫停</button></div>
    <button id="battleMapButton" class="battle-map-button" aria-haspopup="dialog" aria-controls="campaignMapDialog"><span id="battleMapThumb"></span><span class="battle-map-copy"><strong id="battleMapPlace"></strong><small id="battleMapStage"></small></span><span class="battle-map-open">戰役地圖 ↗</span></button>
    <div class="battle-stats"><span>🌾 軍糧 <strong id="food">220</strong><small>自動補給</small></span><span id="waveText"></span><span id="lives" aria-label="剩餘防線">♥ ♥ ♥</span></div>
    <div id="bossHud" class="boss-hud" hidden><strong id="bossHudName"></strong><span id="bossHudState"></span><div class="boss-hud-track"><i id="bossHudHp"></i></div></div>
@@ -169,7 +169,7 @@
  <button id="storageRetry" class="quiet-button" hidden>重試保存進度與軍資</button>
 
  <dialog id="campaignMapDialog" aria-labelledby="campaignMapTitle"><header><div><small id="campaignMapPeriod">戰役行程</small><h2 id="campaignMapTitle">三國行軍圖</h2></div><button id="campaignMapClose" class="quiet-button">返回戰場 ✕</button></header><div class="map-location"><h3 id="campaignMapLocation"></h3><span id="campaignMapModern"></span></div><div id="campaignMapMatchup" class="map-matchup"></div><div id="campaignMapCanvas"></div><div class="map-legend"><span>⚑ 目前位置</span><span>● 本關前的行軍地點</span><span>○ 後續地點</span></div><p id="campaignMapDetail"></p><p class="map-route-caption">劇情行軍路線：<span id="campaignMapRoute"></span></p><details><summary>查看所有關卡戰役位置</summary><ol id="campaignMapStages"></ol></details><p class="map-note" id="campaignMapNote">地名與方向為戰區示意；地形與路線間距依遊戲版面調整。</p></dialog>
- <script type="module" src="app.mjs?v=teamwork-tips-1"></script>
+ <script type="module" src="app.mjs?v=slow-play-1"></script>
  <script type="module" src="home-cover.mjs?v=home-cover-1"></script>
 </body>
 </html>

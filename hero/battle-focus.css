@@ -5,7 +5,7 @@ body.battle-focus .battle.active{position:relative;max-width:none;height:100dvh;
 body.battle-focus .battle-top{grid-row:1;display:flex;flex-wrap:nowrap;gap:5px;min-width:0;height:44px}
 body.battle-focus .battle-top button{height:44px;min-height:44px;padding:4px 9px;white-space:nowrap;font-size:12px}
 body.battle-focus .battle-speed{gap:3px;font-size:0}
-body.battle-focus .battle-speed select{min-width:62px;width:62px;padding:5px;font-size:14px}
+body.battle-focus .battle-speed select{min-width:70px;width:70px;padding:5px;font-size:14px}
 body.battle-focus .battle-stats{grid-row:2;display:flex;flex-wrap:nowrap;gap:6px;align-items:center;padding:0 8px;height:28px;font-size:11px}
 body.battle-focus .battle-stats strong{font-size:18px}body.battle-focus #lives{font-size:14px}
 body.battle-focus #field{grid-row:3;min-height:0!important;height:100%!important;width:100%;box-sizing:border-box;flex:initial;border-radius:12px;box-shadow:none}
@@ -93,12 +93,13 @@ body.battle-focus #cards .card-status{white-space:nowrap;overflow:hidden;text-ov
 #missionQuick[hidden]{display:none}#missionQuick p{flex:1;min-width:0;font-size:12px;font-weight:700;line-height:1.5;margin:0}#missionQuick button{pointer-events:auto;flex-shrink:0;min-height:44px;min-width:88px;padding:6px 8px;font-size:13px}
 #missionQuick[data-ready=true]{border-color:#ffdc85;box-shadow:0 0 0 2px #f5c65e44}body.battle-focus #field.has-mission-quick #battleToast{bottom:82px}
 
+body.battle-focus #retreatCoachingSlot{grid-row:3;grid-column:1/-1;min-height:48px}
 body.battle-focus #retreatCoaching{
- grid-row:3;grid-column:1/-1;
- min-height:24px;margin:0;padding:3px 8px;box-sizing:border-box;
- border-radius:7px;background:#e9ebce;color:#244538;
- font-size:12px;font-weight:700;line-height:18px;
+ display:flex;align-items:center;justify-content:space-between;gap:6px;
+ width:100%;min-height:48px;margin:0;padding:4px 8px;box-sizing:border-box;
+ border:1px solid #97a86e;border-radius:7px;background:#e9ebce;color:#244538;
+ font-size:12px;font-weight:700;line-height:17px;text-align:left;
 }
-body.battle-focus #retreatCoaching:empty{visibility:hidden}
-@media(min-width:900px) and (min-height:501px){body.battle-focus #battleDock:has(#retreatCoaching:not([hidden])) #cards{grid-row:4}}
-@media(max-height:500px) and (min-width:550px){body.battle-focus #retreatCoaching{min-height:42px}}
+body.battle-focus #retreatCoaching span:last-child{flex-shrink:0;color:#245b43}
+body.battle-focus #activeSkills .coached-skill:focus{outline:2px solid #8d5b23;outline-offset:-3px;background:#ffdf8e}
+@media(min-width:900px) and (min-height:501px){body.battle-focus #battleDock:has(#retreatCoachingSlot:not([hidden])) #cards{grid-row:4}}
