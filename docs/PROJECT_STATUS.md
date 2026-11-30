@@ -8,7 +8,7 @@
 
 ## Obsidian 尚未同步時，從這裡接手
 
-1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `d0d7444`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=d0d7444) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46354775678) 人物圖鑑的最新已驗證版本為 `b0a7022`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=b0a7022) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46353462601)
+1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `914e254`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=914e254) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46380170069) 人物圖鑑的最新已驗證版本為 `b0a7022`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=b0a7022) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46353462601)
 2. **安裝並做基本驗證。** 在專案根目錄用 Node.js 20 以上與 npm。執行下列指令可驗證引擎、桌面滑鼠／鍵盤及手機平板觸控。更多測試和本機預覽見 [開發指南](DEVELOPMENT.md)。Playwright 會啟動 4174 埠的測試服務，先關閉佔用該埠的手動預覽。
 3. **開工前看目前進度。** 先讀 [AGENTS.md](../AGENTS.md) 的「重要約束」及下方與任務相關的紀錄。英雄演義是獨立的 `/hero/` 遊戲，關卡上限見 `hero/campaign-config.mjs`。正式存檔 `heroLegendProgress_v1` 與本機、線上跳關測試的存檔分開。跨電腦時瀏覽器存檔和未提交的檔案需另外移轉。保留滑鼠、鍵盤與觸控操作，也要保留首勝軍資、重玩及暫停的既有規則。 [跳關工具和存檔說明](hero-local-testing.md)
 4. **繼續當次工作。** 依使用者的新需求從最新 `main` 開分支，保留原工作區修改。完成後把變更、實際測試結果、版本與注意事項記在本檔。Obsidian 未同步時註明待補，能讀取後再更新。正式發布依當次授權。
@@ -19,6 +19,15 @@ npx playwright install chromium webkit
 npm run test:hero:engine
 npx playwright test --config=playwright.hero-input.config.js
 ```
+
+## 2026-11-30 洮西慢速撤離與段谷銜接複測
+
+- 第 118 → 119 關複測提交 `914e254` 已部署。首頁程式資源版本為 `home-ready-1`。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=914e254) · [部署紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46380170069)
+- 首頁先顯示「載入遊戲…」並停用開始按鈕。程式、存檔和按鈕事件就緒後才可點選，手機小螢幕的慢速載入案例也納入驗證。
+- 第 118 關姜維固定帶隊。正常敵波的首勝與重玩均在 0.75× 下第三波首隊到場暫停一次。另用控制波次驗證後續三隊不會重複暫停；繼續後點接應提示選中夏侯霸並聚焦「回身擋敵」，手動按技能才扣 MP 並推開追兵。
+- 空隊下令不會結算，單隊弓兵留在左側即可撤離。正常敵波流程留一隊在前方，確認其餘友軍返回後仍不結算；全部倖存友軍回到左側才保存勝利，手動暫停期間位置凍結。
+- 首勝與重玩皆核對陳泰解狄道之圍、姜維退駐鍾題的結算與第二十章尾聲。夏侯霸營地對話、姜維兵器強化、舊存檔重玩和第二十一章銜接都通過。另進第 119 關「段谷撤兵」選將與戰場，核對姜維固定出戰、首波預警與名單存檔。
+- 首勝發放 80 軍資，重玩不重複發放。重整後進度、武將成長、兵器、糧袋和最佳成績均保留。463 項引擎測試通過。三種手機與平板瀏覽器配置各跑三項，本機與正式站各通過九項（正式站小螢幕選將測試首次等候首頁逾時，單獨重跑通過），另確認第 117 關平板完整流程、三種配置的空隊撤離測試，以及小螢幕首頁與第一關部署共兩項。
 
 ## 2026-11-30 南安撤離與洮西收兵銜接複測
 
