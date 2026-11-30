@@ -259,29 +259,31 @@ test('withdrawal advice checks the wave, lane, readiness and health without chan
  assert.equal(retreatCoaching(b),null);
 });
 
-test('Jigu withdrawal still requires both Zhao Yun and Deng Zhi at the left',async()=>{
- const {createBattle,normalizeProgress,configureStoryRoster,heroesForLevel,deploy,stepBattle,historyAction}=await load();
- const battle=createBattle(98);
- configureStoryRoster(battle,normalizeProgress(),heroesForLevel(98).archer);
- battle.food=300;
- battle.nextSpawn=Infinity;
- battle.spawned=8;
- assert.ok(deploy(battle,'liubei',0));
- assert.ok(deploy(battle,'archer',2));
- stepBattle(battle,.1);
- assert.equal(historyAction(battle,'retreat'),false);
+for(const [readySlot,missingSlot,missingId] of [['liubei','guanyu','dengzhi'],['guanyu','liubei','zhaoyun']]){
+ test(`Jigu withdrawal waits for ${missingId} to reach the left`,async()=>{
+  const {createBattle,normalizeProgress,configureStoryRoster,heroesForLevel,deploy,stepBattle,historyAction}=await load();
+  const battle=createBattle(98);
+  configureStoryRoster(battle,normalizeProgress(),heroesForLevel(98).archer);
+  battle.food=300;
+  battle.nextSpawn=Infinity;
+  battle.spawned=8;
+  assert.ok(deploy(battle,readySlot,0));
+  assert.ok(deploy(battle,'archer',2));
+  stepBattle(battle,.1);
+  assert.equal(historyAction(battle,'retreat'),false);
 
- battle.spawned=9;
- stepBattle(battle,.1);
- assert.ok(historyAction(battle,'retreat'));
- stepBattle(battle,.1);
- assert.equal(battle.over,false,'Deng Zhi is still missing');
- assert.ok(deploy(battle,'guanyu',1));
- const deng=battle.allies.find(unit=>unit.heroId==='dengzhi');
- deng.x=.65;
- stepBattle(battle,.1);
- assert.equal(battle.over,false,'Deng Zhi has yet to reach the left');
- deng.x=.1;
- stepBattle(battle,.1);
- assert.equal(battle.won,true);
-});
+  battle.spawned=9;
+  stepBattle(battle,.1);
+  assert.ok(historyAction(battle,'retreat'));
+  stepBattle(battle,.1);
+  assert.equal(battle.over,false,'the required general is still missing');
+  assert.ok(deploy(battle,missingSlot,1));
+  const general=battle.allies.find(unit=>unit.heroId===missingId);
+  general.x=.65;
+  stepBattle(battle,.1);
+  assert.equal(battle.over,false,'the required general has yet to reach the left');
+  general.x=.1;
+  stepBattle(battle,.1);
+  assert.equal(battle.won,true);
+ });
+}

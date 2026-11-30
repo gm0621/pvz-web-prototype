@@ -499,6 +499,27 @@ test('slow play and key moment settings persist without changing progress',async
  await page.reload();
  await expect(speed).toHaveValue('1');
  await start();
+ await speed.selectOption('0.75');
  await jump('#battleMenuButton');
  await expect(pauseSetting).toHaveAttribute('aria-pressed','true');
+ await jump('#keyMomentPauseToggle');
+ for(const [chapter,stage,title] of [[17,97,'街亭撤離'],[17,98,'箕谷收兵'],[20,118,'洮西收兵']]){
+  await page.reload();
+  await jump('#chapterPicker summary');
+  await jump(`#chapterTabs [data-chapter="${chapter}"]`);
+  await jump(`#chapterDots [data-level="${stage}"]`);
+  await expect(page.locator('#storyTitle')).toHaveText(title);
+  await jump('#storySkip');
+  await jump('#deploymentStart');
+  await expect(speed).toHaveValue('0.75');
+  await jump('#battleMenuButton');
+  await expect(pauseSetting).toHaveAttribute('aria-pressed','false');
+  await jump('#battleMenuClose');
+  await page.evaluate(()=>{speedBattle.spawned=8;speedBattle.nextSpawn=speedBattle.time});
+  await page.clock.runFor(150);
+  expect(await page.evaluate(()=>speedBattle.spawned)).toBe(9);
+  await expect(page.locator('#pauseOverlay')).toBeHidden();
+  await expect(page.locator('#missionQuickAction')).toBeEnabled();
+  await expect(page.locator('#missionQuickAction')).toHaveText('全軍撤離');
+ }
 });

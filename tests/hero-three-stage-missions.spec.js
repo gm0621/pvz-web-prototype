@@ -139,7 +139,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
   await tap('#commandDrawerClose');
  }
 
- async function play({level,title,terrain,ending,resultTitle}){
+ async function play({level,title,terrain,ending,resultTitle},replay=false){
   await expect(page.locator('#storyTitle')).toHaveText(title);
   await tap('#storySkip');
   const deployment=page.locator('#deployment');
@@ -165,7 +165,10 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
   let reminders=0;
   const positions=laneTotal===3?['上','下','中']:waveLanes.map(lane=>`第 ${lane+1}`);
   const cart=page.locator('#supplyCart');
-  const lead=maicheng?page.locator('#units .ally').filter({has:page.getByText(/^關羽(?: · 駐守)?$/)}):page.locator('#units .ally[data-lane="1"]').first();
+  const stragglerName=level===97?'王平':level===98?(replay?'趙雲':'鄧芝'):null;
+  const plannedSlot=level===97||level===98&&replay?'liubei':level===98?'guanyu':null;
+  const lead=maicheng?page.locator('#units .ally').filter({has:page.getByText(/^關羽(?: · 駐守)?$/)}):
+   plannedSlot?page.locator(`#units .ally[data-kind="${plannedSlot}"]`):page.locator('#units .ally[data-lane="1"]').first();
   const distance=unit=>unit.evaluate(node=>parseFloat(node.style.left));
   const cargoSave=cargo?await save():null;
   if(cargo){
@@ -312,7 +315,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
      expect(Math.max(...returned)).toBeLessThanOrEqual(18);
      await expect(result).toBeHidden();
      await expect(objective).toContainText('1 隊友軍尚未回到左側');
-     if(level===98)await expect(objective).toContainText('等鄧芝回到左側');
+     if(stragglerName)await expect(objective).toContainText(`等${stragglerName}回到左側`);
      expect(await save()).toEqual(beforeRetreat);
      await expect(quick).toHaveText('重新撤離');
      await quick.tap();
@@ -458,7 +461,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
  await tap('#chapterPicker > summary');
  await tap(`#chapterTabs [data-chapter="${chapter}"]`);
  await tap(`#chapterDots [data-level="${level}"]`);
- await play(stage);
+ await play(stage,true);
  const replay=await finish(stage,'+0',sun?50:230,3);
  expect(replay.battleRecords[level]).toBeLessThanOrEqual(first.battleRecords[level]);
  await checkReload(next,replay);
