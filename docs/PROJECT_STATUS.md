@@ -8,7 +8,7 @@
 
 ## Obsidian 尚未同步時，從這裡接手
 
-1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `e5914aa`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=e5914aa) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46340361035) 人物圖鑑的最新已驗證版本為 `e5914aa`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=e5914aa) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46340361035)
+1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `4d476a3`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=4d476a3) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46345593458) 人物圖鑑的最新已驗證版本為 `4d476a3`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=4d476a3) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46345593458)
 2. **安裝並做基本驗證。** 在專案根目錄用 Node.js 20 以上與 npm。執行下列指令可驗證引擎、桌面滑鼠／鍵盤及手機平板觸控。更多測試和本機預覽見 [開發指南](DEVELOPMENT.md)。Playwright 會啟動 4174 埠的測試服務，先關閉佔用該埠的手動預覽。
 3. **開工前看目前進度。** 先讀 [AGENTS.md](../AGENTS.md) 的「重要約束」及下方與任務相關的紀錄。英雄演義是獨立的 `/hero/` 遊戲，關卡上限見 `hero/campaign-config.mjs`。正式存檔 `heroLegendProgress_v1` 與本機、線上跳關測試的存檔分開。跨電腦時瀏覽器存檔和未提交的檔案需另外移轉。保留滑鼠、鍵盤與觸控操作，也要保留首勝軍資、重玩及暫停的既有規則。 [跳關工具和存檔說明](hero-local-testing.md)
 4. **繼續當次工作。** 依使用者的新需求從最新 `main` 開分支，保留原工作區修改。完成後把變更、實際測試結果、版本與注意事項記在本檔。Obsidian 未同步時註明待補，能讀取後再更新。正式發布依當次授權。
@@ -22,11 +22,12 @@ npx playwright test --config=playwright.hero-input.config.js
 
 ## 2026-11-30 武將短示範與撤離接應提示
 
-- 本機功能提交 `a13d52d`，分支 `codex/hero-teamwork-tips`，資源版本 `teamwork-tips-1`。正式遊戲與圖鑑版本目前為 `e5914aa`。
+- 已發布 `4d476a3`，功能提交 `a13d52d`，資源版本 `teamwork-tips-1`。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=4d476a3) · [人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=4d476a3) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46345593458)
 - 點將卡加入「看一招」，直接示範第一個主動技能，使用獨立練習場。姜維、張翼、廖化、董厥各加一句選將提示，細節收在「全部技能」。
 - 第 119、122 關依同路傷勢、第三波追兵、武將 MP 和冷卻顯示一則接應提示。提供停步、護盾、推退或回血建議，技能由玩家操作。選將、任務及存檔沿用既有規則。
 - 董厥與吾彥的頭像原先誤用四格素材，已從原始 ImageGen 圖分別匯出左上、左下的單人圖。詳見人物頭像紀錄。
 - 460 項引擎測試與 17 項本機手機、平板瀏覽器測試通過，包含 320×568、390×844、820×1180 直向與 667×375 橫向。核對彈窗播放、回焦、存檔、提示與暫停、撤離、營地和圖鑑。
+- 發布後在 Chromium 320×568 手機、WebKit 390×844 手機及 WebKit 820×1180 平板模擬共通過 9 項選將、接應提示、撤離與圖鑑檢查，以及 6 項正常敵波首勝和重玩。三種尺寸都逐一試看姜維、張翼、廖化、董厥的招式，關閉後回到原武將卡，且進度未改動。董厥與吾彥的單人頭像已在圖鑑解碼確認。比對 53 份正式站發布資源。
 
 ## 2026-11-30 段谷與沓中流程複測
 
