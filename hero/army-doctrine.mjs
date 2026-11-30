@@ -5,8 +5,8 @@ export const ARMY_STYLE={
  sun:{name:'孫堅軍・破陣',text:'擊破敵軍與突破前線鼓舞士氣；全軍突擊持續更久。',rate:1}
 };
 export const SIGNATURES={liubei:'仁德：施技護住最危急的同袍。',guanyu:'武聖：施技標記破綻，後續傷害提高。',zhangfei:'威震：施技打斷近敵的普通蓄力攻擊。',caocao:'號令：施技補充軍略，調度下一次戰術。',xiahoudun:'先鋒：施技獲得短暫護盾，承受前線反擊。',caohong:'救主：施技護住最危急的同袍。',caoren:'堅守：施技加固同路友軍。',xiahouyuan:'疾射：施技壓制最靠近城門的同路敵兵。',yujin:'軍紀：施技打斷近敵普通蓄力，穩住陣線。',sunjian:'猛虎：施技鼓舞軍勢，加快下次全軍突擊。',chengpu:'宿將：施技掩護其他路最危急的同袍。',huanggai:'破甲：施技標記近敵弱點，方便全軍集中攻擊。'};
-export const TACTICS=[{id:'rescue',name:'同袍救援',cost:35,text:'所選路友軍獲護盾 6 秒；劉備軍護盾更強。'},{id:'ambush',name:'設伏誘敵',cost:40,text:'所選路前方埋伏；敵軍進入後暈眩並弱化，曹操軍伏兵更持久。'},{id:'charge',name:'全軍突擊',cost:60,text:'全軍傷害提高 20%；孫堅軍持續 8 秒，其餘 5 秒。保持手動調動命令。'}];
-export function doctrine(b){return b.armyDoctrine??=( {army:b.sunMode?'sun':b.peachMode?'shu':'cao',points:40,ready:0,traps:[],breakthrough:[],chargeUntil:0} )}
+export const TACTICS=[{id:'rescue',name:'同袍救援',cost:35,text:'所選路友軍獲護盾 6 秒；蜀軍護盾更強。'},{id:'ambush',name:'設伏誘敵',cost:40,text:'所選路前方埋伏；敵軍進入後暈眩並弱化，曹操軍伏兵更持久。'},{id:'charge',name:'全軍突擊',cost:60,text:'全軍傷害提高 20%；孫堅軍持續 8 秒，其餘 5 秒。保持手動調動命令。'}];
+export function doctrine(b){return b.armyDoctrine??=( {army:b.storyArmy||(b.sunMode?'sun':b.peachMode?'shu':'cao'),points:40,ready:0,traps:[],breakthrough:[],chargeUntil:0} )}
 const shield=(b,u,n)=>{u.shield=Math.max(u.shield||0,n);u.shieldUntil=Math.max(u.shieldUntil||0,b.time+6)};
 const living=b=>b.allies.filter(u=>u.hp>0);
 export function useTactic(b,id,lane){

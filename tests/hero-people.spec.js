@@ -7,7 +7,7 @@ test('people book: portraits, aliases, filters, readable cards and unchanged sav
  await page.addInitScript(s=>{if(!localStorage.getItem('heroLegendProgress_v1'))localStorage.setItem('heroLegendProgress_v1',JSON.stringify(s))},save);
  await page.goto(peopleEntry);await expect(page.locator('.person-card')).toHaveCount(155);
  const {PEOPLE}=await import('../hero/people-data.mjs');
- const expectedOrder=PEOPLE.slice().sort((a,b)=>a.levels[0]-b.levels[0]).map(person=>person.name);
+ const expectedOrder=PEOPLE.slice().sort((a,b)=>(a.firstAppearance??Infinity)-(b.firstAppearance??Infinity)).map(person=>person.name);
  await expect(page.locator('.person-name')).toHaveText(expectedOrder);
  const stories=await page.locator('.person-card').evaluateAll(cards=>cards.map(card=>({
   name:card.dataset.person,

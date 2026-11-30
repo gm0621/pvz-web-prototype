@@ -1,16 +1,18 @@
+import {STORY_DEPLOYMENTS} from './story-rosters.mjs?v=story-rosters-1';
 import {CHAPTER_NUMERALS,MAIN_STORY_END} from './campaign-config.mjs?v=yuesui-wukou-taoxi-1';
-import {campGrowthCard} from './camp-growth.mjs?v=hero-chapter-score-1';
-import {PEACH_GENERALS,SUN_GENERALS,SLOTS,heroLevel} from './roster.mjs?v=yuesui-wukou-taoxi-1';
-import {skillSummary} from './roster-view.mjs?v=hero-chapter-score-1';
-import {renderHeroCamp} from './roster-view.mjs?v=hero-chapter-score-1';
-import {STORY_PEOPLE,renderPeople} from './characters.mjs?v=yuesui-wukou-taoxi-1';
-import {STAGES,chapterInfo} from './story.mjs?v=yuesui-wukou-taoxi-1';
-import {factionFor,paintPortrait} from './factions.mjs?v=yuesui-wukou-taoxi-1';
-import {campConversation} from './camp-talk.mjs?v=yuesui-wukou-taoxi-1';
-import {GOODS,purchase,weaponsForLevel} from './campaign.mjs?v=yuesui-wukou-taoxi-1';
-import {CAMP_LINES} from './novel.mjs?v=yuesui-wukou-taoxi-1';
+import {campGrowthCard} from './camp-growth.mjs?v=story-rosters-1';
+import {PEACH_GENERALS,SUN_GENERALS,SLOTS,heroLevel} from './roster.mjs?v=story-rosters-1';
+import {skillSummary} from './roster-view.mjs?v=story-rosters-1';
+import {renderHeroCamp} from './roster-view.mjs?v=story-rosters-1';
+import {STORY_PEOPLE,renderPeople} from './characters.mjs?v=story-rosters-1';
+import {STAGES,chapterInfo} from './story.mjs?v=story-rosters-1';
+import {factionFor,paintPortrait} from './factions.mjs?v=story-rosters-1';
+import {campConversation} from './camp-talk.mjs?v=story-rosters-1';
+import {GOODS,purchase,weaponsForLevel} from './campaign.mjs?v=story-rosters-1';
+import {CAMP_LINES} from './novel.mjs?v=story-rosters-1';
 export function mountCamp({progress,level,heroes,stage,onSave,onContinue,won=true,fromFinale=false}){
  const $=id=>document.getElementById(id);let shop='items';
+ const deployment=STORY_DEPLOYMENTS[level];
  let people=$('campTalkPeople');if(!people){people=document.createElement('aside');people.id='campTalkPeople';people.className='story-people';people.setAttribute('aria-label','對話提及人物');$('campTalkText').after(people)}people.hidden=true;
  const panels=['campTalk','campShop','campRoster'];
  function openPanel(id){for(const panel of panels)$(panel).hidden=panel!==id;for(const button of document.querySelectorAll('.tent-floor button'))button.setAttribute('aria-pressed','false')}
@@ -36,13 +38,14 @@ export function mountCamp({progress,level,heroes,stage,onSave,onContinue,won=tru
   $('campInventory').textContent=`藥包 ${progress.inventory.herb} 包 · 糧袋 ${progress.inventory.grain} 袋。兵器強化自動裝備；出兵先駐守，點武將再點地面調動。`;
   for(const button of document.querySelectorAll('[data-shop]'))button.setAttribute('aria-pressed',String(!$('campShop').hidden&&button.dataset.shop===shop));
   $('shopTitle').textContent=shop==='items'?'行腳郎中 · 道具商':'爐火未熄 · 武器商';
-  $('shopGoods').replaceChildren(...Object.entries(GOODS).filter(([,g])=>g.shop===shop&&!(factionFor(level)==='cao'&&shop==='weapons')).map(([id,g])=>{
+  $('shopGoods').replaceChildren(...Object.entries(GOODS).filter(([,g])=>g.shop===shop&&!((deployment||factionFor(level)==='cao')&&shop==='weapons')).map(([id,g])=>{
    const card=document.createElement('article'),weapon=shop==='weapons',owned=weapon?weaponsForLevel(progress,level)[id]:progress.inventory[id],price=g.price*(weapon?owned+1:1),max=owned>=(weapon?3:9);
    card.className='goods-card';const icon=document.createElement('span');icon.className='goods-icon';icon.textContent=weapon&&level>=17?(heroes[id].weapon?.split('／')[0]||g.icon):g.icon;const title=document.createElement('h4');title.textContent=weapon&&level>=17?heroes[id].name+'・兵器整備':g.name;const description=document.createElement('p');description.textContent=weapon&&level>=17?`${heroes[id].name}普攻每級 +${id==='liubei'?3:4}；最多三次，只強化這位武將。`:g.description;const stock=document.createElement('small');stock.textContent=weapon?`已強化 ${owned} / 3 次 · 購買後自動裝備`:`行囊 ${owned} / 9`;
    const button=document.createElement('button');button.className='gold-button';button.dataset.buy=id;button.textContent=max?'已滿':`購買 · ${price} 軍資`;button.disabled=max||progress.coins<price;button.onclick=()=>{const error=purchase(progress,id,onSave,level);$('campMessage').textContent=error||`${weapon&&level>=17?heroes[id].name+'兵器':g.name}已${weapon?'強化並裝備':'放入行囊'}！`;render()};card.append(icon,title,description,stock,button);return card;
   }));
-  if(factionFor(level)!=='cao'){const generals=factionFor(level)==='sun'?SUN_GENERALS:PEACH_GENERALS;$('campHeroes').replaceChildren(...Object.entries(generals).map(([id,g],i)=>campGrowthCard(id,g,progress.heroGrowth[id].xp,weaponsForLevel(progress,level)[SLOTS[i]],skillSummary(g,heroLevel(progress.heroGrowth[id].xp)))))}
-  if(factionFor(level)==='cao')renderHeroCamp({progress,save:onSave,shop,refresh:render});
+  if(!deployment&&factionFor(level)!=='cao'){const generals=factionFor(level)==='sun'?SUN_GENERALS:PEACH_GENERALS;$('campHeroes').replaceChildren(...Object.entries(generals).map(([id,g],i)=>campGrowthCard(id,g,progress.heroGrowth[id].xp,weaponsForLevel(progress,level)[SLOTS[i]],skillSummary(g,heroLevel(progress.heroGrowth[id].xp)))))}
+  if(deployment)renderHeroCamp({progress,save:onSave,shop,refresh:render,ids:[...deployment.required,...deployment.choices],storyMode:true});
+  else if(factionFor(level)==='cao')renderHeroCamp({progress,save:onSave,shop,refresh:render});
  }
  for(const button of document.querySelectorAll('[data-shop]'))button.onclick=()=>{shop=button.dataset.shop;openPanel('campShop');render();$('shopTitle').focus({preventScroll:true});$('campShop').scrollIntoView({block:'nearest'})};
  $('campShopBack').onclick=()=>{const trigger=document.querySelector(`[data-shop="${shop}"]`);openPanel(null);trigger?.focus({preventScroll:true})};

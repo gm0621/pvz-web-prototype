@@ -1,6 +1,6 @@
-import {archerArtwork} from './factions.mjs?v=yuesui-wukou-taoxi-1';
-import {createBattle,deploy,castActive,damageAlly} from './engine.mjs?v=hero-audio-mix-2';
-import {ALL_GENERALS,PEACH_GENERALS,SUN_GENERALS,rosterFor,growthState,LEVEL_XP} from './roster.mjs?v=yuesui-wukou-taoxi-1';
+import {archerArtwork} from './factions.mjs?v=story-rosters-1';
+import {createBattle,deploy,castActive,damageAlly} from './engine.mjs?v=story-rosters-1';
+import {ALL_GENERALS,PEACH_GENERALS,SUN_GENERALS,rosterFor,growthState,LEVEL_XP} from './roster.mjs?v=story-rosters-1';
 import {PEACH_HEROES} from './hero-base.mjs?v=passive-feedback-1';
 // A disposable battle. No campaign, storage, rewards, timers or normal wave stepping.
 export function createPractice(id,index,level){
@@ -19,7 +19,7 @@ export function mountPractice(stage,p){
  for(const u of [...p.b.allies,...p.b.enemies]){
   const enemy=u.id>=100,hero=u.id===p.b.allies[0].id,g=hero?ALL_GENERALS[p.id]:null,card=make('div','practice-unit'),name=hero?g.name:enemy?'練習兵':u.lane?'另一路友軍':'受傷友軍';card.dataset.practiceUnit=String(u.id);card.style.left=(hero?29:enemy?57+(u.id-100)*22:10)+'%';card.style.top=(u.lane?145:20)+'px';
   const sprite=make('span','practice-sprite');sprite.setAttribute('role','img');sprite.setAttribute('aria-label',name);let atlas=false;
-  if(hero){atlas=!!g.atlas;sprite.style.backgroundImage=`url("${g.atlas||'./assets/attacks/'+p.id+'.png'}")`;sprite.style.backgroundSize=atlas?`300% ${g.atlasRows===2?200:300}%`:'300% 200%'}
+  if(hero){atlas=!!g.atlas;sprite.style.backgroundImage=`url("${g.atlas||(g.portraitUnit?g.asset:'./assets/attacks/'+p.id+'.png')}")`;sprite.style.backgroundSize=atlas?`300% ${g.atlasRows===2?200:300}%`:g.portraitUnit?'contain':'300% 200%'}
   else if(enemy){sprite.style.backgroundImage='url("./assets/attacks/yellow-turban-troops.png")';sprite.style.backgroundSize='300% 200%'}
   else{const art=archerArtwork(ALL_GENERALS[p.id].faction);sprite.style.backgroundImage=`url("${art.atlas||PEACH_HEROES.archer.asset}")`;sprite.style.backgroundSize=art.atlas?'300% 300%':'contain';sprite.style.backgroundRepeat='no-repeat';sprite.style.backgroundPosition=art.atlas?`0% ${art.row*50}%`:'center'}
   const title=make('small','',name),hp=make('div','practice-hp'),fill=make('i',''),value=make('small','practice-value'),shield=make('small','practice-shield'),delta=make('b','practice-delta');hp.append(fill);card.append(title,sprite,hp,value,shield,delta);field.append(card);rows.push({u,card,sprite,fill,value,shield,delta,hero,enemy,g,atlas,old:p.before.find(a=>a.id===u.id)});
@@ -30,7 +30,7 @@ export function mountPractice(stage,p){
    r.fill.style.width=((old.hp+(u.hp-old.hp)*progress)/u.maxHp*100)+'%';r.value.textContent=`${Math.max(0,u.hp)}／${u.maxHp}`;r.shield.textContent=u.shield?`◇ 護盾 ${u.shield}`:'';card.dataset.shield=String(u.shield>0);
    const change=u.hp-old.hp;let text=hit&&change?`${change>0?'+':''}${change}`:'';if(enemy&&hit)r.shield.textContent=(u.x>old.x?'擊退 ':'')+(u.stunnedUntil>p.b.time?'暈眩':'');if(p.struck&&u.id===p.shieldTarget)text=`擋下 ${p.blocked}！`;
    r.delta.textContent=text;r.delta.dataset.kind=change>0?'heal':'hit';const swing=age>=250&&age<1000,phase=Math.min(5,Math.max(0,Math.floor((age-250)/120)));
-   if(hero){const f=swing&&!reduced?(p.id==='zhangfei'&&phase===4?3:phase):0;sprite.style.backgroundPosition=r.atlas?`${(swing&&!reduced?(age<650?1:2):0)*50}% ${g.row*(g.atlasRows===2?100:50)}%`:`${(f%3)*50}% ${Math.floor(f/3)*100}%`}
+   if(hero){const f=swing&&!reduced?(p.id==='zhangfei'&&phase===4?3:phase):0;sprite.style.backgroundPosition=g.portraitUnit?'center':r.atlas?`${(swing&&!reduced?(age<650?1:2):0)*50}% ${g.row*(g.atlasRows===2?100:50)}%`:`${(f%3)*50}% ${Math.floor(f/3)*100}%`}
    if(enemy)sprite.style.backgroundPosition=`${p.struck&&u.id===100&&age<2100&&!reduced?50:100}% 0%`;
    const pushed=enemy?(u.x-old.x)*280:0,recoil=enemy&&hit&&!reduced&&age<1050?Math.sin(progress*Math.PI)*10:0;card.style.transform=`translateX(calc(-50% + ${pushed+recoil}px))`;
    sprite.style.filter=enemy&&hit&&age<1000?'brightness(1.5)':'none';

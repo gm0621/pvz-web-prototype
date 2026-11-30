@@ -1,45 +1,51 @@
+import {STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=story-rosters-1';
 import {CHAPTER_NUMERALS,MAIN_STORY_END,MAIN_STORY_CLEAR,BONUS_TITLE,WESTERN_JIN_END,LUOYANG_END,LUOYANG_BONUS_TITLE,CHANGAN_BONUS_TITLE} from './campaign-config.mjs?v=yuesui-wukou-taoxi-1';
-import {mountFinale} from './finale-view.mjs?v=yuesui-wukou-taoxi-1';
-import {supplyLeg} from './history-missions.mjs?v=yuesui-wukou-taoxi-1';
+import {mountFinale} from './finale-view.mjs?v=story-rosters-1';
+import {supplyLeg} from './history-missions.mjs?v=story-rosters-1';
 import {recordBattleVictory} from './battle-records.mjs?v=yuesui-wukou-taoxi-1';
 import {GATE_MAX,hasGate,channelHazard,channelName,siegeLane,hasFireRoutes,fireLaneState,pointCompleted,OUTPOST_SECONDS,outpostLane,hasDirectedWaves,passLane,PASS_WAVE_SIZE} from './field-missions.mjs?v=yuesui-wukou-taoxi-1';
-import {mountExperienceView} from './experience-view.mjs?v=hero-chapter-score-1';
+import {mountExperienceView} from './experience-view.mjs?v=story-rosters-1';
 import {preloadBattleAssets,battleAssetsReady,prepareBattleAssets} from './battle-assets.mjs?v=images-2';
-import {mountBattleFocus} from './battle-focus.mjs?v=yuesui-wukou-taoxi-1';
+import {mountBattleFocus} from './battle-focus.mjs?v=story-rosters-1';
 import {advanceAutoSkills} from './auto-skills.mjs?v=battle-focus-1';
 import {renderPassiveFeedback} from './passive-view.mjs?v=passive-feedback-1';
-import {mountSkillIntro} from './skill-intro.mjs?v=yuesui-wukou-taoxi-1';
+import {mountSkillIntro} from './skill-intro.mjs?v=story-rosters-1';
 import {beginReading,installStoryReader} from './story-reader.mjs?v=yuesui-wukou-taoxi-1';
 import {shortPages} from './story-pages.mjs?v=passive-feedback-1';
-import {configureRoster,configurePeachRoster,configureSunRoster,awardExperience,SLOTS,ALL_GENERALS as GENERALS} from './roster.mjs?v=yuesui-wukou-taoxi-1';
-import {openDeployment,mountActiveSkills} from './roster-view.mjs?v=hero-chapter-score-1';
-import {castActive,lanesFor,laneLabel} from './engine.mjs?v=hero-audio-mix-2';
-import {mountSkillGuide} from './skill-guide.mjs?v=hero-chapter-score-1';
-import {battleBossPortrait,renderPeople,STORY_PEOPLE} from './characters.mjs?v=yuesui-wukou-taoxi-1';
-import {factionFor,stageFactionTitle,enemyPortrait,paintPortrait} from './factions.mjs?v=yuesui-wukou-taoxi-1';
-import {mountHistoryLesson} from './history-view.mjs?v=yuesui-wukou-taoxi-1';
-import {renderSkillCutin} from './skill-cutin.mjs?v=hero-chapter-score-1';
-import {renderMasterCutin} from './master-cutin.mjs?v=hero-chapter-score-1';
-import {renderBossCutin} from './boss-cutin.mjs?v=hero-chapter-score-1';
+import {configureRoster,configurePeachRoster,configureSunRoster,configureStoryRoster,rosterFor,awardExperience,SLOTS,ALL_GENERALS as GENERALS} from './roster.mjs?v=story-rosters-1';
+import {openDeployment,mountActiveSkills} from './roster-view.mjs?v=story-rosters-1';
+import {castActive,lanesFor,laneLabel} from './engine.mjs?v=story-rosters-1';
+import {mountSkillGuide} from './skill-guide.mjs?v=story-rosters-1';
+import {battleBossPortrait,renderPeople,STORY_PEOPLE} from './characters.mjs?v=story-rosters-1';
+import {factionFor,stageFactionTitle,enemyPortrait,paintPortrait} from './factions.mjs?v=story-rosters-1';
+import {mountHistoryLesson} from './history-view.mjs?v=story-rosters-1';
+import {renderSkillCutin} from './skill-cutin.mjs?v=story-rosters-1';
+import {renderMasterCutin} from './master-cutin.mjs?v=story-rosters-1';
+import {renderBossCutin} from './boss-cutin.mjs?v=story-rosters-1';
 import {mountBattleKeys} from './battle-keys.mjs?v=battle-focus-1';
-import {mountJourney} from './journey-view.mjs?v=yuesui-wukou-taoxi-1';
-import {renderMission} from './chapter-mission-view.mjs?v=hero-chapter-score-1';
-import {mountCampaignMap} from './campaign-map.mjs?v=yuesui-wukou-taoxi-1';
-import {advanceBattleFrame,normalizeBattleSpeed} from './battle-speed.mjs?v=hero-audio-mix-2';
-import {mountNovel} from './novel.mjs?v=yuesui-wukou-taoxi-1';
-import {mountCamp} from './camp-view.mjs?v=hero-chapter-score-1';
-import {rewardVictory,useSupply,weaponsForLevel} from './campaign.mjs?v=yuesui-wukou-taoxi-1';
+import {mountJourney} from './journey-view.mjs?v=story-rosters-1';
+import {renderMission} from './chapter-mission-view.mjs?v=story-rosters-1';
+import {mountCampaignMap} from './campaign-map.mjs?v=story-rosters-1';
+import {advanceBattleFrame,normalizeBattleSpeed} from './battle-speed.mjs?v=story-rosters-1';
+import {mountNovel} from './novel.mjs?v=story-rosters-1';
+import {mountCamp} from './camp-view.mjs?v=story-rosters-1';
+import {rewardVictory,useSupply,weaponsForLevel} from './campaign.mjs?v=story-rosters-1';
 import {createFirstGuide} from './first-guide.mjs?v=passive-feedback-1';
-import {mountStoryTask} from './story-play.mjs?v=yuesui-wukou-taoxi-1';
-import {CHAPTER_BACKGROUNDS,STAGE_LEADS} from './prologue.mjs?v=yuesui-wukou-taoxi-1';
-import {setMusicEnabled,setMusicMode,setMusicHome,musicTheme,musicOn,setSfx,sfxOn,unlockAudio,hitSound,setBattleMusicPressure,setBattleAudioPaused} from './audio.mjs?v=hero-chapter-score-1';
-import {renderDuel} from './duel-view.mjs?v=hero-chapter-score-1';
-import {chapterInfo,enemyArt,HEROES as BASE_HEROES,heroesForLevel,STAGES,ENEMY_ART,SHIELD_ART,FEATURES,heroDescription} from './story.mjs?v=yuesui-wukou-taoxi-1';
-import {bossProfile,LANE_CAPACITY,laneCount,ENEMY_SWING,enemyAttackFrame,skipDuelEntrance,positionHero,commandHero,moveHero,BOSS_SKILLS,SAVE_KEY,normalizeProgress,createBattle,deploy,canDeploy,attackFrame,SWING} from './engine.mjs?v=hero-audio-mix-2';
+import {mountStoryTask} from './story-play.mjs?v=story-rosters-1';
+import {CHAPTER_BACKGROUNDS,STAGE_LEADS} from './prologue.mjs?v=story-rosters-1';
+import {setMusicEnabled,setMusicMode,setMusicHome,musicTheme,musicOn,setSfx,sfxOn,unlockAudio,hitSound,setBattleMusicPressure,setBattleAudioPaused} from './audio.mjs?v=story-rosters-1';
+import {renderDuel} from './duel-view.mjs?v=story-rosters-1';
+import {chapterInfo,enemyArt,HEROES as BASE_HEROES,heroesForLevel,STAGES,ENEMY_ART,SHIELD_ART,FEATURES,heroDescription} from './story.mjs?v=story-rosters-1';
+import {bossProfile,LANE_CAPACITY,laneCount,ENEMY_SWING,enemyAttackFrame,skipDuelEntrance,positionHero,commandHero,moveHero,BOSS_SKILLS,SAVE_KEY,normalizeProgress,createBattle,deploy,canDeploy,attackFrame,SWING} from './engine.mjs?v=story-rosters-1';
 
 const $=id=>document.getElementById(id);
 let HEROES=BASE_HEROES;
-function useRoster(level){HEROES=heroesForLevel(level);document.body.dataset.faction=factionFor(level)||'shu';for(const card of $('cards').children){const d=HEROES[card.dataset.hero];card.hidden=!d;if(!d)continue;paintPortrait(card.querySelector('img'),d);card.querySelector('img').alt=d.name;card.querySelector('strong').textContent=d.short;card.querySelector('.cost').textContent=`🌾 ${d.cost}`;}for(const actor of document.querySelectorAll('[data-actor]')){const d=HEROES[actor.dataset.actor];paintPortrait(actor,d);actor.alt=d.name;}}
+function sceneHeroes(level){
+ const base=heroesForLevel(level);
+ if(!STORY_DEPLOYMENTS[level])return base;
+ return {...rosterFor(storyLineup(level,progress.storyTeams?.[level]).team,progress.heroGrowth),archer:base.archer};
+}
+function useRoster(level){HEROES=sceneHeroes(level);document.body.dataset.faction=factionFor(level)||'shu';for(const card of $('cards').children){const d=HEROES[card.dataset.hero];card.hidden=!d;if(!d)continue;paintPortrait(card.querySelector('img'),d);card.querySelector('img').alt=d.name;card.querySelector('strong').textContent=d.short;card.querySelector('.cost').textContent=`🌾 ${d.cost}`;}for(const actor of document.querySelectorAll('[data-actor]')){const d=HEROES[actor.dataset.actor];paintPortrait(actor,d);actor.alt=d.name;}}
 
 const GENERAL_ATTACK_SHEETS={'張梁':'zhang-liang.png','張寶':'zhang-bao.png'};
 let firstGuide=null,battleSpeed=1;
@@ -180,13 +186,14 @@ function battleAssetUrls(level){
  const sheets=faction?['./assets/factions/archer-identity.png',`./assets/factions/${faction}.png`,enemyPortrait(stage.bossName,level)?.atlas]:['liubei','guanyu','zhangfei','yellow-turban-troops'].map(key=>`./assets/attacks/${key}.png`);
  if(!stage.noBoss)sheets.push(enemyPortrait(stage.bossName,level)?.atlas);
  if(GENERAL_ATTACK_SHEETS[stage.bossName])sheets.push('./assets/attacks/'+GENERAL_ATTACK_SHEETS[stage.bossName]);
+ if(STORY_DEPLOYMENTS[level])sheets.push(...[...STORY_DEPLOYMENTS[level].required,...STORY_DEPLOYMENTS[level].choices].map(id=>GENERALS[id].atlas||GENERALS[id].asset));
  return [...new Set([stage.scene,...sheets].filter(Boolean))];
 }
-function beginBattle(level,ready=false){if(factionFor(level)==='cao'&&!ready){
+function beginBattle(level,ready=false){if((STORY_DEPLOYMENTS[level]||factionFor(level)==='cao')&&!ready){
  const returnMode=screen==='camp'?'camp':storyPhase==='ending'?'victory':$('storyPrologue').hidden?'prepare':'story';
  setMusicMode('prepare',level);syncMusicButton();
  openDeployment({level,progress,save:saveProgress,onStart:()=>beginBattle(level,true),onCancel:()=>{setMusicMode(returnMode,level);syncMusicButton()}});return
-}const assets=battleAssetUrls(level);if(!battleAssetsReady(assets)){prepareBattleAssets(assets,()=>beginBattle(level,ready));return}useRoster(level);setMusicMode('battle',level);syncMusicButton();battle=createBattle(level,Date.now(),weaponsForLevel(progress,level));if(factionFor(level)==='cao'){configureRoster(battle,progress,HEROES.archer);HEROES=battle.roster;battle.food=Math.min(300,battle.food+60*(lanesFor(battle)-3))}else if(factionFor(level)==='sun'){configureSunRoster(battle,progress,HEROES.archer);HEROES=battle.roster}else if(!factionFor(level)){configurePeachRoster(battle,progress);HEROES=battle.roster}buildDeploymentControls();firstGuide=createFirstGuide(level);selected=null;selectedUnitId=null;resultShown=false;duelShown=false;show('battle');$('battleChapter').textContent=`第${CHAPTER_NUMERALS[chapterInfo(level).chapter]}章 · ${chapterInfo(level).number}`;$('battleTitle').textContent=STAGES[level-1].name+(level>=17?` · ${stageFactionTitle(STAGES[level-1])}`:'');$('featureBadge').textContent=FEATURES[level-1].name;$('field').style.backgroundImage=`linear-gradient(#d4dfb655,#b9cda588),url("${STAGES[level-1].scene}")`;renderBattle();$('cards').querySelector('button')?.focus({preventScroll:true})}
+}const assets=battleAssetUrls(level);if(!battleAssetsReady(assets)){prepareBattleAssets(assets,()=>beginBattle(level,ready));return}useRoster(level);setMusicMode('battle',level);syncMusicButton();battle=createBattle(level,Date.now(),weaponsForLevel(progress,level));if(STORY_DEPLOYMENTS[level]){configureStoryRoster(battle,progress,HEROES.archer);HEROES=battle.roster;battle.food=Math.min(300,battle.food+60*(lanesFor(battle)-3))}else if(factionFor(level)==='cao'){configureRoster(battle,progress,HEROES.archer);HEROES=battle.roster;battle.food=Math.min(300,battle.food+60*(lanesFor(battle)-3))}else if(factionFor(level)==='sun'){configureSunRoster(battle,progress,HEROES.archer);HEROES=battle.roster}else if(!factionFor(level)){configurePeachRoster(battle,progress);HEROES=battle.roster}buildDeploymentControls();firstGuide=createFirstGuide(level);selected=null;selectedUnitId=null;resultShown=false;duelShown=false;show('battle');$('battleChapter').textContent=`第${CHAPTER_NUMERALS[chapterInfo(level).chapter]}章 · ${chapterInfo(level).number}`;$('battleTitle').textContent=STAGES[level-1].name+(level>=17?` · ${stageFactionTitle(STAGES[level-1])}`:'');$('featureBadge').textContent=FEATURES[level-1].name;$('field').style.backgroundImage=`linear-gradient(#d4dfb655,#b9cda588),url("${STAGES[level-1].scene}")`;renderBattle();$('cards').querySelector('button')?.focus({preventScroll:true})}
 function selectedUnit(){return battle?.allies.find(u=>u.hp>0&&(selectedUnitId!==null?u.id===selectedUnitId:selected!=='archer'&&!HEROES[selected]?.troop&&u.key===selected))}
 function syncPause(){if(!battle)return;$('field').classList.toggle('is-paused',battle.paused||!!battle.duel||!!battle.introPending);$('pauseOverlay').hidden=!battle.paused;$('pauseBtn').textContent=battle.paused?'▶ 繼續':'Ⅱ 暫停';$('pauseBtn').setAttribute('aria-pressed',String(battle.paused))}
 function setPause(value){if(!battle||battle.over)return;battle.paused=value;if(screen==='battle')setBattleAudioPaused(value);syncPause()}
@@ -211,7 +218,7 @@ function buildDeploymentControls(){
 function unitNode(u,enemy){
  const d=enemy?null:HEROES[u.key],el=document.createElement('div');el.dataset.id=String(u.id);el.dataset.lane=String(u.lane);el.dataset.kind=enemy?'enemy':u.key;
  if(!enemy){el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',`選取${d.name}，調動位置`);el.onclick=()=>{if(battle.paused||battle.duel||battle.introPending||battle.over)return;if(selected&&!selectedUnit()){const deploying=selected;if(deploy(battle,deploying,u.lane)){firstGuide?.event('deploy');selected=null;selectedUnitId=null;}renderBattle();return;}if(selectedUnit()?.id===u.id){if(commandHero(battle,u.id,'hold'))firstGuide?.event('hold')}else {selected=u.key;selectedUnitId=u.id;firstGuide?.event('select-unit')}renderBattle()};el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click()}}}
- const sheet=enemy?(GENERAL_ATTACK_SHEETS[u.name]||(!u.boss&&!u.ranged?'yellow-turban-troops.png':null)):u.key!=='archer'&&!d.troop&&!d.atlas?`${u.key}.png`:null,asset=enemy?(u.boss?enemyArt(u.name):u.ranged?BASE_HEROES.archer.asset:u.shielded?SHIELD_ART:ENEMY_ART):d.asset,name=enemy?u.name:d.name;
+ const sheet=enemy?(GENERAL_ATTACK_SHEETS[u.name]||(!u.boss&&!u.ranged?'yellow-turban-troops.png':null)):u.key!=='archer'&&!d.troop&&!d.atlas&&!d.portraitUnit?`${u.key}.png`:null,asset=enemy?(u.boss?enemyArt(u.name):u.ranged?BASE_HEROES.archer.asset:u.shielded?SHIELD_ART:ENEMY_ART):d.asset,name=enemy?u.name:d.name;
  el.innerHTML=`<span class="unit-shadow"></span><div class="unit-figure${sheet?' frame-figure':''}">${sheet?`<span class="attack-sprite" style="background-image:url('./assets/attacks/${sheet}')"></span>`:`<img class="sprite-upper" src="${asset}" alt=""><img class="sprite-leg leg-left" src="${asset}" alt=""><img class="sprite-leg leg-right" src="${asset}" alt="">`}</div><div class="health"><i></i></div><span class="unit-name">${name}</span>`;const atlas=enemy?enemyPortrait(u.name,battle.level):d.atlas?d:null;if(atlas){el.querySelector('.unit-figure').className='unit-figure frame-figure';el.querySelector('.unit-figure').innerHTML='<span class="attack-sprite faction-sprite"></span>';el.querySelector('.attack-sprite').style.backgroundImage=`url("${atlas.atlas}")`;}return el;
 }
 function renderUnits(){
@@ -224,9 +231,9 @@ function renderUnits(){
    el.dataset.lastSwing=String(swing);
    void hitSound(enemy?'enemy-swing':'swing');
   }
-  const atlas=enemy?enemyPortrait(u.name,battle.level):HEROES[u.key].atlas?HEROES[u.key]:null,generalFramed=enemy&&!!GENERAL_ATTACK_SHEETS[u.name],framed=!!atlas||(enemy?(!u.boss&&!u.ranged||generalFramed):u.key!=='archer'&&!HEROES[u.key].troop),attacking=u.ranged?battle.time-(u.shotAt??-100)<.32:generalFramed?!!u.castAt:framed?battle.time-(u.swingStartedAt??-100)<(enemy?ENEMY_SWING.duration:SWING.duration):battle.time-u.lastAttack<.32;
+  const atlas=enemy?enemyPortrait(u.name,battle.level):HEROES[u.key].atlas?HEROES[u.key]:null,generalFramed=enemy&&!!GENERAL_ATTACK_SHEETS[u.name],framed=!!atlas||(enemy?(!u.boss&&!u.ranged||generalFramed):u.key!=='archer'&&!HEROES[u.key].troop&&!HEROES[u.key].portraitUnit),attacking=u.ranged?battle.time-(u.shotAt??-100)<.32:generalFramed?!!u.castAt:framed?battle.time-(u.swingStartedAt??-100)<(enemy?ENEMY_SWING.duration:SWING.duration):battle.time-u.lastAttack<.32;
   el.setAttribute('aria-pressed',String(!enemy&&selectedUnit()?.id===u.id));el.dataset.order=u.order||'auto';el.dataset.lane=String(u.lane);el.dataset.bossName=u.boss?u.name:'';el.dataset.bossPhase=!u.boss?'':battle.time<(u.recoveryUntil||0)?'exposed':u.castAt?'casting':u.enraged?'enraged':!u.skillsCast?'guard':'fighting';el.dataset.skill=u.boss?bossProfile(battle,u).skillType||'':'';el.style.setProperty('--cast-progress',String(u.castAt?Math.max(0,1-(u.castAt-battle.time)/2.5):0));
-  el.className=`unit ${atlas?.atlas.endsWith('/dong.png')?'atlas-unit ':''}${enemy?'enemy':'ally'}${framed?' has-attack-frames':''}${u.boss?' boss':''}${u.elite?' elite':''}${u.ranged?' ranged-enemy':''}${battle.time<(u.rallyUntil||0)?' rallied':''}${u.shielded?' shielded':''}${battle.time<(u.slowUntil||0)?' rain-slowed':''} ${u.action||'guarding'}${attacking?(u.key==='archer'||u.ranged?' shooting':' striking'):''}${u.flash>0&&!attacking?' hit':''}`;
+  el.className=`unit ${!enemy&&HEROES[u.key].portraitUnit?'portrait-unit ':''}${atlas?.atlas.endsWith('/dong.png')?'atlas-unit ':''}${enemy?'enemy':'ally'}${framed?' has-attack-frames':''}${u.boss?' boss':''}${u.elite?' elite':''}${u.ranged?' ranged-enemy':''}${battle.time<(u.rallyUntil||0)?' rallied':''}${u.shielded?' shielded':''}${battle.time<(u.slowUntil||0)?' rain-slowed':''} ${u.action||'guarding'}${attacking?(u.key==='archer'||u.ranged?' shooting':' striking'):''}${u.flash>0&&!attacking?' hit':''}`;
   if(framed){const frame=generalFramed?(u.castAt?(u.castAt-battle.time>.45?0:1):2):enemy?enemyAttackFrame(u,battle.time):attackFrame(u,battle.time),sprite=el.querySelector('.attack-sprite');sprite.dataset.frame=frame;sprite.style.backgroundSize=generalFramed?'300% 100%':'300% 200%';sprite.style.backgroundPosition=`${(frame%3)*50}% ${generalFramed?0:enemy?(u.shielded?100:0):Math.floor(frame/3)*100}%`;el.classList.toggle('impact',generalFramed?frame===1:battle.time<(u.impactUntil||0))}
   if(atlas){const sprite=el.querySelector('.attack-sprite'),age=battle.time-(!enemy&&u.key==='archer'?u.lastAttack:(u.swingStartedAt??-100)),frame=u.castAt?(u.castAt-battle.time>.45?1:2):u.boss?(battle.time-u.lastAttack<.32?2:0):age>=0&&age<.58?(age<.24?1:2):0;sprite.style.backgroundSize='300% 300%';sprite.style.backgroundPosition=`${frame*50}% ${atlas.row*50}%`;sprite.dataset.frame=String(frame);}
   el.style.left=u.boss?`clamp(50px, ${u.x*100}%, calc(100% - 50px))`:`${u.x*100}%`;const row=list.filter(a=>a.lane===u.lane&&a.hp>0).sort((a,b)=>a.id-b.id),offset=!enemy&&row.length>1?(row.indexOf(u)-(row.length-1)/2)*18:0;el.style.top=`calc(${(u.lane+.5)/lanesFor(battle)*100}% + ${offset}px)`;el.querySelector('.unit-name').textContent=(enemy?u.name:HEROES[u.key].name)+(u.action==='holding'?' · 駐守':'');el.querySelector('.health i').style.width=`${Math.max(0,u.hp/u.maxHp*100)}%`;
@@ -367,7 +374,7 @@ function openCamp(level,won,{fromFinale=false}={}){
  syncMusicButton();
  show('camp');
  const onContinue=fromFinale?()=>viewMainFinale(true):()=>won?startStory(level,'ending'):beginBattle(level);
- mountCamp({progress,level,won,fromFinale,heroes:heroesForLevel(level),stage:STAGES[level-1],onSave:saveProgress,onContinue});
+ mountCamp({progress,level,won,fromFinale,heroes:sceneHeroes(level),stage:STAGES[level-1],onSave:saveProgress,onContinue});
  $('campTitle').tabIndex=-1;
  $('campTitle').focus({preventScroll:true});
 }

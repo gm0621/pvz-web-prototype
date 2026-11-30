@@ -1,7 +1,7 @@
-import {routeInset,routeInsetSvg} from './route-inset.mjs?v=yuesui-wukou-taoxi-1';
-import {stagePeople,mapPersonSvg,renderMatchup} from './characters.mjs?v=yuesui-wukou-taoxi-1';
-import {stageFactionTitle} from './factions.mjs?v=yuesui-wukou-taoxi-1';
-import {HISTORICAL_STAGES} from './history-stages.mjs?v=yuesui-wukou-taoxi-1';
+import {routeInset,routeInsetSvg} from './route-inset.mjs?v=story-rosters-1';
+import {stagePeople,mapPersonSvg,renderMatchup} from './characters.mjs?v=story-rosters-1';
+import {stageFactionTitle} from './factions.mjs?v=story-rosters-1';
+import {HISTORICAL_STAGES} from './history-stages.mjs?v=story-rosters-1';
 // Approximate regional placement, not historical borders or a surveyed route.
 export const MAP_PLACES={
  zhuo:{name:'涿郡',modern:'今河北涿州一帶',x:402,y:78},
@@ -23,6 +23,7 @@ export const STAGE_LOCATIONS=[
  {place:'guang',detail:'回到廣宗附近，救援受困官軍；敗軍山口為劇情示意。'}
 ];
 for(const [i,name] of ['雨夜村道','迷霧林道','風雨祭壇','黃旗狹口','人公前陣','鄉民歸途'].entries()){const key='side'+i;MAP_PLACES[key]={name,modern:'第三章原創支線・位置示意',x:[390,430,475,495,450,400][i],y:[230,250,275,310,340,320][i]};Object.assign(MAP_PLACES,{"yishuiSouth": {"name": "易水", "modern": "今河北易縣一帶・北征歸途示意", "x": 405, "y": 85}, "xiangyang": {"name": "襄陽", "modern": "今湖北襄陽一帶", "x": 280, "y": 475}, "changban": {"name": "長坂", "modern": "今湖北當陽一帶", "x": 270, "y": 545}, "jiangling": {"name": "江陵", "modern": "今湖北荊州一帶", "x": 300, "y": 615}, "chibi": {"name": "赤壁", "modern": "長江中游古戰場區域示意，確切位置有不同說法", "x": 445, "y": 665}});
+MAP_PLACES.xiakou={name:'夏口',modern:'今湖北武漢一帶・聯軍水路示意',x:510,y:612};
 STAGE_LOCATIONS.push({place:key,detail:name+'・第三章原創支線位置示意，非史實行軍路線。'})}
 Object.assign(MAP_PLACES,{luoyang:{name:'洛陽',modern:'今河南洛陽一帶',x:212,y:327},chenliu:{name:'陳留',modern:'今河南開封陳留一帶',x:405,y:325},suanzhao:{name:'酸棗',modern:'今河南延津一帶',x:380,y:275},bian:{name:'滎陽汴水',modern:'今河南滎陽一帶；古河道示意',x:295,y:310},liangdong:{name:'梁東',modern:'今河南臨汝一帶，位置示意',x:265,y:375},yangren:{name:'陽人',modern:'今河南汝州一帶',x:243,y:365},luyang:{name:'魯陽',modern:'今河南魯山一帶',x:270,y:405}});
 Object.assign(MAP_PLACES,{dongwuyang:{name:'東武陽',modern:'今山東莘縣一帶・古城位置示意',x:450,y:245},shouzhang:{name:'壽張',modern:'今山東陽谷、梁山一帶',x:465,y:278},jibei:{name:'濟北',modern:'今山東濟南西南一帶・郡域示意',x:500,y:260},juancheng:{name:'鄄城',modern:'今山東鄄城一帶',x:432,y:298},puyang:{name:'濮陽',modern:'今河南濮陽一帶',x:404,y:280},dingtao:{name:'定陶',modern:'今山東菏澤定陶一帶',x:445,y:340}});

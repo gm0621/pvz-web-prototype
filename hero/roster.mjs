@@ -1,7 +1,8 @@
+import {STORY_GENERALS,STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=story-rosters-1';
 import {ADVANCED_GROWTH,growthBonuses,learningLevels} from './skill-growth.mjs?v=passive-feedback-1';
 export {growthBonuses,learningLevels,activeText} from './skill-growth.mjs?v=passive-feedback-1';
 import {PEACH_HEROES} from './hero-base.mjs?v=passive-feedback-1';
-import {FACTIONS,BLANK_PORTRAIT,ARCHER_ATLAS} from './factions.mjs?v=yuesui-wukou-taoxi-1';
+import {FACTIONS,BLANK_PORTRAIT,ARCHER_ATLAS,factionFor} from './factions.mjs?v=story-rosters-1';
 export const SLOTS=['liubei','guanyu','zhangfei','hero4','hero5'];
 export const DEFAULT_TEAM=['caocao','xiahoudun','caohong'];
 const skill=(id,name,text,mp,cooldown,level=1)=>({id,name,text,mp,cooldown,level});
@@ -25,9 +26,9 @@ export const SUN_GENERALS={
  chengpu:{...PEACH_HEROES.guanyu,...FACTIONS.sun.heroes.guanyu,role:'控場',passive:'老練：每秒恢復 4 MP，比其他武將快。',skills:[skill('halt','鐵脊止步','同路近敵各受 15 傷害，停步 2 秒，替同伴爭取時間。',20,8),skill('lock','鐵脊護陣','同路近敵停步 3 秒，同路友軍獲得 30 護盾，持續 6 秒。',40,18,3)]},
  huanggai:{...PEACH_HEROES.zhangfei,...FACTIONS.sun.heroes.zhangfei,role:'護軍',passive:'老將體魄：生命上限額外 +25。',skills:[skill('push','堅陣震退','同路近敵受 20 傷害、暈眩 1 秒；小兵被推回。',20,8),skill('fort','老將護軍','全隊獲得 45 護盾，持續 6 秒；多路受壓時使用。',40,18,3)]}
 };
-export const ALL_GENERALS={...GENERALS,...PEACH_GENERALS,...SUN_GENERALS};
+export const ALL_GENERALS={...GENERALS,...PEACH_GENERALS,...SUN_GENERALS,...STORY_GENERALS};
 for(const g of Object.values({...PEACH_GENERALS,...SUN_GENERALS}))g.description=g.role+' · '+g.skills[0].text;
-for(const [id,g] of Object.entries(ALL_GENERALS)){g.passives=[{level:1,name:'天賦',text:g.passive,type:'passive'},...ADVANCED_GROWTH[id].filter(s=>s.type==='passive')];g.skills.push(...ADVANCED_GROWTH[id].filter(s=>s.type==='active'))}
+for(const [id,g] of Object.entries({...GENERALS,...PEACH_GENERALS,...SUN_GENERALS})){g.passives=[{level:1,name:'天賦',text:g.passive,type:'passive'},...ADVANCED_GROWTH[id].filter(s=>s.type==='passive')];g.skills.push(...ADVANCED_GROWTH[id].filter(s=>s.type==='active'))}
 export function nextLesson(g,level){return learningLevels(g).find(n=>n>level)}
 export function growthHint(g,xp){const next=nextLesson(g,heroLevel(xp));return next?`下一招 Lv.${next} · 還差 ${LEVEL_XP[next-1]-xp} 經驗`:'全部招式已學會'}
 export function configurePeachRoster(b,progress){b.heroMode=true;b.peachMode=true;b.laneTotal=3;b.team=Object.keys(PEACH_GENERALS);b.roster={...rosterFor(b.team,progress.heroGrowth),archer:PEACH_HEROES.archer};b.weapons={...progress.weapons};b.participants=[];b.heroResources={};return b}
@@ -40,8 +41,39 @@ export function validTeam(team){return Array.isArray(team)&&team.length>=3&&team
 export function selectedTeam(raw){return validTeam(raw)?[...raw]:[...DEFAULT_TEAM]}
 export function rosterFor(team,growth){return Object.fromEntries(SLOTS.slice(0,team.length).map((slot,i)=>{const id=team[i],g=ALL_GENERALS[id],level=heroLevel(growth[id].xp),bonus=growthBonuses(g,level);return [slot,{...g,heroId:id,heroLevel:level,...bonus,rate:Math.max(.45,g.rate-(bonus.rateReduction||0)),hp:g.hp+(level-1)*5+(bonus.hp||0)+(id==='caoren'?35:['caohong','zhangfei','huanggai'].includes(id)?25:0),damage:g.damage+(level-1)+(bonus.damage||0)+(['xiahoudun','guanyu','sunjian'].includes(id)?2:0),heal:undefined}]}))}
 export function configureRoster(b,progress,archer){b.heroMode=true;b.laneTotal=Math.min(maxLanes(b.level),[3,4,5].includes(progress.battleLanes)?progress.battleLanes:3);b.team=selectedTeam(progress.caoTeam).slice(0,b.laneTotal);for(const id of Object.keys(GENERALS))if(b.team.length<b.laneTotal&&!b.team.includes(id))b.team.push(id);b.roster={...rosterFor(b.team,progress.heroGrowth),archer,...TROOPS};b.weapons=Object.fromEntries(SLOTS.slice(0,b.team.length).map((key,i)=>[key,progress.heroGrowth[b.team[i]].weapon]));b.participants=[];b.heroResources={};return b}
+const ranksFor=(progress,id)=>{
+ const peach=Object.keys(PEACH_GENERALS).indexOf(id),sun=Object.keys(SUN_GENERALS).indexOf(id);
+ if(peach>=0)return [progress.weapons,SLOTS[peach]];
+ if(sun>=0)return [progress.armyWeapons.sun,SLOTS[sun]];
+ const cao=DEFAULT_TEAM.indexOf(id);
+ return cao<0?[]:[progress.armyWeapons.cao,SLOTS[cao]];
+};
+export function weaponRank(progress,id){
+ const [legacy,key]=ranksFor(progress,id);
+ return PEACH_GENERALS[id]||SUN_GENERALS[id]?legacy[key]:progress.heroGrowth[id].weapon;
+}
+export function configureStoryRoster(b,progress,archer){
+ const config=STORY_DEPLOYMENTS[b.level];
+ const {team,lanes}=storyLineup(b.level,progress.storyTeams?.[b.level]);
+ Object.assign(b,{storyMode:true,storyArmy:factionFor(b.level)||'shu',heroMode:true,laneTotal:lanes,team,retreatSlots:config.retreatSlots,
+  roster:{...rosterFor(team,progress.heroGrowth),archer,...TROOPS},
+  weapons:Object.fromEntries(team.map((id,i)=>[SLOTS[i],weaponRank(progress,id)])),participants:[],heroResources:{}});
+ return b;
+}
 export function awardExperience(progress,b){if(!b.heroMode||b.experienceAwarded)return [];b.experienceAwarded=true;if(!b.won&&b.time<10)return [];return (b.participants||[]).map(id=>{const hero=progress.heroGrowth[id],before=heroLevel(hero.xp),amount=Math.min(b.won?20:5,810-hero.xp);hero.xp+=amount;return {id,amount,before,level:heroLevel(hero.xp)}})}
-export function buyHeroWeapon(progress,id,save){if(!Object.hasOwn(GENERALS,id))return '找不到武將';const h=progress.heroGrowth[id];if(h.weapon>=3)return '已強化到最高級';const price=(h.weapon+1)*60;if(progress.coins<price)return '軍資不足';progress.coins-=price;h.weapon++;const oldKey=SLOTS[DEFAULT_TEAM.indexOf(id)],oldRank=oldKey?progress.armyWeapons.cao[oldKey]:null;if(oldKey)progress.armyWeapons.cao[oldKey]=h.weapon;let ok=false;try{ok=save(progress)!==false}catch{}if(!ok){progress.coins+=price;h.weapon--;if(oldKey)progress.armyWeapons.cao[oldKey]=oldRank;return '無法保存，這次未購買；軍資與強化未變動。'}return ''}
+export function buyHeroWeapon(progress,id,save){
+ if(!Object.hasOwn(ALL_GENERALS,id))return '找不到武將';
+ const h=progress.heroGrowth[id],rank=weaponRank(progress,id);
+ if(rank>=3)return '已強化到最高級';
+ const price=(rank+1)*60;
+ if(progress.coins<price)return '軍資不足';
+ const [legacy,key]=ranksFor(progress,id),oldRank=legacy?.[key],oldGrowth=h.weapon;
+ progress.coins-=price;h.weapon=rank+1;
+ if(legacy)legacy[key]=h.weapon;
+ let ok=false;try{ok=save(progress)!==false}catch{}
+ if(!ok){progress.coins+=price;h.weapon=oldGrowth;if(legacy)legacy[key]=oldRank;return '無法保存，這次未購買；軍資與強化未變動。'}
+ return '';
+}
 export const TROOPS={
  shield:{name:'盾兵',short:'盾兵',cost:65,hp:200,damage:8,rate:1.5,range:.07,speed:.03,cooldown:4,description:'盾牆：耐打，替後排擋敵人。',weapon:'刀盾／近戰',asset:'./assets/yellow-turban-shield.png',troop:true},
  sword:{name:'刀兵',short:'刀兵',cost:45,hp:100,damage:19,rate:1.1,range:.08,speed:.05,cooldown:3,description:'近戰：便宜、出手快。',weapon:'刀／近戰',asset:'./assets/yellow-turban-raider.png',troop:true},

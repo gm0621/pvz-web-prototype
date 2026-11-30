@@ -1,0 +1,85 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+
+const load=async()=>({
+ ...(await import('../../hero/engine.mjs')),
+ ...(await import('../../hero/roster.mjs')),
+ ...(await import('../../hero/story.mjs')),
+ ...(await import('../../hero/story-rosters.mjs')),
+ ...(await import('../../hero/history-missions.mjs'))
+});
+
+test('all 172 levels have a usable default lineup and objective slots',async()=>{
+ const {STAGES,heroesForLevel,normalizeProgress,configureRoster,configureStoryRoster,configurePeachRoster,configureSunRoster,STORY_DEPLOYMENTS,createBattle,SLOTS}=await load();
+ const {factionFor}=await import('../../hero/factions.mjs');
+ const {stagePeople}=await import('../../hero/characters.mjs');
+ const {MAP_PLACES}=await import('../../hero/campaign-map.mjs');
+ const {doctrine}=await import('../../hero/army-doctrine.mjs');
+ const progress=normalizeProgress();
+ assert.equal(STAGES.length,172);
+ for(const [i,stage] of STAGES.entries()){
+  const level=i+1,b=createBattle(level,42),faction=factionFor(level),base=heroesForLevel(level),scenario=STORY_DEPLOYMENTS[level];
+  const configure=scenario?configureStoryRoster:faction==='cao'?configureRoster:faction==='sun'?configureSunRoster:configurePeachRoster;
+  configure(b,progress,base.archer);
+  assert.ok(b.roster.archer&&b.team.length>=3&&b.team.length<=5,stage.name);
+  assert.equal(new Set(b.team).size,b.team.length,stage.name);
+  for(const [j,id] of b.team.entries()){
+   assert.equal(b.roster[SLOTS[j]].heroId,id,stage.name);
+   assert.ok(b.roster[SLOTS[j]].asset&&b.roster[SLOTS[j]].skills.length>=2,stage.name);
+  }
+  for(const slot of b.retreatSlots||stage.retreatKeys||[])assert.ok(b.roster[slot],stage.name);
+  if(stage.mapPlace)assert.ok(MAP_PLACES[stage.mapPlace],stage.name);
+  if(stage.originPlace)assert.ok(MAP_PLACES[stage.originPlace],stage.name);
+  assert.ok(stagePeople(level).leader.name,stage.name);
+  if(scenario){
+   assert.equal(stagePeople(level).leader.name,base.liubei.name,stage.name);
+   assert.ok(scenario.required.every(id=>b.team.includes(id)),stage.name);
+   assert.notEqual(scenario.defaultLanes,scenario.defaultSize);
+   assert.equal(doctrine(b).army,faction||'shu');
+  }
+ }
+});
+
+test('saved roster choices are isolated by stage and new weapon ranks follow identity across slots',async()=>{
+ const {normalizeProgress,buyHeroWeapon,weaponRank,createBattle,configureStoryRoster,heroesForLevel}=await load();
+ let p=normalizeProgress({completed:99,coins:500,weapons:{liubei:3},armyWeapons:{sun:{guanyu:2},cao:{liubei:1}},heroGrowth:{caocao:{weapon:1},zhaoyun:{xp:75}}});
+ p.storyTeams[98]={lanes:5,count:4,team:['weiyan','zhaoyun','chenshi','weiyan','caocao']};
+ assert.equal(buyHeroWeapon(p,'weiyan',()=>true),'');
+ assert.match(buyHeroWeapon(p,'chenshi',()=>false),/無法保存/);
+ p=normalizeProgress(JSON.parse(JSON.stringify(p)));
+ const b=createBattle(98);
+ configureStoryRoster(b,p,heroesForLevel(98).archer);
+ assert.deepEqual(b.team,['zhaoyun','dengzhi','weiyan','chenshi']);
+ assert.equal(b.laneTotal,5);
+ assert.equal(b.weapons.zhangfei,1);
+ assert.equal(b.weapons.hero4,0);
+ assert.equal(b.roster.liubei.heroLevel,3);
+ assert.equal(p.coins,440);
+ assert.equal(p.weapons.liubei,3);
+ assert.equal(weaponRank(p,'chengpu'),2);
+ assert.deepEqual(p.caoTeam,['caocao','xiahoudun','caohong']);
+});
+
+for(const level of [31,57,98])test(`level ${level} can complete through live waves with the new default army`,async()=>{
+ const {createBattle,normalizeProgress,configureStoryRoster,heroesForLevel,deploy,castActive,stepBattle,historyAction,SLOTS,awardExperience}=await load();
+ for(const seed of [1,42,2026]){
+  const p=normalizeProgress(),b=createBattle(level,seed);
+  configureStoryRoster(b,p,heroesForLevel(level).archer);
+  b.food=Math.min(300,b.food+60*(b.laneTotal-3));
+  for(let tick=0;tick<3500&&!b.over;tick++){
+   if(b.introPending)b.introPending=false;
+   for(let lane=0;lane<b.laneTotal;lane++){
+    const row=b.allies.filter(u=>u.lane===lane),slot=SLOTS[lane];
+    if(b.roster[slot]&&!b.allies.some(u=>u.key===slot))deploy(b,slot,lane);
+    if(row.filter(u=>u.key==='archer').length<2)deploy(b,'archer',lane);
+   }
+   for(const slot of SLOTS)castActive(b,slot,0);
+   if(level===57&&b.mission.travel===0)historyAction(b,'channel',0);
+   if(level!==57)historyAction(b,'retreat');
+   stepBattle(b,.1);
+  }
+  assert.ok(b.won,`stage ${level}, seed ${seed}: ${JSON.stringify({time:b.time,lives:b.lives,mission:b.mission})}`);
+  assert.ok(b.participants.includes(b.team[0]));
+  assert.ok(awardExperience(p,b).some(x=>x.id===b.team[0]&&x.amount===20));
+ }
+});

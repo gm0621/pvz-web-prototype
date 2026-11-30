@@ -37,7 +37,7 @@ test('Xiangfan chapter preserves saved equipment, geography, historical outcomes
  assert.notEqual(STAGES[79].bossName,'關羽');
  assert.match(STAGES[78].history,/大雨.*于禁向關羽投降.*龐德.*被俘後遇害/);
  assert.match(STAGES[81].ending[0][1],/關羽、關平.*擒獲.*遇害/);
- for(const [query,levels] of [['令明',[79]],['子明',[81]],['伯言',[81]],['關平',[78,79,81,82]]]){
+ for(const [query,levels] of [['令明',[79]],['子明',[57,81]],['伯言',[81]],['關平',[78,79,81,82]]]){
   assert.deepEqual(searchPeople(query)[0].levels.filter(level=>level<=82),levels);
  }
 });

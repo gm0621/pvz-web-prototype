@@ -1,9 +1,10 @@
-import {ALL_GENERALS as GENERALS} from './roster.mjs?v=yuesui-wukou-taoxi-1';
-import {skillSummary} from './roster-view.mjs?v=hero-audio-settings-1';
-import {PEOPLE,searchPeople} from './people-data.mjs?v=hero-people-audit-1';
-import {paintPortrait} from './factions.mjs?v=yuesui-wukou-taoxi-1';
-import {STAGES,chapterInfo} from './story.mjs?v=yuesui-wukou-taoxi-1';
-import {historyEntries,novelSource} from './people-history.mjs?v=hero-people-audit-1';
+import {STORY_DEPLOYMENTS} from './story-rosters.mjs?v=story-rosters-1';
+import {ALL_GENERALS as GENERALS} from './roster.mjs?v=story-rosters-1';
+import {skillSummary} from './roster-view.mjs?v=story-rosters-1';
+import {PEOPLE,searchPeople} from './people-data.mjs?v=story-rosters-1';
+import {paintPortrait} from './factions.mjs?v=story-rosters-1';
+import {STAGES,chapterInfo} from './story.mjs?v=story-rosters-1';
+import {historyEntries,novelSource} from './people-history.mjs?v=story-rosters-1';
 import {storyScenes} from './people-stories.mjs?v=hero-people-audit-1';
 
 const $=id=>document.getElementById(id);
@@ -19,7 +20,7 @@ for(const stage of stages){
  eras.get(stage.chapter).push(stage);
 }
 const undatedEras={2:'黃巾戰事',3:'原創支線'};
-const generalsByName=new Map(Object.values(GENERALS).map(g=>[g.name,g]));
+const generalsByName=new Map(Object.entries(GENERALS).map(([id,g])=>[g.name,{id,g}]));
 let kind='all';
 
 function eraLabel(entries){
@@ -169,12 +170,15 @@ function renderCard(person){
  body.append(node('h4',person.title));
  const actions=node('div',null,'person-actions');
  actions.append(...renderHistory(person,img));
- const general=generalsByName.get(person.name);
- if(general){
-  const army=general.faction==='cao'?'曹操軍':general.faction==='sun'?'孫堅軍':'劉備軍';
+ const playable=generalsByName.get(person.name);
+ if(playable){
+  const {id,g:general}=playable;
+  const levels=Object.entries(STORY_DEPLOYMENTS).filter(([,d])=>[...d.required,...d.choices].includes(id)).map(([n])=>n);
+  const army=general.faction==='cao'?'曹操軍':general.faction==='sun'?'吳軍':'蜀軍';
   const skills=node('div',null,'person-dialog-content skill-panel');
   skills.append(node('p',`${army}可出戰 · ${general.role}`,'skill-intro'));
   const list=node('ul',null,'skill-list');
+  if(levels.length)skills.append(node('p','劇情選將 · '+levels.map(n=>`第 ${n} 關`).join('、'),'skill-intro'));
   for(const line of skillSummary(general,1).split('\n'))list.append(node('li',line));
   skills.append(list);
   actions.append(...personDialog(person,img,'遊戲技能','skills',skills));

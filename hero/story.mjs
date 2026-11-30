@@ -1,12 +1,22 @@
-import {HISTORICAL_STAGES} from './history-stages.mjs?v=yuesui-wukou-taoxi-1';
-import {FACTIONS,factionFor,stageFactionTitle,archerArtwork} from './factions.mjs?v=yuesui-wukou-taoxi-1';
+import {ALL_GENERALS,SLOTS} from './roster.mjs?v=story-rosters-1';
+import {STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=story-rosters-1';
+import {HISTORICAL_STAGES} from './history-stages.mjs?v=story-rosters-1';
+import {FACTIONS,factionFor,stageFactionTitle,archerArtwork} from './factions.mjs?v=story-rosters-1';
 import {THIRD_CHAPTER} from './chapter-three.mjs?v=passive-feedback-1';
 import {WEATHER_GENERALS} from './weather-generals.mjs?v=passive-feedback-1';
 import {SECOND_CHAPTER} from './chapter-two.mjs?v=passive-feedback-1';
 import {PEACH_HEROES} from './hero-base.mjs?v=passive-feedback-1';
 export const HEROES=PEACH_HEROES;
 const ROSTERS=Object.fromEntries(Object.entries(FACTIONS).map(([f,data])=>[f,Object.fromEntries(Object.entries(HEROES).map(([key,hero])=>[key,{...hero,...data.heroes[key],...(key==='archer'?{name:data.title+'弓兵',...archerArtwork(f)}:{})}]))]));
-export const heroesForLevel=level=>ROSTERS[factionFor(level)]||HEROES;
+export function heroesForLevel(level){
+ const base=ROSTERS[factionFor(level)]||HEROES;
+ if(!STORY_DEPLOYMENTS[level])return base;
+ const {team}=storyLineup(level);
+ const roster=Object.fromEntries(team.map((id,i)=>[SLOTS[i],ALL_GENERALS[id]]));
+ const label=level===57?'東吳水軍弓兵':level===98?'蜀漢軍弓兵':null;
+ const archer=label?{...base.archer,name:label,short:label}:base.archer;
+ return {...roster,archer};
+}
 export const ENEMY_ART='./assets/yellow-turban-raider.png';
 export const SHIELD_ART='./assets/yellow-turban-shield.png';
 export const BOSS_ART='./assets/deng-mao-bandit.png';

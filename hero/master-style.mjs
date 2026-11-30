@@ -12,5 +12,15 @@ export const MASTER_STYLES={
  yujin:{color:'#b1c2ff',motif:'grid',tag:'鐵律如山',notes:[165,247,330],wave:'square',slide:.75,noise:1400,weight:.25},
  sunjian:{color:'#ffd36a',motif:'claws',tag:'江東虎威',notes:[92,185],wave:'sawtooth',slide:.35,noise:430,weight:.6},
  chengpu:{color:'#a0ede8',motif:'chains',tag:'鐵脊連鎖',notes:[670,1005,1507],wave:'sine',slide:.65,noise:2900,weight:.35},
- huanggai:{color:'#ffc696',motif:'wall',tag:'鐵壁護軍',notes:[85,170,510],wave:'triangle',slide:.55,noise:500,weight:.5}
+ huanggai:{color:'#ffc696',motif:'wall',tag:'鐵壁護軍',notes:[85,170,510],wave:'triangle',slide:.55,noise:500,weight:.5},
+ xuhuang:{color:'#f0cead',motif:'crescent',tag:'長斧開圍',notes:[122,242,490],wave:'triangle',slide:.48,noise:960,weight:.48},
+ weiyan:{color:'#ffc9a5',motif:'claws',tag:'先鋒破陣',notes:[104,284,540],wave:'triangle',slide:.58,noise:1250,weight:.43},
+ dianwei:{color:'#ffbc8d',motif:'wings',tag:'雙戟守路',notes:[100,200,280],wave:'triangle',slide:.70,noise:1050,weight:.42},
+ zhaoyun:{color:'#c4ecff',motif:'lance',tag:'銀槍護陣',notes:[680,450,540],wave:'triangle',slide:.5,noise:2700,weight:.43},
+ dengzhi:{color:'#baf2c2',motif:'banners',tag:'整隊回營',notes:[320,425,510],wave:'sine',slide:1.3,noise:930,weight:.22},
+ wangping:{color:'#d4dbad',motif:'wall',tag:'全隊靠攏',notes:[104,170,315],wave:'triangle',slide:.72,noise:640,weight:.3},
+ chenshi:{color:'#ffc080',motif:'crescent',tag:'山道破陣',notes:[248,495],wave:'triangle',slide:.45,noise:1900,weight:.44},
+ zhouyu:{color:'#a6e1ff',motif:'banners',tag:'江上合陣',notes:[242,364,484],wave:'sine',slide:1.3,noise:1150,weight:.24},
+ lusu:{color:'#b2e8dc',motif:'blossom',tag:'兩岸同心',notes:[405,540,660],wave:'sine',slide:1.18,noise:1250,weight:.21},
+ lvmeng:{color:'#c9bbfa',motif:'grid',tag:'江面封陣',notes:[195,293,405],wave:'triangle',slide:.8,noise:1600,weight:.25}
 };

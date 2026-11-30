@@ -1,5 +1,5 @@
-import {mountMissionQuick} from './mission-quick.mjs?v=yuesui-wukou-taoxi-1';
-import {ARMY_STYLE,TACTICS,SIGNATURES,doctrine,useTactic} from './army-doctrine.mjs?v=army-1';
+import {mountMissionQuick} from './mission-quick.mjs?v=story-rosters-1';
+import {ARMY_STYLE,TACTICS,SIGNATURES,doctrine,useTactic} from './army-doctrine.mjs?v=story-rosters-1';
 export function mountBattleFocus({getBattle,getSelected,toggleAutoSkill}){
  const $=id=>document.getElementById(id),battle=$('battle'),field=$('field');
  const create=(tag,id,text)=>{const e=document.createElement(tag);if(id)e.id=id;if(text)e.textContent=text;return e};
@@ -42,7 +42,7 @@ export function mountBattleFocus({getBattle,getSelected,toggleAutoSkill}){
  let lastBattle=null,lastNotice='',noticeAt=0;
  return {close,update(b){
   if(b!==lastBattle){lastBattle=b;lastNotice='';$('firstGuide').dataset.lastStep='';close()}
-  const u=getSelected(),army=doctrine(b);style.textContent=ARMY_STYLE[army.army].name+'｜'+ARMY_STYLE[army.army].text;signatureText.textContent=SIGNATURES[u?.heroId]||'選取武將後，可在其所在路使用戰術。';meter.textContent='軍勢 '+Math.floor(army.points)+'/100 · '+(b.time<army.ready?'冷卻 '+Math.ceil(army.ready-b.time)+' 秒':'可下令')+(army.traps.length?' · 伏兵待命':'')+(b.time<army.chargeUntil?' · 全軍突擊中':'');tacticButtons.forEach((e,i)=>e.disabled=!u||b.paused||b.over||!!b.duel||!!b.introPending||army.points<TACTICS[i].cost||b.time<army.ready);auto.hidden=!u?.heroId;auto.disabled=b.paused||b.over||!!b.duel||!!b.introPending;const enabled=!!b.autoSkills?.[u?.heroId];auto.textContent=enabled?'自動技：開':'自動技：關';auto.setAttribute('aria-pressed',String(enabled));details.hidden=!u?.heroId;buttons.commandDrawer.hidden=!u;
+  const u=getSelected(),army=doctrine(b);style.textContent=(b.storyMode?{cao:'曹操軍',shu:'蜀漢軍',sun:'東吳水軍'}[army.army]+'・'+ARMY_STYLE[army.army].name.split('・').at(-1):ARMY_STYLE[army.army].name)+'｜'+ARMY_STYLE[army.army].text;signatureText.textContent=SIGNATURES[u?.heroId]||'選取武將後，可在其所在路使用戰術。';meter.textContent='軍勢 '+Math.floor(army.points)+'/100 · '+(b.time<army.ready?'冷卻 '+Math.ceil(army.ready-b.time)+' 秒':'可下令')+(army.traps.length?' · 伏兵待命':'')+(b.time<army.chargeUntil?' · 全軍突擊中':'');tacticButtons.forEach((e,i)=>e.disabled=!u||b.paused||b.over||!!b.duel||!!b.introPending||army.points<TACTICS[i].cost||b.time<army.ready);auto.hidden=!u?.heroId;auto.disabled=b.paused||b.over||!!b.duel||!!b.introPending;const enabled=!!b.autoSkills?.[u?.heroId];auto.textContent=enabled?'自動技：開':'自動技：關';auto.setAttribute('aria-pressed',String(enabled));details.hidden=!u?.heroId;buttons.commandDrawer.hidden=!u;
   quick.hidden=!u;for(const {source,proxy} of quickButtons){proxy.textContent=source.textContent;proxy.disabled=source.disabled;proxy.title=source.title}
   const option=$('unitSelect').selectedOptions[0];if(option&&u?.heroId){const r=b.heroResources[u.heroId];option.textContent=option.textContent.split(' · MP')[0]+' · MP '+Math.floor(r.mp)+'/60'}
   if(!u&&current?.panel===orders)close();

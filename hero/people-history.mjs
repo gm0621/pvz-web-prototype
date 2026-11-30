@@ -1,4 +1,4 @@
-import {hasPersonMention} from './characters.mjs?v=yuesui-wukou-taoxi-1';
+import {hasPersonMention} from './characters.mjs?v=story-rosters-1';
 
 const sourceLocations=new Map([
  ['https://zh.wikisource.org/wiki/三國志/卷9','https://zh.wikisource.org/wiki/三國志/卷09'],

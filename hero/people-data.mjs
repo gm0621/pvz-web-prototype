@@ -1,11 +1,12 @@
-import {GENERALS} from './roster.mjs?v=yuesui-wukou-taoxi-1';
-import {NOVEL_PAGES,CAMP_LINES} from './novel.mjs?v=yuesui-wukou-taoxi-1';
-import {campConversation} from './camp-talk.mjs?v=yuesui-wukou-taoxi-1';
-import {STORY_TASKS} from './story-play.mjs?v=yuesui-wukou-taoxi-1';
-import {CHAPTER_BACKGROUNDS,STAGE_LEADS} from './prologue.mjs?v=yuesui-wukou-taoxi-1';
-import {STORY_PEOPLE,hasPersonMention} from './characters.mjs?v=yuesui-wukou-taoxi-1';
-import {HEROES,STAGES,chapterInfo,enemyArt,heroesForLevel} from './story.mjs?v=yuesui-wukou-taoxi-1';
-import {FACTIONS,enemyPortrait} from './factions.mjs?v=yuesui-wukou-taoxi-1';
+import {STORY_DEPLOYMENTS} from './story-rosters.mjs?v=story-rosters-1';
+import {ALL_GENERALS} from './roster.mjs?v=story-rosters-1';
+import {NOVEL_PAGES,CAMP_LINES} from './novel.mjs?v=story-rosters-1';
+import {campConversation} from './camp-talk.mjs?v=story-rosters-1';
+import {STORY_TASKS} from './story-play.mjs?v=story-rosters-1';
+import {CHAPTER_BACKGROUNDS,STAGE_LEADS} from './prologue.mjs?v=story-rosters-1';
+import {STORY_PEOPLE,hasPersonMention} from './characters.mjs?v=story-rosters-1';
+import {HEROES,STAGES,chapterInfo,enemyArt,heroesForLevel} from './story.mjs?v=story-rosters-1';
+import {FACTIONS,enemyPortrait} from './factions.mjs?v=story-rosters-1';
 // Child-friendly summaries; comparisons are memory aids, not historical quotations.
 const bios=[
  ['羊獻容','史實人物','在皇宮裡屢次遭到廢立的皇后','她是晉惠帝的皇后。司馬穎掌權後，她被廢去皇后身分。後來宮中局勢再變，她又數次被扶回皇后的位置。','酒紅宮衣、抬起的眉心和向旁看的眼睛，像在留意宮中的消息。','事蹟見《晉書・惠羊后》。'],
@@ -178,7 +179,8 @@ export const PEOPLE=bios.map(([name,kind,title,intro,remember,note])=>{
  for(const [i,stage] of STAGES.entries()){
   const level=i+1;
   const {references,note,adaptation,...story}=stage;
-  const roster=Object.values(heroesForLevel(level)).some(p=>p.name===name);
+  const deployment=STORY_DEPLOYMENTS[level];
+  const roster=deployment?[...deployment.required,...deployment.choices].some(id=>ALL_GENERALS[id]?.name===name):Object.values(heroesForLevel(level)).some(p=>p.name===name);
   // Game design notes list several original bosses together even when only one appears.
   const notes=kind==='遊戲原創'?null:[note,adaptation];
   const text=JSON.stringify([story,notes,NOVEL_PAGES[i],CAMP_LINES[i],STORY_TASKS[i],STAGE_LEADS[i],i<16?CHAPTER_BACKGROUNDS[chapterInfo(level).chapter]:null,campConversation(level,'guanyu',true),campConversation(level,'zhangfei',true)]);

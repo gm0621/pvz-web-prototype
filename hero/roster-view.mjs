@@ -1,10 +1,11 @@
-import {skillButtons} from './skill-preview.mjs?v=hero-chapter-score-1';
-import {campGrowthCard} from './camp-growth.mjs?v=hero-chapter-score-1';
+import {STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=story-rosters-1';
+import {skillButtons} from './skill-preview.mjs?v=story-rosters-1';
+import {campGrowthCard} from './camp-growth.mjs?v=story-rosters-1';
 import {learnedPassives,passiveName} from './passive-feedback.mjs?v=passive-feedback-1';
-import {GENERALS,ALL_GENERALS,DEFAULT_TEAM,SLOTS,heroLevel,growthHint,growthBonuses,nextLesson,activeText,selectedTeam,maxLanes,buyHeroWeapon} from './roster.mjs?v=yuesui-wukou-taoxi-1';
-import {paintPortrait} from './factions.mjs?v=yuesui-wukou-taoxi-1';
-import {HISTORICAL_STAGES} from './history-stages.mjs?v=yuesui-wukou-taoxi-1';
-import {restorationSites} from './history-missions.mjs?v=yuesui-wukou-taoxi-1';
+import {GENERALS,ALL_GENERALS,DEFAULT_TEAM,SLOTS,heroLevel,growthHint,growthBonuses,nextLesson,activeText,selectedTeam,maxLanes,buyHeroWeapon,weaponRank} from './roster.mjs?v=story-rosters-1';
+import {paintPortrait} from './factions.mjs?v=story-rosters-1';
+import {HISTORICAL_STAGES} from './history-stages.mjs?v=story-rosters-1';
+import {restorationSites} from './history-missions.mjs?v=story-rosters-1';
 const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
 export function skillSummary(g,level){const bonus=growthBonuses(g,level);return [...g.skills.map(s=>({...s,type:'active'})),...g.passives].sort((a,b)=>a.level-b.level).map(s=>`${level<s.level?'🔒 Lv.'+s.level:s.type==='active'?'主動':'被動'}｜${s.name}：${s.type==='active'?activeText(g,s,level):s.text}${s.type==='active'?`（${s.mp} MP／${Math.max(1,s.cooldown-(bonus.cooldownReduction||0))} 秒）`:''}`).join('\n')}
 
@@ -29,14 +30,92 @@ function deploymentTip(level){
 
 export function openDeployment({level,progress,save,onStart,onCancel}){
  let dialog=document.getElementById('deployment');if(!dialog){dialog=el('dialog');dialog.id='deployment';dialog.className='deployment';document.body.append(dialog)}
- let lanes=Math.min(maxLanes(level),progress.battleLanes||3),team=selectedTeam(progress.caoTeam).slice(0,lanes);for(const id of Object.keys(GENERALS))if(team.length<lanes&&!team.includes(id))team.push(id);
- dialog.replaceChildren();const title=el('h2','點將出征'),intro=el('p','先選武將，再按「出發」。點技能看介紹與展示；鎖住的招式也能先試看。選將為遊戲搭配，不代表史實到場名單。'),label=el('label','戰線與名額 '),select=el('select');select.setAttribute('aria-label','戰線與出戰名額');for(let n=3;n<=maxLanes(level);n++){const option=el('option',`${n} 路 · ${n} 位武將`);option.value=n;select.append(option)}select.value=lanes;label.append(select);const tip=el('p',deploymentTip(level)),status=el('p'),grid=el('div');grid.className='roster-grid';const error=el('p');error.setAttribute('role','status');const go=el('button','出發 →');go.id='deploymentStart';go.className='gold-button';const cancel=el('button','返回上頁');cancel.className='quiet-button';const cancelDeployment=()=>{dialog.close();onCancel?.()};cancel.onclick=cancelDeployment;dialog.oncancel=event=>{event.preventDefault();cancelDeployment()};
- function render(){status.textContent=`已選 ${team.length} / ${lanes} 位：`+team.map(id=>GENERALS[id].name).join('、');go.disabled=team.length!==lanes;grid.replaceChildren(...Object.entries(GENERALS).map(([id,g])=>{const card=el('article'),img=el('img');paintPortrait(img,g);img.alt=g.name;const h=progress.heroGrowth[id],lv=heroLevel(h.xp),name=el('h3',`${g.name} · ${g.role}`),stats=el('p',`Lv.${lv} · 經驗 ${h.xp} · 兵器 ${h.weapon}/3 · MP 60 · ${growthHint(g,h.xp)}`),skills=el('details');skills.className='deployment-skill-picker';skills.append(el('summary','技能介紹與展示 ▸'),skillButtons(id,g,lv));const button=el('button',team.includes(id)?'已選 ✓':'選擇');button.dataset.choose=id;button.setAttribute('aria-pressed',team.includes(id));button.disabled=!team.includes(id)&&team.length>=lanes;button.onclick=()=>{team=team.includes(id)?team.filter(x=>x!==id):[...team,id];render()};card.append(img,name,stats,skills,button);return card}))}
- select.onchange=()=>{lanes=Number(select.value);team=team.slice(0,lanes);render()};go.onclick=()=>{if(team.length!==lanes)return;const old=progress.caoTeam,oldLanes=progress.battleLanes;progress.caoTeam=[...team];progress.battleLanes=lanes;if(!save()){progress.caoTeam=old;progress.battleLanes=oldLanes;error.textContent='無法保存選將，請重試；原隊伍未變動。';return}dialog.close();onStart()};dialog.append(title,intro,label,tip,status,grid,error,go,cancel);render();dialog.showModal();dialog.scrollTop=0;
+ const config=STORY_DEPLOYMENTS[level];
+ const generals=config?[...config.required,...config.choices]:Object.keys(GENERALS);
+ const defaults=config?storyLineup(level,progress.storyTeams[level]):null;
+ let lanes=defaults?.lanes??Math.min(maxLanes(level),progress.battleLanes||3);
+ let count=defaults?.count??lanes;
+ let team=defaults?.team??selectedTeam(progress.caoTeam).slice(0,count);
+ for(const id of generals)if(team.length<count&&!team.includes(id))team.push(id);
+ const required=new Set(config?.required);
+ dialog.replaceChildren();
+ const title=el('h2','點將出征');
+ const intro=el('p','點技能看介紹與展示。候選武將是遊戲搭配，劇情主將會固定在隊伍裡。');
+ const status=el('p'),grid=el('div');grid.className='roster-grid';
+ const error=el('p');error.setAttribute('role','status');
+ const go=el('button','出發 →');go.id='deploymentStart';go.className='gold-button';
+ const cancel=el('button','返回上頁');cancel.className='quiet-button';
+ const cancelDeployment=()=>{dialog.close();onCancel?.()};
+ cancel.onclick=cancelDeployment;
+ dialog.oncancel=event=>{event.preventDefault();cancelDeployment()};
+ function select(labelText,options,value,text,change){
+  const label=el('label',labelText+' '),input=el('select');
+  input.setAttribute('aria-label',labelText);
+  for(const option of options){const node=el('option',text(option));node.value=option;input.append(node)}
+  input.value=value;
+  input.onchange=()=>{change(Number(input.value));render()};
+  label.append(input);return label;
+ }
+ const lanesLabel=select(config?'戰線數':'戰線與出戰名額',config?.lanes??Array.from({length:maxLanes(level)-2},(_,i)=>i+3),lanes,
+  n=>config?`${n} 路`:`${n} 路 · ${n} 位武將`,n=>{lanes=n;if(!config){count=n;team=team.slice(0,count)}});
+ const sizeLabel=config?select('武將名額',config.sizes,count,n=>`${n} 位武將`,n=>{count=n;team=team.slice(0,count)}):null;
+ const cards=generals.map(id=>{
+  const g=ALL_GENERALS[id],card=el('article'),img=el('img');
+  paintPortrait(img,g);img.alt=g.name;
+  const h=progress.heroGrowth[id],lv=heroLevel(h.xp);
+  const name=el('h3',`${g.name} · ${g.role}`);
+  const stats=el('p',`Lv.${lv} · 經驗 ${h.xp} · 兵器 ${weaponRank(progress,id)}/3 · MP 60 · ${growthHint(g,h.xp)}`);
+  const skills=el('details');skills.className='deployment-skill-picker';
+  skills.append(el('summary','技能介紹與展示 ▸'),skillButtons(id,g,lv));
+  const button=el('button');button.dataset.choose=id;
+  button.onclick=()=>{team=team.includes(id)?team.filter(x=>x!==id):[...team,id];render()};
+  card.append(img,name,stats,skills,button);grid.append(card);
+  return {id,button};
+ });
+ function render(){
+  status.textContent=`已選 ${team.length} / ${count} 位：`+team.map(id=>ALL_GENERALS[id].name).join('、');
+  go.disabled=team.length!==count;
+  for(const {id,button} of cards){
+   const selected=team.includes(id),fixed=required.has(id);
+   button.textContent=fixed?'劇情出戰':selected?'已選 ✓':'選擇';
+   button.disabled=fixed||(!selected&&team.length>=count);
+   button.setAttribute('aria-pressed',String(selected));
+  }
+ }
+ go.onclick=()=>{
+  if(team.length!==count)return;
+  const old=config?progress.storyTeams[level]:{team:progress.caoTeam,lanes:progress.battleLanes};
+  if(config)progress.storyTeams[level]={team:[...team],lanes,count};
+  else{progress.caoTeam=[...team];progress.battleLanes=lanes}
+  if(!save()){
+   if(config){if(old)progress.storyTeams[level]=old;else delete progress.storyTeams[level]}
+   else{progress.caoTeam=old.team;progress.battleLanes=old.lanes}
+   error.textContent='無法保存選將，請重試；原隊伍未變動。';return;
+  }
+  dialog.close();onStart();
+ };
+ dialog.append(title,intro,lanesLabel);
+ if(sizeLabel)dialog.append(sizeLabel);
+ dialog.append(el('p',config?.briefing??deploymentTip(level)),status,grid,error,go,cancel);
+ render();dialog.showModal();dialog.scrollTop=0;
 }
-export function renderHeroCamp({progress,save,shop,refresh}){
- const root=document.getElementById('campHeroes');root.replaceChildren(...Object.entries(GENERALS).map(([id,g])=>{const h=progress.heroGrowth[id];return campGrowthCard(id,g,h.xp,h.weapon,skillSummary(g,heroLevel(h.xp)))}));
- if(shop!=='weapons')return;document.getElementById('shopGoods').replaceChildren(...Object.entries(GENERALS).map(([id,g])=>{const card=el('article');card.className='goods-card';const rank=progress.heroGrowth[id].weapon,button=el('button',rank===3?'已滿':`購買 · ${(rank+1)*60} 軍資`);button.className='gold-button';button.dataset.buyHero=id;if(DEFAULT_TEAM.includes(id))button.dataset.buy=SLOTS[DEFAULT_TEAM.indexOf(id)];button.disabled=rank===3||progress.coins<(rank+1)*60;button.onclick=()=>{const message=buyHeroWeapon(progress,id,save);document.getElementById('campMessage').textContent=message||g.name+'兵器已強化並裝備！';refresh()};card.append(el('h4',g.name+'・兵器整備'),el('p',`只強化${g.name}的普通攻擊，每級 +4；不提升技能傷害。`),el('small',`已強化 ${rank} / 3`),button);return card}))
+export function renderHeroCamp({progress,save,shop,refresh,ids=Object.keys(GENERALS),storyMode=false}){
+ const root=document.getElementById('campHeroes');
+ root.replaceChildren(...ids.map(id=>{
+  const g=ALL_GENERALS[id],h=progress.heroGrowth[id];
+  return campGrowthCard(id,g,h.xp,weaponRank(progress,id),skillSummary(g,heroLevel(h.xp)));
+ }));
+ if(shop!=='weapons')return;
+ document.getElementById('shopGoods').replaceChildren(...ids.map(id=>{
+  const g=ALL_GENERALS[id],card=el('article'),rank=weaponRank(progress,id);
+  const button=el('button',rank===3?'已滿':`購買 · ${(rank+1)*60} 軍資`);
+  button.className='gold-button';button.dataset.buyHero=id;
+  if(!storyMode&&DEFAULT_TEAM.includes(id))button.dataset.buy=SLOTS[DEFAULT_TEAM.indexOf(id)];
+  button.disabled=rank===3||progress.coins<(rank+1)*60;
+  button.onclick=()=>{const message=buyHeroWeapon(progress,id,save);document.getElementById('campMessage').textContent=message||g.name+'兵器已強化並裝備！';refresh()};
+  card.append(el('h4',g.name+'・兵器整備'),el('p','每級提升這位武將的普通攻擊，技能傷害照原值計算。'),el('small',`已強化 ${rank} / 3`),button);
+  return card;
+ }));
 }
 export function mountActiveSkills({getBattle,cast,refresh,getSelected}){
  const root=el('section');root.id='activeSkills';root.setAttribute('aria-label','目前武將技能');document.getElementById('cards').before(root);

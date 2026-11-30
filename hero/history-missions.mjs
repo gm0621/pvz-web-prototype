@@ -1,9 +1,9 @@
-import {HISTORICAL_STAGES} from './history-stages.mjs?v=yuesui-wukou-taoxi-1';
-import {FACTIONS,factionFor} from './factions.mjs?v=yuesui-wukou-taoxi-1';
+import {HISTORICAL_STAGES} from './history-stages.mjs?v=story-rosters-1';
+import {FACTIONS,factionFor} from './factions.mjs?v=story-rosters-1';
 import {OUTPOSTS,RAID_POINTS,OUTPOST_SECONDS,outpostLane,pointCompleted,nextOutpost,canIgniteRaid,igniteRaid,stepOutposts,selectOutpost,passWave,passLane,thirdWaveStarted,hasFireRoutes,canClearFire,clearFireLane,GATE_MAX,hasGate,hasOutposts,channelHazard,channelName,fleetChannel,fleetStatus,canRepairGate,repairGate,selectFleetChannel,siegeLane,stepFleet} from './field-missions.mjs?v=yuesui-wukou-taoxi-1';
 import {PEACH_HEROES} from './hero-base.mjs?v=passive-feedback-1';
 const defaultRetreatSlots=['liubei','zhangfei'];
-const retreatSlots=battle=>HISTORICAL_STAGES[battle.level-17]?.retreatKeys||defaultRetreatSlots;
+const retreatSlots=battle=>battle.retreatSlots||HISTORICAL_STAGES[battle.level-17]?.retreatKeys||defaultRetreatSlots;
 const retreatRoster=battle=>battle.roster||FACTIONS[factionFor(battle.level)]?.heroes||PEACH_HEROES;
 const aliveInSlot=(battle,key)=>battle.allies.some(unit=>unit.key===key&&unit.hp>0);
 export function retreatPartyNames(battle,{missingOnly=false}={}){
@@ -11,7 +11,7 @@ export function retreatPartyNames(battle,{missingOnly=false}={}){
  return retreatSlots(battle).filter(key=>!missingOnly||!aliveInSlot(battle,key)).map(key=>roster[key].name);
 }
 export function retreatRallyHint(battle){
- const required=HISTORICAL_STAGES[battle.level-17]?.retreatKeys;
+ const required=battle.retreatSlots||HISTORICAL_STAGES[battle.level-17]?.retreatKeys;
  if(!required?.length)return '';
  const ahead=battle.allies.filter(unit=>unit.hp>0&&unit.x>.18&&required.includes(unit.key));
  const roster=retreatRoster(battle);

@@ -1,4 +1,4 @@
-import {mapPersonSvg} from './characters.mjs?v=yuesui-wukou-taoxi-1';
+import {mapPersonSvg} from './characters.mjs?v=story-rosters-1';
 
 const standardHeight=304,dualHeight=374;
 
