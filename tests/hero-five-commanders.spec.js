@@ -179,16 +179,6 @@ for(const {level,lanes,id,name,skill,remove,add,next,first,carry,route,mapRole,f
   await tap('#resumeBtn');
   await advance(100);
   await expect(coaching).toBeVisible();
-  const state=()=>read(()=>({hp:commanderBattle.allies[0].hp,mp:commanderBattle.heroResources.dongjue.mp,ordered:commanderBattle.mission.ordered}));
-  const before=await state();
-  await tap('#retreatCoaching');
-  const skill=page.locator('#activeSkills [data-skill-hero="dongjue"] [data-skill="0"]');
-  await expect(skill).toBeFocused();
-  await expect(skill).toContainText('照看傷兵');
-  expect(await state()).toEqual(before);
-  await tap('#activeSkills [data-skill="0"]');
-  expect((await state()).mp).toBe(before.mp-20);
-  await expect(coaching).toBeHidden();
  }
 
  await tap('#battleMenuButton');
@@ -253,7 +243,10 @@ for(const {level,lanes,id,name,skill,remove,add,next,first,carry,route,mapRole,f
     await advance(500);
     expect(await read(()=>commanderBattle.spawned)).toBe(8);
     await expect(page.locator('#pauseTitle')).toHaveText('戰局暫停中');
-    if(mapRole)await read(()=>{commanderBattle.allies[0].x=.42});
+    if(mapRole){
+     await page.locator('#battleSpeed').selectOption('0.75');
+     await read(()=>{commanderBattle.allies[0].x=.42});
+    }
     await tap('#resumeBtn');
    }
    await advance(35);
@@ -262,8 +255,11 @@ for(const {level,lanes,id,name,skill,remove,add,next,first,carry,route,mapRole,f
   }
   if(retreat){
    if(mapRole){
-    const overlay=page.locator('#pauseOverlay'),clock=()=>read(()=>commanderBattle.time);
+    const overlay=page.locator('#pauseOverlay'),coaching=page.locator('#retreatCoaching');
+    const clock=()=>read(()=>commanderBattle.time);
+    await expect(page.locator('#battleSpeed')).toHaveValue('0.75');
     await expect(overlay).toBeVisible();
+    await expect(coaching).toBeHidden();
     await expect(overlay).toContainText('第三波追兵到了，可以撤離！');
     await expect(page.locator('#pauseRoutes')).toContainText('第 1路');
     await expect(page.locator('#resumeBtn')).toBeFocused();
@@ -277,16 +273,31 @@ for(const {level,lanes,id,name,skill,remove,add,next,first,carry,route,mapRole,f
     await advance(35);
     expect(await read(()=>commanderBattle.spawned)).toBe(10);
     await expect(overlay).toBeHidden();
+    await expect(coaching).toContainText('董厥可以幫忙回血');
+    const state=()=>read(()=>({hp:commanderBattle.allies[0].hp,mp:commanderBattle.heroResources.dongjue.mp,ordered:commanderBattle.mission.ordered}));
+    const before=await state();
+    await tap('#retreatCoaching');
+    const skill=page.locator('#activeSkills [data-skill-hero="dongjue"] [data-skill="0"]');
+    await expect(skill).toBeFocused();
+    await expect(skill).toContainText('照看傷兵');
+    expect(await state()).toEqual(before);
+    await tap('#activeSkills [data-skill="0"]');
+    const healed=await state();
+    expect(healed.hp).toBeGreaterThan(before.hp);
+    expect(healed.mp).toBe(before.mp-20);
+    expect(healed.ordered).toBe(false);
+    await expect(coaching).toBeHidden();
    }
    await expect(page.locator('#missionQuickAction')).toHaveText('全軍撤離');
    if(level!==118)await deploy('archer',1);
    await read(()=>{const b=commanderBattle;b.nextSpawn=Infinity;b.allies[0].x=.42;b.allies.find(u=>u.key==='archer').x=.8});
    await tap('#missionQuickAction');
-   await advance(2300);
+   const retreatPace=mapRole?2/.75:1;
+   await advance(Math.round(2300*retreatPace));
    expect(await read(()=>commanderBattle.allies[0].x)).toBeLessThanOrEqual(.18);
    expect(await read(()=>commanderBattle.allies.find(u=>u.key==='archer').x)).toBeGreaterThan(.18);
    await expect(page.locator('#result')).toBeHidden();
-   await advance(5900);
+   await advance(Math.round(5900*retreatPace));
   }else{
    await expect(quick).toContainText('清退剩下');
    await expect(page.locator('#result')).toBeHidden();
@@ -326,6 +337,7 @@ for(const {level,lanes,id,name,skill,remove,add,next,first,carry,route,mapRole,f
  await tap('#storySkip');
  await expect(page.locator('#storyTitle')).toHaveText(next);
  await page.reload();
+ if(mapRole)await expect(page.locator('#battleSpeed')).toHaveValue('0.75');
  expect((await save()).storyTeams[level].team).toContain(add);
  expect((await save()).heroGrowth[id]).toEqual({xp:50,weapon:2});
  async function replay(chapter,replayLevel){
@@ -459,6 +471,7 @@ test('slow play and key moment settings persist without changing progress',async
  await jump('#battleMenuClose');
  await page.clock.runFor(100);
  await expect(page.locator('#pauseOverlay')).toBeHidden();
+ expect(await storage(pauseKey)).toBe('on');
  await speed.selectOption('1.5');
  await expect(speed).toHaveValue('1.5');
  expect(await storage(speedKey)).toBe('0.75');
@@ -467,4 +480,7 @@ test('slow play and key moment settings persist without changing progress',async
  await page.evaluate(k=>{window.blockSpeedWrite=false;localStorage.setItem(k,'invalid')},speedKey);
  await page.reload();
  await expect(speed).toHaveValue('1');
+ await start();
+ await jump('#battleMenuButton');
+ await expect(pauseSetting).toHaveAttribute('aria-pressed','true');
 });

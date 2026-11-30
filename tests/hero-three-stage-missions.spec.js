@@ -72,6 +72,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
  const waveLanes=[0,laneTotal-1,Math.floor(laneTotal/2)];
  const savedRecordLevel=Math.min(20,level-1);
  const cargo=kind==='supply',defense=kind==='defense',withdrawal=kind==='withdrawal',maicheng=level===82;
+ const keyMoment=[119,122].includes(level);
  const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  page.on('requestfailed',request=>{
@@ -93,7 +94,8 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
  await expect(continueStory).toBeEnabled();
  await page.clock.pauseAt(await page.evaluate(()=>Date.now()+650));
  const tap=css=>page.locator(css).tap();
- const advance=ms=>page.clock.runFor(ms);
+ let slowBattle=false;
+ const advance=ms=>page.clock.runFor(slowBattle?Math.round(ms*2/.75):ms);
  const save=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),saveKey);
  const lanes=page.locator('.lane'),quick=page.locator('#missionQuickAction'),objective=page.locator('#missionQuick p');
  const result=page.locator('#result'),skillIntro=page.locator('#skillIntro[open]');
@@ -158,7 +160,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
   let departure=0;
   const warnings=new Set(),litRoutes=new Set(),enemyRoutes=new Map();
   const waveText=page.locator('#waveText');
-  const keyMoment=[119,122].includes(level),reminder=page.locator('#pauseOverlay[data-reminder]');
+  const reminder=page.locator('#pauseOverlay[data-reminder]');
   let reminders=0;
   const positions=laneTotal===3?['上','下','中']:waveLanes.map(lane=>`第 ${lane+1}`);
   const cart=page.locator('#supplyCart');
@@ -171,8 +173,13 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
   }
   if(withdrawal)await expect(buttons('retreat')).toBeDisabled();
   for(let i=0;i<135&&!await result.isVisible();i++){
+   if(keyMoment&&!slowBattle&&/ 8 \/ 12$/.test(await waveText.textContent())){
+    await page.locator('#battleSpeed').selectOption('0.75');
+    slowBattle=true;
+   }
    if(keyMoment&&await reminder.isVisible()){
     reminders++;
+    await expect(page.locator('#battleSpeed')).toHaveValue('0.75');
     await expect(waveText).toHaveText(/ 9 \/ 12$/);
     await expect(quick).toBeDisabled();
     const positions=await page.locator('#units .ally').evaluateAll(units=>units.map(unit=>unit.style.left));
@@ -319,6 +326,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
    if(!retreated)await reinforce(escorted);
    await advance(1000);
   }
+  slowBattle=false;
   await expect(result).toBeVisible();
   await expect(result).toHaveAttribute('data-outcome','victory');
   if(resultTitle)await expect(page.locator('#resultTitle')).toHaveText(resultTitle);
@@ -421,6 +429,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
   if(bonusButton)await expect(page.locator(`#${bonusButton}Progress`)).toContainText(`${bonusClears} /`);
   else await expect(page.locator('#homeProgress')).toContainText(next);
   expect(await save()).toEqual(progress);
+  if(keyMoment)await expect(page.locator('#battleSpeed')).toHaveValue('0.75');
  }
 
  await continueStory.tap();
