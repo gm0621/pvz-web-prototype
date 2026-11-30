@@ -4,7 +4,7 @@ const entry=process.env.HERO_TEST_ENTRY||'/hero/';
 const saveKey='heroLegendProgress_v1';
 const stages=[
  {level:138,kind:'defense',chapter:24,title:'西陵守圍',terrain:'pass-defense',ending:'陸抗拿回西陵，晉軍撤退',next:'襄陽交印',resultTitle:'西陵守備完成'},
- {level:121,kind:'supply',stops:['山口','谷道','沓中營地'],chapter:21,title:'侯和退屯',terrain:'',ending:'姜維在侯和失利後留駐沓中',next:'沓中脫身'},
+ {level:121,kind:'supply',stops:['山口','谷道','沓中營地'],chapter:21,title:'侯和退屯',terrain:'',ending:'姜維在侯和失利後留駐沓中',next:'沓中脫身',campGuest:'姜維',nextMission:'第 1／3 波',nextWithRoster:true,nextTeam:['jiangwei','liaohua','zhangyi']},
  {level:82,kind:'withdrawal',chapter:14,title:'麥城出走',terrain:'pass-defense',ending:'關羽、關平出走途中被潘璋部下馬忠擒獲',next:'成都即位',resultTitle:'離開麥城'},
  {level:146,kind:'defense',chapter:25,title:'楊駿之變',terrain:'pass-defense',ending:'楊駿被殺',next:'汝南王入朝',resultTitle:'街巷守備完成',bonusButton:'homeExtra',bonusClears:4},
  {level:110,kind:'supply',stops:['山路口','接應站','涪縣營地'],chapter:19,title:'涪城轉運',terrain:'',ending:'補給送到涪縣',next:'興勢守關'},
@@ -182,6 +182,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
   }
   await page.locator('#battleSpeed').selectOption('2');
   let sent=0,escorted=0,retreated=false,forward=false,paused=false;
+  let cargoPauses=0;
   const remainingCounts=new Set();
   let departure=0;
   const warnings=new Set(),litRoutes=new Set(),enemyRoutes=new Map();
@@ -232,12 +233,18 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
     await expect(quick).toHaveText('查看任務');
    }
    if(cargo&&sent>escorted&&text.includes('糧車前進中')){
-    if(!paused){
+    if(!paused||level===121){
      await pause();
      const frozen=await distance(cart);
+     if(level===121){
+      await expect(quick).toBeDisabled();
+      await expect(page.locator('#missionObjective')).toContainText('已暫停');
+     }
      await advance(1800);
      expect(await distance(cart)).toBe(frozen);
      await resume();
+     if(level===121)expect(await distance(cart)).toBeGreaterThan(frozen);
+     cargoPauses++;
      paused=true;
     }
     const road=sent-1;
@@ -375,6 +382,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
   if(cargo){
    expect(sent).toBe(3);
    expect(escorted).toBe(3);
+   if(level===121)expect(cargoPauses).toBe(3);
    await expect(page.locator('#units .enemy')).toHaveCount(0);
    if(!peaceful)await expect(page.locator('#waveText')).toContainText('已全數出現');
    await expect(page.locator('#missionObjective')).toContainText('軍糧 3／3 批');
@@ -411,6 +419,7 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
    await expect(page.locator('#campTalkName')).toHaveText(campGuest);
    if(level===119)await expect(page.locator('#campTalkText')).toContainText('快點清各隊回來多少人');
    if(level===120)await expect(page.locator('#campTalkText')).toContainText('前面還守得很嚴');
+   if(level===121)await expect(page.locator('#campTalkText')).toContainText('每一批都要派友軍一路護送');
    await expect(page.locator('#campTalkPortrait')).toHaveAttribute('alt',campGuest);
    await expect(page.locator('#campTalkText')).not.toBeEmpty();
    await tap('#campTalkNext');
@@ -528,4 +537,53 @@ for(const stage of stages)test(`stage ${stage.level} clears and replays from an 
  expect(replay.battleRecords[level]).toBeLessThanOrEqual(first.battleRecords[level]);
  await checkReload(next,replay);
  expect(errors).toEqual([]);
+});
+
+test('stage 121 awaits the last enemy after the third cart arrives',async({page})=>{
+ await page.addInitScript(key=>{
+  localStorage.setItem(key,JSON.stringify({completed:120,coins:150,weapons:{guanyu:2},inventory:{grain:2}}));
+  Element.prototype.requestFullscreen=undefined;
+ },saveKey);
+ await page.route('**/hero/engine.mjs?*',async route=>{
+  const response=await route.fetch();
+  await route.fulfill({response,body:(await response.text()).replace('return {level,mission:','return window.houheBattle={level,mission:')});
+ });
+ await page.clock.install();
+ await page.goto(entry);
+ await expect(page.locator('#homeProgress')).toContainText('下一站：侯和退屯',{timeout:30000});
+ const tap=selector=>page.locator(selector).tap();
+ const save=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),saveKey);
+ await tap('#startBtn');
+ await tap('#storySkip');
+ await expect(page.locator('#battle')).toBeVisible({timeout:45000});
+ await page.clock.pauseAt(await page.evaluate(()=>Date.now()+500));
+ const before=await save();
+ await page.evaluate(()=>{
+  const b=window.houheBattle;
+  b.spawned=12;
+  b.bossSpawned=true;
+  b.nextSpawn=Infinity;
+  b.enemies=[{id:90001,lane:0,x:.32,hp:12,maxHp:12,speed:0,damage:0,rate:1000,lastAttack:1000}];
+  Object.assign(b.mission,{delivered:2,inTransit:true,charge:7.9});
+ });
+ const deployArcher=async lane=>{
+  await tap('#cards [data-hero=archer]');
+  const road=page.locator('#lanes .lane').nth(lane);
+  const width=await road.evaluate(node=>node.clientWidth);
+  await road.tap({position:{x:Math.round(width*.6),y:25}});
+ };
+ await deployArcher(2);
+ await page.clock.runFor(400);
+ await expect(page.locator('#missionObjective')).toContainText('軍糧 3／3 批 · 任務已完成，清退剩餘敵軍後過關');
+ await expect(page.locator('#units .enemy')).toHaveCount(1);
+ await expect(page.locator('#result')).toBeHidden();
+ expect(await save()).toEqual(before);
+
+ await page.clock.runFor(5200);
+ await deployArcher(0);
+ await page.clock.runFor(1800);
+ await expect(page.locator('#units .enemy')).toHaveCount(0);
+ await expect(page.locator('#result')).toHaveAttribute('data-outcome','victory');
+ await expect(page.locator('#resultEarned')).toHaveText('+80');
+ expect(await save()).toMatchObject({completed:121,coins:230,weapons:{guanyu:2},inventory:{grain:2}});
 });
