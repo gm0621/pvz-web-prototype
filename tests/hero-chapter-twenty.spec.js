@@ -859,38 +859,45 @@ test('stage 115 preserves each supply batch and saves the transition to stage 11
  expect(errors).toEqual([]);
 });
 
-test('stage 117 cannot settle an empty retreat and accepts a single surviving soldier',async({page,hasTouch})=>{
+for(const [level,title] of [[117,'南安糧盡'],[118,'洮西收兵']])test(`stage ${level} cannot settle an empty retreat and accepts a single surviving soldier`,async({page,hasTouch})=>{
  const entry=process.env.HERO_TEST_ENTRY||'/hero/';
  const press=(selector,options)=>hasTouch?page.locator(selector).tap(options):page.locator(selector).click(options);
  const advance=ms=>page.clock.runFor(ms);
  const save=()=>page.evaluate(key=>localStorage.getItem(key),saveKey);
- await page.addInitScript(key=>{
-  localStorage.setItem(key,JSON.stringify({completed:116,coins:150,weapons:{guanyu:2},inventory:{grain:2}}));
+ await page.addInitScript(({key,level})=>{
+  localStorage.setItem(key,JSON.stringify({completed:level-1,coins:150,weapons:{guanyu:2},inventory:{grain:2}}));
   Element.prototype.requestFullscreen=undefined;
- },saveKey);
+ },{key:saveKey,level});
  await page.route('**/hero/engine.mjs?*',async route=>{
   const response=await route.fetch();
-  await route.fulfill({response,body:(await response.text()).replace('return {level,mission:','return window.nananBattle={level,mission:')});
+  await route.fulfill({response,body:(await response.text()).replace('return {level,mission:','return window.emptyRetreatBattle={level,mission:')});
  });
  await page.clock.install({time:new Date('2026-11-30T04:00:00Z')});
  await page.goto(entry);
- const before=await save(),quick=page.locator('#missionQuickAction'),result=page.locator('#result');
+ const quick=page.locator('#missionQuickAction'),result=page.locator('#result');
  await press('#startBtn');
- await expect(page.locator('#storyTitle')).toHaveText('南安糧盡');
+ await expect(page.locator('#storyTitle')).toHaveText(title);
  await press('#storySkip');
+ if(level===118)await press('#deploymentStart');
  await expect(page.locator('#battle')).toBeVisible({timeout:45000});
  await page.clock.pauseAt(await page.evaluate(()=>Date.now()+500));
+ const before=await save();
  await page.evaluate(()=>{
-  const b=window.nananBattle;
+  const b=window.emptyRetreatBattle;
   b.spawned=8;
   b.nextSpawn=Infinity;
  });
  await advance(100);
  await expect(page.locator('#missionChoices [data-action=retreat]')).toBeDisabled();
  await expect(quick).toHaveText('查看任務');
- await page.evaluate(()=>{const b=window.nananBattle;b.nextSpawn=b.time});
+ await page.evaluate(()=>{const b=window.emptyRetreatBattle;b.nextSpawn=b.time});
  await advance(100);
- expect(await page.evaluate(()=>window.nananBattle.spawned)).toBe(9);
+ expect(await page.evaluate(()=>window.emptyRetreatBattle.spawned)).toBe(9);
+ if(level===118){
+  await expect(page.locator('#pauseOverlay[data-reminder]')).toBeVisible();
+  await press('#resumeBtn');
+  await advance(100);
+ }
  await expect(quick).toHaveText('全軍撤離');
  await press('#missionQuickAction');
  await advance(400);
@@ -910,5 +917,5 @@ test('stage 117 cannot settle an empty retreat and accepts a single surviving so
  await expect(result).toBeVisible();
  await expect(result).toHaveAttribute('data-outcome','victory');
  await expect(page.locator('#resultEarned')).toHaveText('+80');
- expect(JSON.parse(await save())).toMatchObject({completed:117,coins:230,weapons:{guanyu:2},inventory:{grain:2}});
+ expect(JSON.parse(await save())).toMatchObject({completed:level,coins:230,weapons:{guanyu:2},inventory:{grain:2}});
 });

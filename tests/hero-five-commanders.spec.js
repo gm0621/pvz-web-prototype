@@ -272,10 +272,12 @@ for(const {level,lanes,id,name,skill,remove,add,next,first,carry,route,mapRole,f
     await advance(1800);
     expect(await clock()).toBe(frozen);
     await tap('#resumeBtn');
-    await read(()=>{commanderBattle.nextSpawn=commanderBattle.time});
-    await advance(35);
-    expect(await read(()=>commanderBattle.spawned)).toBe(10);
-    await expect(overlay).toBeHidden();
+    for(let spawned=10;spawned<=(level===118?12:10);spawned++){
+     await read(()=>{commanderBattle.nextSpawn=commanderBattle.time});
+     await advance(35);
+     expect(await read(()=>commanderBattle.spawned)).toBe(spawned);
+     await expect(overlay).toBeHidden();
+    }
     if(effect!=='heal'){
      await page.evaluate(id=>{
       const b=commanderBattle,unit=b.allies.find(u=>u.heroId===id);
