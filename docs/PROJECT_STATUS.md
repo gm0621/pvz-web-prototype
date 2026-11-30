@@ -20,6 +20,14 @@ npm run test:hero:engine
 npx playwright test --config=playwright.hero-input.config.js
 ```
 
+## 2026-11-30 武將短示範與撤離接應提示
+
+- 本機功能提交 `a13d52d`，分支 `codex/hero-teamwork-tips`，資源版本 `teamwork-tips-1`。正式遊戲與圖鑑版本目前為 `e5914aa`。
+- 點將卡加入「看一招」，直接示範第一個主動技能，使用獨立練習場。姜維、張翼、廖化、董厥各加一句選將提示，細節收在「全部技能」。
+- 第 119、122 關依同路傷勢、第三波追兵、武將 MP 和冷卻顯示一則接應提示。提供停步、護盾、推退或回血建議，技能由玩家操作。選將、任務及存檔沿用既有規則。
+- 董厥與吾彥的頭像原先誤用四格素材，已從原始 ImageGen 圖分別匯出左上、左下的單人圖。詳見人物頭像紀錄。
+- 460 項引擎測試與 17 項本機手機、平板瀏覽器測試通過，包含 320×568、390×844、820×1180 直向與 667×375 橫向。核對彈窗播放、回焦、存檔、提示與暫停、撤離、營地和圖鑑。
+
 ## 2026-11-30 段谷與沓中流程複測
 
 - 確認正式遊戲與圖鑑資源維持 `e5914aa`。複測提交 `e4ede84` 已完成 Pages 部署。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=e5914aa) · [人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=e5914aa) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46342498802)
