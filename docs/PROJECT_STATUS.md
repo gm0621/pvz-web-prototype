@@ -20,6 +20,13 @@ npm run test:hero:engine
 npx playwright test --config=playwright.hero-input.config.js
 ```
 
+## 2026-11-30 洮西三隊使者與陰平迎將銜接複測
+
+- 第 114 → 115 關複測提交 `9e74b48` 已部署。正式遊戲程式版本為 `d0d7444`。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=9e74b48) · [部署紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46374513413)
+- 逐隊測換路，三隊使者都保留原進度及橫向位置。護衛換到鄰路後，使者原地等候，護衛調回後接續。每隊都測暫停凍結進度及路線按鈕，繼續後從原位置前進。
+- 首勝流程延後第一波以便逐隊驗證，接回三隊後仍須等 12 名敵兵出場並清退餘兵。重玩採正常敵軍時序。首勝發放 80 軍資，重玩發放本場經驗；重整後進度、軍資、兵器、糧袋、營地藥包與最佳成績均保留。
+- 首勝和重玩均經姜維營地對話與戰後故事接第 115 關「陰平迎將」，首勝另確認夏侯霸行軍圖與軍糧任務能進場。463 項引擎測試通過，320×568 Chromium、390×844 WebKit、820×1180 WebKit 的本機與正式站觸控流程各三項通過。
+
 ## 2026-11-30 涪城三處整備與洮西接應銜接複測
 
 - 第 113 → 114 關複測提交 `8998a3b` 已部署。正式遊戲程式版本為 `d0d7444`。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=8998a3b) · [部署紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46373406471)
