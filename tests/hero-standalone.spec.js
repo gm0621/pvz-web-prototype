@@ -5,7 +5,8 @@ async function battle(page){await open(page);await page.locator('#startBtn').cli
 test('hero game has its own small home and loads no zombie, account or shop systems',async({page})=>{
  const requests=[],errors=[];page.on('request',r=>requests.push(r.url()));page.on('pageerror',e=>errors.push(e.message));
  await open(page);await expect(page).toHaveTitle('英雄演義｜桃園同心');
- await expect(page.locator('#home')).toContainText('桃園結義');
+ await expect(page.locator('#home .home-lead')).toHaveText('從一片桃園，走進三國。');
+ await expect(page.locator('#startBtn')).toBeEnabled();
  await expect(page.locator('#chapterPicker')).not.toHaveAttribute('open','');await expect(page.locator('#visitCamp')).toHaveCount(0);
  await expect(page.locator('#chapterDots button')).toHaveCount(172);
  expect(requests.some(url=>/supabase|js\/app.js|js\/cloud.js|js\/shop.js|js\/romance-game.js/.test(url))).toBe(false);

@@ -509,3 +509,4 @@ function toggleKeyMomentPause(){
  return keyMomentPause;
 }
 battleFocus=mountBattleFocus({getBattle:()=>battle,getSelected:selectedUnit,selectUnit:selectBattleUnit,toggleAutoSkill,keyMomentPause,toggleKeyMomentPause});
+$('startBtn').disabled=false;

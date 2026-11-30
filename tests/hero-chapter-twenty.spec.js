@@ -873,7 +873,21 @@ for(const [level,title] of [[117,'南安糧盡'],[118,'洮西收兵']])test(`sta
   await route.fulfill({response,body:(await response.text()).replace('return {level,mission:','return window.emptyRetreatBattle={level,mission:')});
  });
  await page.clock.install({time:new Date('2026-11-30T04:00:00Z')});
- await page.goto(entry);
+ let allowApp;
+ const appReady=new Promise(resolve=>{allowApp=resolve});
+ await page.route('**/hero/app.mjs?*',async route=>{
+  await appReady;
+  await route.continue();
+ });
+ await page.goto(entry,{waitUntil:'commit'});
+ try{
+  await expect(page.locator('#startBtn')).toHaveText('載入遊戲…');
+  await expect(page.locator('#startBtn')).toBeDisabled();
+ }finally{
+  allowApp();
+ }
+ await expect(page.locator('#homeProgress')).toContainText(`下一站：${title}`,{timeout:30000});
+ await expect(page.locator('#startBtn')).toBeEnabled();
  const quick=page.locator('#missionQuickAction'),result=page.locator('#result');
  await press('#startBtn');
  await expect(page.locator('#storyTitle')).toHaveText(title);
