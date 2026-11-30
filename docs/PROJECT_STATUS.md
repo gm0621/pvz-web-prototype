@@ -20,6 +20,13 @@ npm run test:hero:engine
 npx playwright test --config=playwright.hero-input.config.js
 ```
 
+## 2026-11-30 段谷與沓中慢速撤離複測
+
+- 複測提交 `866ccf5` 已完成 Pages 部署，正式遊戲與圖鑑資源版本為 `e24f403`、`key-moment-1`。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=e24f403) · [部署紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46349065641)
+- 第 119、122 關用 0.75× 接第三波。第 9 隊到場時停一次且戰鬥時間凍結，繼續後第 10 隊到場不再暫停。點董厥接應提示只選將並聚焦技能，HP、MP、撤離狀態都維持原值。手動按「照看傷兵」後才回血與扣 20 MP，再自行下令撤離。
+- 兩關以正常敵波打首勝和重玩，第八隊到場後切到 0.75× 並維持到結算。待友軍全回左側才結算，舊兵器、道具、通關及重玩紀錄在重整後保存。首勝發軍資，重玩不重領。速度與提醒開、關的設定也通過重整驗證。
+- 461 項引擎測試通過。本機與正式站各通過 9 項組合流程與設定檢查、6 項正常敵波首勝及重玩。使用 Chromium 320×568 與 WebKit 390×844、820×1180。核對 5 份正式站資源，這次程式庫更新為回歸測試與交接紀錄。
+
 ## 2026-11-30 段谷與沓中的關鍵時刻暫停
 
 - 已發布 `e24f403`，資源版本 `key-moment-1`。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=e24f403) · [人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=e24f403) · [部署紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46347614532)
