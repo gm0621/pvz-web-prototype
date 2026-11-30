@@ -477,7 +477,13 @@ test('stage 113 resumes each restoration site and saves the transition to stage 
  expect(errors).toEqual([]);
 });
 
-test('stage 114 preserves each messenger escort and saves the transition to stage 115',async({page,hasTouch})=>{
+const messengerAudits=[
+ {level:114,title:'洮西接應',ending:'姜維把投向蜀漢的部眾帶回安置',campLine:'先問清楚哪條路有人照應',
+  next:'陰平迎將',nextLeader:'夏侯霸',nextObjective:'軍糧 0／3 批'},
+ {level:116,title:'漢壽新訊',ending:'費禕在漢壽遇害',campLine:'各營回報已收到消息',
+  next:'南安糧盡',nextLeader:'姜維',nextObjective:'第 1／3 波'}
+];
+for(const {level,title,ending,campLine,next,nextLeader,nextObjective} of messengerAudits)test(`stage ${level} preserves each messenger escort and saves the transition to stage ${level+1}`,async({page,hasTouch})=>{
  test.setTimeout(240000);
  const entry=process.env.HERO_TEST_ENTRY||'/hero/';
  const loc=selector=>page.locator(selector);
@@ -487,23 +493,23 @@ test('stage 114 preserves each messenger escort and saves the transition to stag
  const save=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),saveKey);
  const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
- await page.addInitScript(key=>{
+ await page.addInitScript(({key,level})=>{
   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({
-   completed:113,coins:150,weapons:{guanyu:2},inventory:{grain:2},battleRecords:{113:80},
+   completed:level-1,coins:150,weapons:{guanyu:2},inventory:{grain:2},battleRecords:{[level-1]:80},
    skillSeen:['liubei','guanyu','zhangfei'].flatMap(id=>[1,3,5,7,10].map(level=>id+':'+level))
   }));
   Element.prototype.requestFullscreen=undefined;
- },saveKey);
+ },{key:saveKey,level});
  await page.route('**/hero/engine.mjs?*',async route=>{
   const response=await route.fetch();
-  await route.fulfill({response,body:(await response.text()).replace('return {level,mission:','return window.taoxiBattle={level,mission:')});
+  await route.fulfill({response,body:(await response.text()).replace('return {level,mission:','return window.messengerBattle={level,mission:')});
  });
  await page.clock.install({time:new Date('2026-11-30T04:00:00Z')});
  await page.goto(entry);
  const routes=loc('#missionChoices [data-action=route]'),objective=loc('#missionObjective'),result=loc('#result');
  const group=loc('#civilianGroup'),guards=['liubei','guanyu','zhangfei'];
  const state=()=>page.evaluate(()=>{
-  const {level,time,mission,spawned,enemies,bossSpawned}=window.taoxiBattle;
+  const {level,time,mission,spawned,enemies,bossSpawned}=window.messengerBattle;
   return {level,time,lane:mission.lane,travel:mission.travel,rescued:mission.rescued,done:mission.done,spawned,enemies:enemies.length,cleared:bossSpawned&&enemies.length===0};
  });
  const position=()=>group.evaluate(node=>({x:node.style.left,y:node.style.top}));
@@ -514,7 +520,7 @@ test('stage 114 preserves each messenger escort and saves the transition to stag
   await press(road,{position:{x:Math.round(width*.6),y:25}});
  }
  async function start(){
-  await expect(loc('#storyTitle')).toHaveText('洮西接應');
+  await expect(loc('#storyTitle')).toHaveText(title);
   await tap('#storySkip');
   await expect(loc('#battle')).toBeVisible({timeout:45000});
   await loc('#battleSpeed').selectOption('2');
@@ -551,6 +557,7 @@ test('stage 114 preserves each messenger escort and saves the transition to stag
   }
   await expect(result).toBeVisible();
   await expect(result).toHaveAttribute('data-outcome','victory');
+  await expect(loc('#resultText')).toContainText(ending);
   expect(await state()).toMatchObject({rescued:3,done:true,spawned:12,enemies:0,cleared:true});
   return sawPendingEnemies;
  }
@@ -558,11 +565,11 @@ test('stage 114 preserves each messenger escort and saves the transition to stag
   await advance(4200);
   while(await loc('#skillIntro[open]').isVisible())await tap('#skillIntroContinue');
   await tap('#resultNext');
-  await expect(loc('#campTitle')).toContainText('洮西接應');
+  await expect(loc('#campTitle')).toContainText(title);
   await expect(loc('#campCoins')).toHaveText(String(coins));
   await tap('#camp [data-talk=guanyu]');
   await expect(loc('#campTalkName')).toHaveText('姜維');
-  await expect(loc('#campTalkText')).toContainText('先問清楚哪條路有人照應');
+  await expect(loc('#campTalkText')).toContainText(campLine);
   await tap('#campTalkNext');
   if(buy){
    await tap('[data-shop=items]');
@@ -571,20 +578,20 @@ test('stage 114 preserves each messenger escort and saves the transition to stag
    await tap('#campShopBack');
   }
   await tap('#campContinue');
-  await expect(loc('#storyLine')).toContainText('姜維把投向蜀漢的部眾帶回安置');
+  await expect(loc('#storyLine')).toContainText(ending);
   await tap('#storySkip');
-  await expect(loc('#storyTitle')).toHaveText('陰平迎將');
+  await expect(loc('#storyTitle')).toHaveText(next);
   await expect(loc('#storyChapter')).toContainText('第二十章');
-  await expect(loc('#journeyIntro .journey-army')).toHaveAttribute('data-person','夏侯霸');
+  await expect(loc('#journeyIntro .journey-army')).toHaveAttribute('data-person',nextLeader);
  }
 
- await expect(loc('#chapterDots [data-level="115"]')).toBeDisabled();
+ await expect(loc(`#chapterDots [data-level="${level+1}"]`)).toBeDisabled();
  await tap('#startBtn');
  await start();
  await page.clock.pauseAt(await page.evaluate(()=>Date.now()+500));
  // Delay the first wave to isolate all three route checks. The engine still
  // spawns and resolves the full enemy force below, and the replay uses normal timing.
- await page.evaluate(()=>window.taoxiBattle.nextSpawn=Infinity);
+ await page.evaluate(()=>window.messengerBattle.nextSpawn=Infinity);
  await deploy('liubei',0);
  await deploy('archer',1);
  await advance(2400);
@@ -634,35 +641,39 @@ test('stage 114 preserves each messenger escort and saves the transition to stag
  await expect(group).toBeHidden();
  await expect(result).toBeHidden();
  expect(await state()).toMatchObject({rescued:3,done:true,spawned:0});
- await page.evaluate(()=>{const b=window.taoxiBattle;b.nextSpawn=b.time+1});
+ await page.evaluate(()=>{const b=window.messengerBattle;b.nextSpawn=b.time+1});
  expect(await defend()).toBe(true);
  await expect(loc('#resultEarned')).toHaveText('+80');
  await expect(loc('#resultSaved')).toContainText('已保存');
  const first=await save();
- const saved={completed:114,weapons:{guanyu:2}};
- expect(first).toMatchObject({...saved,coins:230,inventory:{grain:2},heroGrowth:{liubei:{xp:20}},battleRecords:{113:80,114:expect.any(Number)}});
+ const saved={completed:level,weapons:{guanyu:2}};
+ expect(first).toMatchObject({...saved,coins:230,inventory:{grain:2},heroGrowth:{liubei:{xp:20}},battleRecords:{[level-1]:80,[level]:expect.any(Number)}});
  await campAndNext(230,{buy:true});
  await tap('#storySkip');
  await expect(loc('#battle')).toBeVisible({timeout:45000});
- expect(await state()).toMatchObject({level:115});
- await expect(objective).toContainText('軍糧 0／3 批');
+ expect(await state()).toMatchObject({level:level+1});
+ await expect(objective).toContainText(nextObjective);
+ if(level===116){
+  await expect(loc('#missionQuickAction')).toHaveText('查看任務');
+  await expect(loc('#missionChoices [data-action=retreat]')).toBeDisabled();
+ }
 
  await page.reload();
- await expect(loc('#homeProgress')).toContainText('下一站：陰平迎將');
+ await expect(loc('#homeProgress')).toContainText(`下一站：${next}`);
  const kept={...saved,coins:205,inventory:{grain:2,herb:1}};
  expect(await save()).toMatchObject({...kept,battleRecords:first.battleRecords});
  await tap('#chapterPicker summary');
  await tap('#chapterTabs [data-chapter="20"]');
- await tap('#chapterDots [data-level="114"]');
+ await tap(`#chapterDots [data-level="${level}"]`);
  await start();
  await defend();
  await expect(loc('#resultEarned')).toHaveText('+0');
  const replay=await save();
  expect(replay).toMatchObject({...kept,heroGrowth:{liubei:{xp:40}}});
- expect(replay.battleRecords[114]).toBeLessThanOrEqual(first.battleRecords[114]);
+ expect(replay.battleRecords[level]).toBeLessThanOrEqual(first.battleRecords[level]);
  await campAndNext(205);
  await page.reload();
- await expect(loc('#homeProgress')).toContainText('下一站：陰平迎將');
+ await expect(loc('#homeProgress')).toContainText(`下一站：${next}`);
  expect(await save()).toEqual(replay);
  expect(errors).toEqual([]);
 });
