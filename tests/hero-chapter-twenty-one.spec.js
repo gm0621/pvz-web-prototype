@@ -175,7 +175,7 @@ test('stage 118 continues through Jiange and keeps campaign saves on touch scree
   await expect(page.locator('#taskPortrait')).toHaveAttribute('alt',stage.guest);
   if(level===124){
    const atlas=page.locator('.history-roster img');
-   await expect(atlas).toHaveCount(5);
+   expect(await atlas.evaluateAll(images=>images.map(image=>image.alt))).toEqual(['姜維','廖化','張翼','董厥','鍾會','鄧艾']);
    for(const img of await atlas.all())await img.evaluate(node=>node.decode());
   }
   await tap('#historyLesson details summary');
@@ -216,7 +216,7 @@ test('stage 118 continues through Jiange and keeps campaign saves on touch scree
    }
   }
   else if(stage.kind==='pass-defense'){
-   await expect(page.locator('#missionQuick')).toContainText(level===124?'第 1／3 波 · 第 1 路來敵':'第 1／3 波 · 上路來敵');
+   await expect(page.locator('#missionQuick')).toContainText(level===124?'第 1／3 波 · 第 1路來敵':'第 1／3 波 · 上路來敵');
    await tap('#pauseBtn');
    const frozen=await snapshot();
    await advance(900);
@@ -224,7 +224,7 @@ test('stage 118 continues through Jiange and keeps campaign saves on touch scree
    await tap('#pauseBtn');
    await queueFinalWave();
    await advance(100);
-   await expect(page.locator('#missionQuick')).toContainText(level===124?'第 3／3 波 · 第 3 路來敵':'第 3／3 波 · 中路來敵');
+   await expect(page.locator('#missionQuick')).toContainText(level===124?'第 3／3 波 · 第 3路來敵':'第 3／3 波 · 中路來敵');
    await expect(page.locator('.lane').nth(level===124?2:1)).toHaveAttribute('data-threat','true');
    await expect(page.locator('#result')).toBeHidden();
    await advance(31000);
@@ -238,6 +238,7 @@ test('stage 118 continues through Jiange and keeps campaign saves on touch scree
   if(level===124){
    await expect(page.locator('#resultRetrySave')).toBeVisible();
    expect(await readSave()).toMatchObject({completed:123,coins:550});
+   while(await page.locator('#skillIntro[open]').isVisible())await tap('#skillIntroContinue');
    await page.evaluate(()=>window.blockSave=false);
    await tap('#resultRetrySave');
   }

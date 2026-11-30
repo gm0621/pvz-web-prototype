@@ -8,7 +8,7 @@
 
 ## Obsidian 尚未同步時，從這裡接手
 
-1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `1be511a`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=1be511a) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46338521104) 人物圖鑑的最新已驗證版本為 `1be511a`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=1be511a) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46338521104)
+1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `e5914aa`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=e5914aa) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46340361035) 人物圖鑑的最新已驗證版本為 `e5914aa`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=e5914aa) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46340361035)
 2. **安裝並做基本驗證。** 在專案根目錄用 Node.js 20 以上與 npm。執行下列指令可驗證引擎、桌面滑鼠／鍵盤及手機平板觸控。更多測試和本機預覽見 [開發指南](DEVELOPMENT.md)。Playwright 會啟動 4174 埠的測試服務，先關閉佔用該埠的手動預覽。
 3. **開工前看目前進度。** 先讀 [AGENTS.md](../AGENTS.md) 的「重要約束」及下方與任務相關的紀錄。英雄演義是獨立的 `/hero/` 遊戲，關卡上限見 `hero/campaign-config.mjs`。正式存檔 `heroLegendProgress_v1` 與本機、線上跳關測試的存檔分開。跨電腦時瀏覽器存檔和未提交的檔案需另外移轉。保留滑鼠、鍵盤與觸控操作，也要保留首勝軍資、重玩及暫停的既有規則。 [跳關工具和存檔說明](hero-local-testing.md)
 4. **繼續當次工作。** 依使用者的新需求從最新 `main` 開分支，保留原工作區修改。完成後把變更、實際測試結果、版本與注意事項記在本檔。Obsidian 未同步時註明待補，能讀取後再更新。正式發布依當次授權。
@@ -19,6 +19,14 @@ npx playwright install chromium webkit
 npm run test:hero:engine
 npx playwright test --config=playwright.hero-input.config.js
 ```
+
+## 2026-11-30 段谷與沓中劇情選將
+
+- 已發布 `e5914aa`，資源版本 `duangu-tazhong-1`。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=e5914aa) · [人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=e5914aa) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46340361035)
+- 第 119 關「段谷撤兵」、第 122 關「沓中脫身」固定姜維帶隊、四路。可以選三或四名武將，候選為張翼、廖化、董厥，圖鑑標為遊戲出戰配置。依關保存隊伍，兵器、經驗與技能沿用第 118／124 關的姜維。
+- 兩關第三波第一隊追兵到場才開放撤離。至少一隊存活，所有仍在場的友軍都退回左側才結算。已核對戰前與戰場行軍圖的鍾題 → 段谷、沓中 → 陰平，營地後分別接第 120、123 關。
+- 使用含舊欄位的存檔，核對姜維跨關技能效果、營地強化、經驗累積、重整與重玩，首次通關軍資只領一次。
+- 458 項引擎測試與正式站 9 項手機及平板瀏覽器模擬通過，核對 49 份發布資源。使用 Chromium 320×568、WebKit 390×844 與 WebKit 820×1180。正式站用受控敵軍與時鐘核對實際按鈕、技能、任務及存檔。本機另有 6 項正常敵波觸控測試，兩關各測首勝、重玩、重整和下一關。
 
 ## 2026-11-30 興勢與洮西流程複測
 
