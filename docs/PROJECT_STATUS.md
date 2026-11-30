@@ -8,7 +8,7 @@
 
 ## Obsidian 尚未同步時，從這裡接手
 
-1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `30965a2`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=30965a2) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46335597419) 人物圖鑑的最新已驗證版本為 `30965a2`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=30965a2) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46335597419)
+1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `44f7b8f`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=44f7b8f) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46336981507) 人物圖鑑的最新已驗證版本為 `44f7b8f`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=44f7b8f) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46336981507)
 2. **安裝並做基本驗證。** 在專案根目錄用 Node.js 20 以上與 npm。執行下列指令可驗證引擎、桌面滑鼠／鍵盤及手機平板觸控。更多測試和本機預覽見 [開發指南](DEVELOPMENT.md)。Playwright 會啟動 4174 埠的測試服務，先關閉佔用該埠的手動預覽。
 3. **開工前看目前進度。** 先讀 [AGENTS.md](../AGENTS.md) 的「重要約束」及下方與任務相關的紀錄。英雄演義是獨立的 `/hero/` 遊戲，關卡上限見 `hero/campaign-config.mjs`。正式存檔 `heroLegendProgress_v1` 與本機、線上跳關測試的存檔分開。跨電腦時瀏覽器存檔和未提交的檔案需另外移轉。保留滑鼠、鍵盤與觸控操作，也要保留首勝軍資、重玩及暫停的既有規則。 [跳關工具和存檔說明](hero-local-testing.md)
 4. **繼續當次工作。** 依使用者的新需求從最新 `main` 開分支，保留原工作區修改。完成後把變更、實際測試結果、版本與注意事項記在本檔。Obsidian 未同步時註明待補，能讀取後再更新。正式發布依當次授權。
@@ -19,6 +19,14 @@ npx playwright install chromium webkit
 npm run test:hero:engine
 npx playwright test --config=playwright.hero-input.config.js
 ```
+
+## 2026-11-30 五關劇情主將與任務複測
+
+- 已發布 `44f7b8f`，資源版本 `commander-audit-1`。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=44f7b8f) · [人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=44f7b8f) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46336981507)
+- 修正小螢幕的任務抽屜擋住「繼續戰鬥」按鈕。暫停畫面在戰場範圍內蓋住抽屜，恢復後仍可在原面板接著操作。修正第 138 關戰術面板顯示「東吳軍」，劇情選將關卡沿用各關的軍隊稱呼，赤壁沿用「東吳水軍」。
+- 驗證第 75、80、97、124、138 關的固定主將、名額與路數、武將招式的傷害／護盾、MP 與冷卻、行軍圖、圖鑑、營地及下一關。樊城兩種據點順序都從實際任務按鈕操作，暫停時保留佔領進度。街亭在第九名敵兵出場後開放撤離，王平與在場友軍都須回左側；第 124、138 關依序預告三波並等待清退餘兵。
+- 以含舊欄位的存檔重玩，驗證徐晃跨第 31、80 關，王平跨第 97、98 關。武將經驗與兵器跟著人物保存，重玩不重複領首勝軍資。重整後各關仍保留玩家選好的候選武將。
+- 455 項引擎測試通過。正式站共 53 項觸控瀏覽器流程通過，核對 19 份發布資源。使用 Chromium 320×568、WebKit 390×844、WebKit 820×1180 與 WebKit 568×320 橫向手機模擬。瀏覽器以受控敵軍與時鐘驗證實際任務操作、暫停及保存；預設陣容的自然通關由引擎測試覆蓋。本次未做手機或平板實機測試。
 
 ## 2026-11-30 魏、蜀、吳五關劇情主將
 
