@@ -20,6 +20,13 @@ npm run test:hero:engine
 npx playwright test --config=playwright.hero-input.config.js
 ```
 
+## 2026-11-30 涪城三處整備與洮西接應銜接複測
+
+- 第 113 → 114 關複測提交 `8998a3b` 已部署。正式遊戲程式版本為 `d0d7444`。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=8998a3b) · [部署紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46373406471)
+- 糧冊、驛站、營簿各自保留整備進度，改選另一處時，原處進度停在原值。中路護衛換到上路後，驛站等候接應，護衛回中路即接續原進度。手動暫停會凍結戰鬥時間和三處進度，並停用整備按鈕，繼續後照常前進。
+- 首勝與重玩使用不同整備順序，三處均達 100％，且等 12 名敵兵出場並清退餘兵後才結算。首勝發放 80 軍資，重玩發放本場經驗。重整後進度、軍資、舊兵器、糧袋與最佳成績均保留。
+- 首勝與重玩皆經費禕的營地對話與戰後故事接第 114 關「洮西接應」。首勝另開啟第 114 關戰場，核對姜維行軍及三隊使者的開場目標。463 項引擎測試和 320×568 Chromium、390×844 WebKit、820×1180 WebKit 的本機與正式站觸控測試皆通過。
+
 ## 2026-11-30 援軍解圍與涪城新訊銜接複測
 
 - 第 112 → 113 關複測提交 `47e0cef` 已部署。正式遊戲程式版本為 `d0d7444`。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=47e0cef) · [部署紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46360898880)
