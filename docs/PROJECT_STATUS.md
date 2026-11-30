@@ -8,7 +8,7 @@
 
 ## Obsidian 尚未同步時，從這裡接手
 
-1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `fb18245`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=fb18245) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46337795933) 人物圖鑑的最新已驗證版本為 `fb18245`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=fb18245) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46337795933)
+1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `1be511a`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=1be511a) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46338521104) 人物圖鑑的最新已驗證版本為 `1be511a`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=1be511a) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46338521104)
 2. **安裝並做基本驗證。** 在專案根目錄用 Node.js 20 以上與 npm。執行下列指令可驗證引擎、桌面滑鼠／鍵盤及手機平板觸控。更多測試和本機預覽見 [開發指南](DEVELOPMENT.md)。Playwright 會啟動 4174 埠的測試服務，先關閉佔用該埠的手動預覽。
 3. **開工前看目前進度。** 先讀 [AGENTS.md](../AGENTS.md) 的「重要約束」及下方與任務相關的紀錄。英雄演義是獨立的 `/hero/` 遊戲，關卡上限見 `hero/campaign-config.mjs`。正式存檔 `heroLegendProgress_v1` 與本機、線上跳關測試的存檔分開。跨電腦時瀏覽器存檔和未提交的檔案需另外移轉。保留滑鼠、鍵盤與觸控操作，也要保留首勝軍資、重玩及暫停的既有規則。 [跳關工具和存檔說明](hero-local-testing.md)
 4. **繼續當次工作。** 依使用者的新需求從最新 `main` 開分支，保留原工作區修改。完成後把變更、實際測試結果、版本與注意事項記在本檔。Obsidian 未同步時註明待補，能讀取後再更新。正式發布依當次授權。
@@ -19,6 +19,14 @@ npx playwright install chromium webkit
 npm run test:hero:engine
 npx playwright test --config=playwright.hero-input.config.js
 ```
+
+## 2026-11-30 興勢與洮西流程複測
+
+- 已發布 `1be511a`，資源版本 `xingshi-taoxi-audit-1`。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=1be511a) · [人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=1be511a) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46338521104)
+- 修正技能停步時間。姜維用「擋在關口」後，夏侯霸的「回身擋敵」仍能推退追兵，並保留先前較長的停步時間。夏侯霸的「掩護同伴」只加盾給同路友軍，經驗、兵器和 MP 各自計算；另核對減傷與 Lv.7「回馬開路」。
+- 第 111 關固定王平、四路，測過三／四將點選、三波預警、清退餘兵後經營地接 112。第 118 關固定姜維、三路，測過第三波之前不能撤離，友軍還在前方時不能結算，全部退回後經章末接 119。行軍圖與圖鑑同步核對。
+- 用含舊欄位的存檔重玩，驗證王平在 111／98、姜維在 118／124 的經驗可累積、兵器強化對應同一武將。重整後候選名單和強化保留，重玩只加出戰經驗，首勝軍資只領一次。
+- 456 項引擎測試與正式站 9 項手機及平板瀏覽器模擬通過，核對 16 份發布資源。使用 Chromium 320×568、WebKit 390×844 與 WebKit 820×1180。瀏覽器用受控敵軍與時鐘核對實際按鈕、技能效果、任務與存檔；預設陣容的自然通關由引擎套件覆蓋。
 
 ## 2026-11-30 興勢與洮西劇情選將
 
