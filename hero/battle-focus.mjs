@@ -1,7 +1,7 @@
 import {HISTORICAL_STAGES} from './history-stages.mjs?v=duangu-tazhong-1';
 import {stageFactionTitle} from './factions.mjs?v=teamwork-tips-1';
 import {hasRetreatCoaching,retreatCoaching} from './retreat-coaching.mjs?v=retreat-coaching-3';
-import {mountMissionQuick} from './mission-quick.mjs?v=escort-cutin-1';
+import {mountMissionQuick} from './mission-quick.mjs?v=escort-dock-1';
 import {ARMY_STYLE,TACTICS,SIGNATURES,doctrine,useTactic} from './army-doctrine.mjs?v=commander-audit-1';
 export function mountBattleFocus({getBattle,getSelected,selectUnit,toggleAutoSkill,keyMomentPause,toggleKeyMomentPause}){
  const $=id=>document.getElementById(id),battle=$('battle'),field=$('field');
@@ -29,7 +29,7 @@ export function mountBattleFocus({getBattle,getSelected,selectUnit,toggleAutoSki
  });
  const details=button('selectedDetails','詳情',bar);details.onclick=()=>{close();$('skillGuideButton').click()};
  const mission=drawer('missionDrawer','任務',top),menu=drawer('battleMenu','更多',top);
- const updateMissionQuick=mountMissionQuick(field,()=>{if(current?.panel!==mission)buttons.missionDrawer.click()});
+ const updateMissionQuick=mountMissionQuick(field,dock,()=>{if(current?.panel!==mission)buttons.missionDrawer.click()});
  const tactics=drawer('tacticDrawer','戰術（T）',menu),style=create('p'),signatureText=create('p'),meter=create('p');tactics.append(style,signatureText,meter);
  const tacticButtons=TACTICS.map(spec=>{const e=button('tactic-'+spec.id,spec.name+' · '+spec.cost,tactics);e.title=spec.text;e.onclick=()=>{const b=getBattle(),u=getSelected();if(useTactic(b,spec.id,u?.lane))close()};tactics.append(create('p',null,spec.text));return e});
  menu.append($('battleMapButton'),$('supplies'),$('skillGuideButton'),$('battleKeyHint'));

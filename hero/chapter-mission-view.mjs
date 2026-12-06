@@ -45,7 +45,6 @@ export function renderMission(b,refresh){
  civilians.hidden=!escortsVillagers||m.rescued>=3;
  civilians.querySelector('span').textContent=m.kind==='escort'?`第 ${m.rescued+1} 隊鄉民`:'鄉民隊伍';
  civilians.style.left=`${civilianPosition(m)*100}%`;
- // Leave room for the mission controls when the group takes the bottom lane.
- civilians.style.top=`min(${(m.lane+.75)/3*100}%, 100% - clamp(122px, 18vw, 142px))`;
+ civilians.style.top=`${(m.lane+.5)/3*100}%`;
  scene.dataset.warning=missionWeatherWarning(b)?.type||'';
 }

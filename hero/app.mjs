@@ -8,7 +8,7 @@ import {GATE_MAX,hasGate,channelHazard,channelName,siegeLane,hasFireRoutes,fireL
 import {mountExperienceView} from './experience-view.mjs?v=escort-cutin-1';
 import {preloadBattleAssets,battleAssetsReady,prepareBattleAssets} from './battle-assets.mjs?v=images-2';
 import {hasRetreatCoaching} from './retreat-coaching.mjs?v=retreat-coaching-3';
-import {mountBattleFocus} from './battle-focus.mjs?v=escort-cutin-1';
+import {mountBattleFocus} from './battle-focus.mjs?v=escort-dock-1';
 import {advanceAutoSkills} from './auto-skills.mjs?v=battle-focus-1';
 import {renderPassiveFeedback} from './passive-view.mjs?v=passive-feedback-1';
 import {mountSkillIntro} from './skill-intro.mjs?v=teamwork-tips-1';
@@ -26,7 +26,7 @@ import {renderMasterCutin} from './master-cutin.mjs?v=escort-cutin-1';
 import {renderBossCutin} from './boss-cutin.mjs?v=escort-cutin-1';
 import {mountBattleKeys} from './battle-keys.mjs?v=battle-focus-1';
 import {mountJourney} from './journey-view.mjs?v=escort-cutin-1';
-import {renderMission} from './chapter-mission-view.mjs?v=villager-art-3';
+import {renderMission} from './chapter-mission-view.mjs?v=escort-dock-1';
 import {mountCampaignMap} from './campaign-map.mjs?v=escort-cutin-1';
 import {advanceBattleFrame,normalizeBattleSpeed} from './battle-speed.mjs?v=escort-cutin-1';
 import {mountNovel} from './novel.mjs?v=escort-cutin-1';

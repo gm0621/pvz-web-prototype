@@ -21,4 +21,21 @@ for(const stage of [11,16])test(`jump stage ${stage} renders one small villager 
  const size=await sprite.boundingBox();
  expect(size.width).toBe(60);
  expect(size.height).toBe(40);
+ await page.reload();
+ await expect(sprite).toBeVisible({timeout:25000});
+ await expect(group.locator('svg')).toHaveCount(0);
+ await page.locator('[data-hero=liubei]').click();
+ await page.locator('.lane[data-lane="1"]').click({position:{x:40,y:24}});
+ await page.locator('.ally[data-kind=liubei]').click();
+ await page.locator('#missionDrawerButton').click();
+ await page.locator('#missionChoices [data-choice="2"]').click();
+ await expect(page.locator('#missionChoices [data-choice="2"]')).toHaveAttribute('aria-pressed','true');
+ await page.locator('#missionDrawerClose').click();
+ const [marker,lowerLane,missionBar]=await Promise.all([
+  group.boundingBox(),page.locator('.lane[data-lane="2"]').boundingBox(),page.locator('#missionQuick').boundingBox()
+ ]);
+ const center=marker.y+marker.height/2;
+ expect(center).toBeGreaterThan(lowerLane.y);
+ expect(center).toBeLessThan(lowerLane.y+lowerLane.height);
+ expect(marker.y+marker.height).toBeLessThan(missionBar.y);
 });
