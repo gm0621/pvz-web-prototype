@@ -1,7 +1,7 @@
 import {HISTORICAL_STAGES} from './history-stages.mjs?v=duangu-tazhong-1';
 import {stageFactionTitle} from './factions.mjs?v=teamwork-tips-1';
 import {hasRetreatCoaching,retreatCoaching} from './retreat-coaching.mjs?v=retreat-coaching-3';
-import {mountMissionQuick} from './mission-quick.mjs?v=yellow-flags-1';
+import {mountMissionQuick} from './mission-quick.mjs?v=yellow-flags-2';
 import {ARMY_STYLE,TACTICS,SIGNATURES,doctrine,useTactic} from './army-doctrine.mjs?v=commander-audit-1';
 export function mountBattleFocus({getBattle,getSelected,selectUnit,toggleAutoSkill,keyMomentPause,toggleKeyMomentPause}){
  const $=id=>document.getElementById(id),battle=$('battle'),field=$('field');

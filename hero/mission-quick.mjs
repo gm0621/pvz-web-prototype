@@ -20,7 +20,7 @@ export function missionQuickState(b){
  };
  if(m.kind==='waves'||m.kind==='windboss'){
   const heading=m.kind==='waves'?'黃旗衝鋒 · 守住三波':'迎戰張梁 · 留意紅色預警';
-  return {heading,doneHeading:heading,text:missionText(b),button:'查看任務'};
+  return {heading,text:missionText(b),button:'查看任務'};
  }
  if(m.kind==='escort')return {heading:'護送鄉民 · 靠近隊伍',doneHeading:'鄉民平安到達 · 清退餘兵',text:missionText(b),button:m.done?'查看任務':'換路（可選）'};
  if(!['supply','withdraw','decoy'].includes(m.kind))return {text:missionText(b),button:m.done?'查看目標':'進行任務'};
@@ -73,5 +73,6 @@ export function mountMissionQuick(field,dock,openMission){
   root.hidden=!state||b.over||!!b.duel||!!b.introPending;
   field.classList.toggle('has-mission-quick',!root.hidden&&!escort);
   if(!state)return;
-  heading.textContent=b.mission.done?(state.doneHeading||'✓ 任務已完成'):state.heading||'⚑ 過關任務 · 別忘了這一步';text.textContent=state.text;text.title=state.text;button.textContent=state.button;const source=state.action?document.querySelector(`#missionChoices [data-action="${state.action}"]`):null;button.disabled=!!b.paused||!!b.duel||!!b.introPending||b.over||!!source?.disabled;button.onclick=()=>{if(state.action&&source)source.click();else openMission()};const needsChoice=b.mission.kind!=='escort'&&!b.mission.done&&[...document.querySelectorAll('#missionChoices button')].some(x=>!x.disabled);root.dataset.ready=String((!!state.action||needsChoice)&&!button.disabled);root.style.setProperty('--mission-glow',String(matchMedia('(prefers-reduced-motion: reduce)').matches?0:.35+.25*Math.sin(b.time*3)));const top=document.getElementById('missionDrawerButton');if(top){top.textContent=b.mission.done?'任務 ✓':needsChoice?'任務！':'任務';top.dataset.pending=String(needsChoice)}};
+  const finished=b.mission.done&&!['waves','windboss'].includes(b.mission.kind);
+  heading.textContent=finished?(state.doneHeading||'✓ 任務已完成'):state.heading||'⚑ 過關任務 · 別忘了這一步';text.textContent=state.text;text.title=state.text;button.textContent=state.button;const source=state.action?document.querySelector(`#missionChoices [data-action="${state.action}"]`):null;button.disabled=!!b.paused||!!b.duel||!!b.introPending||b.over||!!source?.disabled;button.onclick=()=>{if(state.action&&source)source.click();else openMission()};const needsChoice=b.mission.kind!=='escort'&&!b.mission.done&&[...document.querySelectorAll('#missionChoices button')].some(x=>!x.disabled);root.dataset.ready=String((!!state.action||needsChoice)&&!button.disabled);root.style.setProperty('--mission-glow',String(matchMedia('(prefers-reduced-motion: reduce)').matches?0:.35+.25*Math.sin(b.time*3)));const top=document.getElementById('missionDrawerButton');if(top){top.textContent=finished?'任務 ✓':needsChoice?'任務！':'任務';top.dataset.pending=String(needsChoice)}};
 }

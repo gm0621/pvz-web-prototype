@@ -54,7 +54,7 @@ test('Yellow Flag wave guidance changes when the next wave actually enters',asyn
   assert.match(missionText(b),new RegExp(`第 ${wave}／3 波`));
  }
  b.mission.done=true;
- assert.equal(missionQuickState(b).doneHeading,'黃旗衝鋒 · 守住三波');
+ assert.equal(missionQuickState(b).heading,'黃旗衝鋒 · 守住三波');
  b.bossSpawned=true;
  assert.match(missionText(b),/清退餘兵/);
  for(const [spawned,wave] of [[0,1],[6,2],[12,3]]){

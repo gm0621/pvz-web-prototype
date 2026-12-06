@@ -8,7 +8,7 @@ import {GATE_MAX,hasGate,channelHazard,channelName,siegeLane,hasFireRoutes,fireL
 import {mountExperienceView} from './experience-view.mjs?v=escort-cutin-1';
 import {preloadBattleAssets,battleAssetsReady,prepareBattleAssets} from './battle-assets.mjs?v=images-2';
 import {hasRetreatCoaching} from './retreat-coaching.mjs?v=retreat-coaching-3';
-import {mountBattleFocus} from './battle-focus.mjs?v=yellow-flags-1';
+import {mountBattleFocus} from './battle-focus.mjs?v=yellow-flags-2';
 import {advanceAutoSkills} from './auto-skills.mjs?v=battle-focus-1';
 import {renderPassiveFeedback} from './passive-view.mjs?v=passive-feedback-1';
 import {mountSkillIntro} from './skill-intro.mjs?v=teamwork-tips-1';
