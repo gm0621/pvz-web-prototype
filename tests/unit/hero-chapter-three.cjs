@@ -43,3 +43,27 @@ test('stage eleven groups only walk beside a guard and the next group appears wi
  stepMission(b,1);
  assert.equal(m.travel,0,'the next group is waiting for its own guard');
 });
+
+test('Yellow Flag wave guidance changes when the next wave actually enters',async()=>{
+ const {createBattle,stepBattle}=await engine,{missionText}=await missions;
+ const {missionQuickState}=await import('../../hero/mission-quick.mjs');
+ const b=createBattle(14);
+ assert.match(missionText(b),/第一波快到了/);
+ for(const [spawned,wave] of [[1,1],[6,1],[7,2],[12,2],[13,3],[18,3]]){
+  b.spawned=spawned;
+  assert.match(missionText(b),new RegExp(`第 ${wave}／3 波`));
+ }
+ b.mission.done=true;
+ assert.equal(missionQuickState(b).doneHeading,'黃旗衝鋒 · 守住三波');
+ b.bossSpawned=true;
+ assert.match(missionText(b),/清退餘兵/);
+ for(const [spawned,wave] of [[0,1],[6,2],[12,3]]){
+  const field=createBattle(14);
+  field.spawned=spawned;
+  field.nextSpawn=0;
+  stepBattle(field,.1);
+  assert.equal(field.skillNotice.text,`第 ${wave} 波・黃旗衝鋒`);
+  assert.deepEqual(field.enemies.filter(e=>e.name==='黃旗衝鋒兵').map(e=>e.lane),[0,2]);
+ }
+
+});

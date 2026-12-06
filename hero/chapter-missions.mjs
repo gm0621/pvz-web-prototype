@@ -49,6 +49,10 @@ export function missionDuelReady(b){return b.mission?.kind!=='barrier'||b.missio
 export function missionText(b){if(b.level>=17)return historyMissionText(b);const m=b.mission;if(!m)return '';const warning=missionWeatherWarning(b);const danger=warning?`${['上','中','下'][warning.lane]}路${{rain:'降雨',wind:'旋風',fire:'火勢',rock:'落石'}[warning.type]}預警！ `:'';
  if(m.kind==='escort'||m.kind==='rescue')return danger+(m.rescued===3?(m.done?'鄉民全部平安！清退餘兵。':m.finaleAt?'桃園同心・合力開路':'鄉民已到出口，請讓劉、關、張三人同時在場開路'):`護送 ${m.rescued}／3 隊 · ${['上','中','下'][m.lane]}路 ${Math.floor(m.travel*100)}% · ${m.kind==='escort'?escortMessages[escortStatus(b)]:'派友軍守路，敵人逼近會暫停'}`);
  if(m.needed)return danger+`破陣 ${m.flags}／${m.needed} · `+(m.flags<m.needed?`尋找「${flagClue(m)}」`:(m.kind==='barrier'?'符障已破！張寶 ≤60%，關羽同路近身可單挑':'迷霧已散，清退追兵'));
- if(m.kind==='waves')return `黃旗衝鋒・第 ${Math.min(3,Math.floor(b.spawned/6)+1)}／3 波 · 可後退至狹口駐守，留意三路`;
+ if(m.kind==='waves'){
+  if(!b.spawned)return '第一波快到了，先派友軍守住三路';
+  const wave=Math.min(3,Math.ceil(b.spawned/6));
+  return `第 ${wave}／3 波 · `+(b.bossSpawned?'敵軍已出齊，清退餘兵':'守住三路，留意兩側追兵');
+ }
  return '躲開呼風可使張梁露出破綻 · 生命 ≤60%，張飛同路近身可單挑';
 }

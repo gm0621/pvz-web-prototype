@@ -1,4 +1,4 @@
-import {createPractice,castPractice,strikePracticeShield,mountPractice} from './skill-practice.mjs?v=escort-cutin-1';
+import {createPractice,castPractice,strikePracticeShield,mountPractice} from './skill-practice.mjs?v=yellow-flags-1';
 import {ALL_GENERALS,activeText} from './roster.mjs?v=teamwork-tips-1';
 import {paintPortrait} from './factions.mjs?v=teamwork-tips-1';
 import {skillPresentation,skillArtwork} from './skill-presentation.mjs?v=xingshi-taoxi-1';

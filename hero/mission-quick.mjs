@@ -1,5 +1,5 @@
 import {HISTORICAL_STAGES} from './history-stages.mjs?v=duangu-tazhong-1';
-import {missionText} from './chapter-missions.mjs?v=escort-cutin-1';
+import {missionText} from './chapter-missions.mjs?v=yellow-flags-1';
 import {retreatPartyNames,retreatPartyLabel,retreatRallyHint,supplyReady,coverWaveText,historyMissionText} from './history-missions.mjs?v=teamwork-tips-1';
 import {hasFireRoutes,hasGate,hasOutposts,canRepairGate} from './field-missions.mjs?v=yuesui-wukou-taoxi-1';
 const names=['上','中','下'];
@@ -14,6 +14,14 @@ export function missionQuickState(b){
  if(m.kind==='pass-defense')return {heading:`${stage?.missionTitle||'守關戰'} · 擋住三波`,text:missionText(b),button:'查看任務'};
  if(m.kind==='naval')return {heading:m.cargoRuns?'水路運糧 · 護送三批':'水戰 · 護送主船',doneHeading:m.cargoRuns?(stage.enemyCount?'三批軍糧已送到 · 清退餘船':'三批軍糧已送達'):'主船已靠岸 · 清退餘船',text:missionText(b),button:m.done?'查看任務':'改走航道'};
  if(m.kind==='siege')return {heading:'守城戰 · 守住城門',text:missionText(b),button:'修補城門',action:'repair'};
+ if(m.kind==='flags'||m.kind==='barrier')return {
+  heading:'看符號 · 找真旗',doneHeading:m.kind==='barrier'?'真旗已破 · 迎戰張寶':'迷霧已散 · 清退餘兵',
+  text:missionText(b),button:m.done?'查看任務':'選真旗'
+ };
+ if(m.kind==='waves'||m.kind==='windboss'){
+  const heading=m.kind==='waves'?'黃旗衝鋒 · 守住三波':'迎戰張梁 · 留意紅色預警';
+  return {heading,doneHeading:heading,text:missionText(b),button:'查看任務'};
+ }
  if(m.kind==='escort')return {heading:'護送鄉民 · 靠近隊伍',doneHeading:'鄉民平安到達 · 清退餘兵',text:missionText(b),button:m.done?'查看任務':'換路（可選）'};
  if(!['supply','withdraw','decoy'].includes(m.kind))return {text:missionText(b),button:m.done?'查看目標':'進行任務'};
  if(m.stops){
