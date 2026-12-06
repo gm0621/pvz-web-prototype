@@ -8,7 +8,7 @@
 
 ## Obsidian 尚未同步時，從這裡接手
 
-1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `2c83940`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=2c83940) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/47593654507) 人物圖鑑的最新已驗證版本為 `b0a7022`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=b0a7022) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46353462601)
+1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `2a337ce`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=2a337ce) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/47636365000) 人物圖鑑的最新已驗證版本為 `b0a7022`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=b0a7022) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46353462601)
 2. **安裝並做基本驗證。** 在專案根目錄用 Node.js 20 以上與 npm。執行下列指令可驗證引擎、桌面滑鼠／鍵盤及手機平板觸控。更多測試和本機預覽見 [開發指南](DEVELOPMENT.md)。Playwright 會啟動 4174 埠的測試服務，先關閉佔用該埠的手動預覽。
 3. **開工前看目前進度。** 先讀 [AGENTS.md](../AGENTS.md) 的「重要約束」及下方與任務相關的紀錄。英雄演義是獨立的 `/hero/` 遊戲，關卡上限見 `hero/campaign-config.mjs`。正式存檔 `heroLegendProgress_v1` 與本機、線上跳關測試的存檔分開。跨電腦時瀏覽器存檔和未提交的檔案需另外移轉。保留滑鼠、鍵盤與觸控操作，也要保留首勝軍資、重玩及暫停的既有規則。 [跳關工具和存檔說明](hero-local-testing.md)
 4. **繼續當次工作。** 依使用者的新需求從最新 `main` 開分支，保留原工作區修改。完成後把變更、實際測試結果、版本與注意事項記在本檔。Obsidian 未同步時註明待補，能讀取後再更新。正式發布依當次授權。
@@ -19,6 +19,12 @@ npx playwright install chromium webkit
 npm run test:hero:engine
 npx playwright test --config=playwright.hero-input.config.js
 ```
+
+## 2026-12-06 鄉民尺寸與舊圖重疊修正
+
+- 第 11、16 關的護送隊伍只建立一張 60×40 CSS 像素的萌將村民圖，舊小人圖形不再同時出現在隊伍中。尺寸寫在圖片本身，載到舊任務樣式也不會放大。歷史使者任務仍使用使者圖形。
+- `2a337ce` 已發布。核對正式站入口、腳本和樣式與提交一致。本機 15 項瀏覽器測試和 13 項第三章引擎測試通過。正式站以 320×568 Chromium、390×844 WebKit、820×1180 WebKit 驗證跳關第 11、16 關在舊樣式下只顯示一張小圖，並複測第 11 關張寶亮相、暫停和降雨。平板的戰前圖片預載有一次超過測試等待時間，單獨複驗通過。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=2a337ce) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/47636365000)
+- Obsidian 保管庫仍讀取逾時，待同步本條。
 
 ## 2026-12-06 鄉民護送全流程複測與正式發布
 
