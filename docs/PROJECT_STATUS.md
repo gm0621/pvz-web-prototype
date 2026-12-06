@@ -8,7 +8,7 @@
 
 ## Obsidian 尚未同步時，從這裡接手
 
-1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `2a337ce`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=2a337ce) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/47636365000) 人物圖鑑的最新已驗證版本為 `b0a7022`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=b0a7022) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46353462601)
+1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `6b319f7`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=6b319f7) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/47642286887) 人物圖鑑的最新已驗證版本為 `b0a7022`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=b0a7022) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46353462601)
 2. **安裝並做基本驗證。** 在專案根目錄用 Node.js 20 以上與 npm。執行下列指令可驗證引擎、桌面滑鼠／鍵盤及手機平板觸控。更多測試和本機預覽見 [開發指南](DEVELOPMENT.md)。Playwright 會啟動 4174 埠的測試服務，先關閉佔用該埠的手動預覽。
 3. **開工前看目前進度。** 先讀 [AGENTS.md](../AGENTS.md) 的「重要約束」及下方與任務相關的紀錄。英雄演義是獨立的 `/hero/` 遊戲，關卡上限見 `hero/campaign-config.mjs`。正式存檔 `heroLegendProgress_v1` 與本機、線上跳關測試的存檔分開。跨電腦時瀏覽器存檔和未提交的檔案需另外移轉。保留滑鼠、鍵盤與觸控操作，也要保留首勝軍資、重玩及暫停的既有規則。 [跳關工具和存檔說明](hero-local-testing.md)
 4. **繼續當次工作。** 依使用者的新需求從最新 `main` 開分支，保留原工作區修改。完成後把變更、實際測試結果、版本與注意事項記在本檔。Obsidian 未同步時註明待補，能讀取後再更新。正式發布依當次授權。
@@ -19,6 +19,13 @@ npx playwright install chromium webkit
 npm run test:hero:engine
 npx playwright test --config=playwright.hero-input.config.js
 ```
+
+## 2026-12-06 鄉民換路與重整的正式站複測
+
+- 在 320 寬手機上重現下路村民被抬到中路的問題。第 11、16 關的過關任務欄現放在戰場外的操作區，鄉民顯示在選定路線中央，仍是原本 60×40 CSS 像素的單張萌將圖。護送進度和路線判定維持原規則。
+- `6b319f7` 已發布，正式入口、跳關頁、相關腳本與樣式皆核對相符。320×568 Chromium、390×844 WebKit、820×1180 WebKit 在正式遊戲與跳關頁各測兩關，共 12 項通過。每案重整後只顯示一張村民圖且無舊小人，行進時改走下路保留進度，等護衛跟上才繼續，並送達三隊結算。正式存檔重整後保留關卡和首勝 80 軍資；跳關頁重整按設計重建測試存檔，和正式存檔分開。測試使用隔離存檔與已清退敵軍的護送案例，未用實機。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=6b319f7) · [跳關頁](https://gm0621.github.io/pvz-web-prototype/hero/test.html?v=6b319f7) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/47642286887)
+- 本機 464 項引擎測試、15 項第三章與跳關瀏覽器測試、4 項既有戰場版面測試通過。
+- Obsidian 待同步。Google Drive 保管庫仍無法讀取。
 
 ## 2026-12-06 鄉民尺寸與舊圖重疊修正
 
