@@ -37,6 +37,11 @@ test('rain village escort starts automatically, follows nearby guards, and shows
  await press('#storySkip');
  await page.clock.runFor(400);
  await expect(page.locator('#civilianGroup')).toContainText('第 1 隊鄉民');
+ const villagers=page.locator('#civilianGroup .villager-sprite');
+ await expect(villagers).toBeVisible();
+ await expect.poll(()=>villagers.evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+ await expect(page.locator('#civilianGroup svg')).toBeHidden();
+ await page.screenshot({path:info.outputPath('villager-escort.png')});
  await expect(page.locator('#missionQuick')).toContainText('派友軍到鄉民身邊');
  await expect(page.locator('#missionQuickAction')).toHaveText('換路（可選）');
  expect(await travel()).toBe(0);
@@ -90,4 +95,12 @@ test('rain village escort starts automatically, follows nearby guards, and shows
  await tickUntil(weather.at);
  await expect(page.locator('.combat-effect.rain')).toBeVisible();
  expect(errors).toEqual([]);
+});
+
+test('chapter finale rescue uses the illustrated villager group',async({page})=>{
+ await openStage(page,15);
+ await page.locator('#storySkip').click();
+ const sprite=page.locator('#civilianGroup .villager-sprite');
+ await expect(sprite).toBeVisible();
+ await expect.poll(()=>sprite.evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
 });

@@ -9,3 +9,10 @@
 #bossIntro{padding:18px 24px}#bossIntro .boss-intro-art{width:100px;height:100px}#bossIntro .boss-tactics{padding:12px 16px;margin:12px auto}#bossIntro .boss-tactics #bossIntroTip{margin:7px 0}#bossIntro .boss-tactics ol{margin-top:8px;gap:6px}#bossIntro h2{font-size:26px}#bossIntro .boss-counter-tip{margin-top:8px}@media(max-width:600px){#bossIntro{padding:16px}#bossIntroText{font-size:15px}#bossIntro .boss-tactics{padding:12px}#bossIntro h2{font-size:23px}}
 
 #civilianGroup span{white-space:nowrap}
+
+.villager-sprite,.shows-villagers #civilianGroup svg{display:none}
+.shows-villagers #civilianGroup{width:clamp(78px,15vw,104px)}
+.shows-villagers .villager-sprite{display:block;width:100%;aspect-ratio:3 / 2;object-fit:contain}
+@media(max-width:360px){
+ .shows-villagers #civilianGroup{margin-top:-22px}
+}
