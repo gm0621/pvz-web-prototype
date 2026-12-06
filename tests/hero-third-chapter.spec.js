@@ -37,7 +37,7 @@ test('rain village escort starts automatically, follows nearby guards, and shows
  const villagers=page.locator('#civilianGroup .villager-sprite');
  await expect(villagers).toBeVisible();
  await expect.poll(()=>villagers.evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
- await expect(page.locator('#civilianGroup svg')).toBeHidden();
+ await expect(page.locator('#civilianGroup svg')).toHaveCount(0);
  await page.screenshot({path:info.outputPath('villager-escort.png')});
  await expect(page.locator('#missionQuick')).toContainText('派友軍到鄉民身邊');
  await expect(page.locator('#missionQuickAction')).toHaveText('換路（可選）');

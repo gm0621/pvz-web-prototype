@@ -10,9 +10,6 @@
 
 #civilianGroup span{white-space:nowrap}
 
-.villager-sprite,.shows-villagers #civilianGroup svg{display:none}
-.shows-villagers #civilianGroup{width:clamp(78px,15vw,104px)}
-.shows-villagers .villager-sprite{display:block;width:100%;aspect-ratio:3 / 2;object-fit:contain}
 @media(max-width:360px){
- .shows-villagers #civilianGroup{margin-top:-22px}
+ #civilianGroup[data-art=villagers]{margin-top:-22px}
 }
