@@ -1,5 +1,5 @@
 import {paintPortrait} from './factions.mjs?v=teamwork-tips-1';
-import {DUEL_ENTRANCE_DURATION} from './engine.mjs?v=yellow-flags-1';
+import {DUEL_ENTRANCE_DURATION} from './engine.mjs?v=rescue-clear-1';
 import {HEROES,STAGES,enemyArt} from './story.mjs?v=escort-cutin-1';
 import {hitSound} from './audio.mjs?v=escort-cutin-1';
 const HERO_LABELS={liubei:['仁義之將','雌雄雙劍','為了身後的百姓，出戰！'],guanyu:['美髯公','青龍偃月刀','關雲長在此，請賜教！'],zhangfei:['燕人翼德','丈八蛇矛','燕人張翼德在此！']};

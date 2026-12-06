@@ -1,5 +1,5 @@
 import {paintPortrait} from './factions.mjs?v=teamwork-tips-1';
-import {bossProfile,laneLabel} from './engine.mjs?v=yellow-flags-1';
+import {bossProfile,laneLabel} from './engine.mjs?v=rescue-clear-1';
 import {battleBossPortrait} from './characters.mjs?v=escort-cutin-1';
 import {hitSound} from './audio.mjs?v=escort-cutin-1';
 const seen=new WeakMap();

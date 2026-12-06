@@ -67,3 +67,41 @@ test('Yellow Flag wave guidance changes when the next wave actually enters',asyn
  }
 
 });
+
+test('chapter finale villagers wait for fire and falling rocks to clear',async()=>{
+ const {createBattle,deploy}=await engine,{stepMission,missionText}=await missions;
+ const b=createBattle(16),m=b.mission;
+ deploy(b,'liubei',1);
+ for(const [type,turn,waiting] of [['fire',4,'火勢還沒熄'],['rock',1,'落石還沒停']]){
+  const progress=m.travel;
+  m.weatherTurn=turn;
+  m.nextWeather=b.time;
+  stepMission(b,.1);
+  assert.equal(m.weather.type,type);
+  assert.equal(m.travel,progress);
+  b.time=m.weather.at;
+  stepMission(b,.1);
+  assert.equal(m.travel,progress);
+  assert.match(missionText(b),new RegExp(waiting));
+  b.effects.length=0;
+  stepMission(b,.1);
+  assert.ok(m.travel>progress);
+ }
+});
+
+test('chapter finale cannot settle when a brother falls during the final rescue',async()=>{
+ const {createBattle,deploy,stepBattle}=await engine,{missionText}=await missions;
+ const b=createBattle(16);
+ b.food=400;b.bossSpawned=true;b.nextSpawn=Infinity;b.mission.rescued=3;
+ for(const [key,lane] of [['liubei',1],['guanyu',2],['zhangfei',0]])deploy(b,key,lane);
+ stepBattle(b,.1);
+ assert.ok(b.mission.finaleAt>b.time);
+ b.allies.find(u=>u.key==='zhangfei').hp=0;
+ for(let i=0;i<22;i++)stepBattle(b,.1);
+ assert.equal(b.over,false);
+ assert.match(missionText(b),/三人同時在場/);
+ for(let i=0;i<130;i++)stepBattle(b,.1);
+ assert.ok(deploy(b,'zhangfei',0));
+ stepBattle(b,.1);
+ assert.equal(b.won,true);
+});

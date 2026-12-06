@@ -1,7 +1,7 @@
 import {fleetChannel,fleetPosition,hasFireRoutes,hasDirectedWaves,hasGate,hasOutposts} from './field-missions.mjs?v=yuesui-wukou-taoxi-1';
 import {CART,recordMissionFeedback,renderMissionFeedback} from './mission-feedback.mjs?v=escort-cutin-1';
 import {renderHistoryMission,supplyLeg} from './history-missions.mjs?v=teamwork-tips-1';
-import {chooseMissionFlag,routeCivilians,missionText,civilianPosition,missionWeatherWarning} from './chapter-missions.mjs?v=yellow-flags-1';
+import {chooseMissionFlag,routeCivilians,missionText,civilianPosition,missionWeatherWarning} from './chapter-missions.mjs?v=rescue-clear-1';
 const DISPATCH_ICON='<svg viewBox="0 0 90 64"><g fill="#fff5d8" stroke="#654c30" stroke-width="2"><circle cx="25" cy="12" r="7"/><path d="M25 21l-12 25h24zM20 46l-5 14m16-14 5 14"/><circle cx="57" cy="14" r="7"/><path d="M57 23l-11 23h22zM52 46l-4 14m14-14 5 14"/><circle cx="41" cy="32" r="5"/><path d="M41 38l-7 15h14z"/></g></svg>';
 export function renderMission(b,refresh){
  let panel=document.getElementById('chapterMission'),scene=document.getElementById('missionScene');

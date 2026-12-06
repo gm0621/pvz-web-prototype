@@ -1,5 +1,5 @@
 import {HISTORICAL_STAGES} from './history-stages.mjs?v=duangu-tazhong-1';
-import {missionText} from './chapter-missions.mjs?v=yellow-flags-1';
+import {missionText} from './chapter-missions.mjs?v=rescue-clear-1';
 import {retreatPartyNames,retreatPartyLabel,retreatRallyHint,supplyReady,coverWaveText,historyMissionText} from './history-missions.mjs?v=teamwork-tips-1';
 import {hasFireRoutes,hasGate,hasOutposts,canRepairGate} from './field-missions.mjs?v=yuesui-wukou-taoxi-1';
 const names=['上','中','下'];

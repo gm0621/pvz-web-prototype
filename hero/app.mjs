@@ -1,4 +1,4 @@
-import {missionWeatherWarning} from './chapter-missions.mjs?v=yellow-flags-1';
+import {missionWeatherWarning,rescueHazardAt} from './chapter-missions.mjs?v=rescue-clear-1';
 import {STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=teamwork-tips-1';
 import {CHAPTER_NUMERALS,MAIN_STORY_END,MAIN_STORY_CLEAR,BONUS_TITLE,WESTERN_JIN_END,LUOYANG_END,LUOYANG_BONUS_TITLE,CHANGAN_BONUS_TITLE} from './campaign-config.mjs?v=yuesui-wukou-taoxi-1';
 import {mountFinale} from './finale-view.mjs?v=escort-cutin-1';
@@ -8,37 +8,37 @@ import {GATE_MAX,hasGate,channelHazard,channelName,siegeLane,hasFireRoutes,fireL
 import {mountExperienceView} from './experience-view.mjs?v=escort-cutin-1';
 import {preloadBattleAssets,battleAssetsReady,prepareBattleAssets} from './battle-assets.mjs?v=images-2';
 import {hasRetreatCoaching} from './retreat-coaching.mjs?v=retreat-coaching-3';
-import {mountBattleFocus} from './battle-focus.mjs?v=yellow-flags-2';
+import {mountBattleFocus} from './battle-focus.mjs?v=rescue-clear-1';
 import {advanceAutoSkills} from './auto-skills.mjs?v=battle-focus-1';
 import {renderPassiveFeedback} from './passive-view.mjs?v=passive-feedback-1';
 import {mountSkillIntro} from './skill-intro.mjs?v=teamwork-tips-1';
 import {beginReading,installStoryReader} from './story-reader.mjs?v=yuesui-wukou-taoxi-1';
 import {shortPages} from './story-pages.mjs?v=passive-feedback-1';
 import {configureRoster,configurePeachRoster,configureSunRoster,configureStoryRoster,rosterFor,awardExperience,SLOTS,ALL_GENERALS as GENERALS} from './roster.mjs?v=teamwork-tips-1';
-import {openDeployment,mountActiveSkills} from './roster-view.mjs?v=yellow-flags-1';
-import {castActive,lanesFor,laneLabel} from './engine.mjs?v=yellow-flags-1';
-import {mountSkillGuide} from './skill-guide.mjs?v=yellow-flags-1';
+import {openDeployment,mountActiveSkills} from './roster-view.mjs?v=rescue-clear-1';
+import {castActive,lanesFor,laneLabel} from './engine.mjs?v=rescue-clear-1';
+import {mountSkillGuide} from './skill-guide.mjs?v=rescue-clear-1';
 import {battleBossPortrait,renderPeople,STORY_PEOPLE} from './characters.mjs?v=escort-cutin-1';
 import {factionFor,stageFactionTitle,enemyPortrait,paintPortrait} from './factions.mjs?v=teamwork-tips-1';
 import {mountHistoryLesson} from './history-view.mjs?v=escort-cutin-1';
 import {renderSkillCutin} from './skill-cutin.mjs?v=escort-cutin-1';
 import {renderMasterCutin} from './master-cutin.mjs?v=escort-cutin-1';
-import {renderBossCutin} from './boss-cutin.mjs?v=yellow-flags-1';
+import {renderBossCutin} from './boss-cutin.mjs?v=rescue-clear-1';
 import {mountBattleKeys} from './battle-keys.mjs?v=battle-focus-1';
 import {mountJourney} from './journey-view.mjs?v=escort-cutin-1';
-import {renderMission} from './chapter-mission-view.mjs?v=yellow-flags-1';
+import {renderMission} from './chapter-mission-view.mjs?v=rescue-clear-1';
 import {mountCampaignMap} from './campaign-map.mjs?v=escort-cutin-1';
-import {advanceBattleFrame,normalizeBattleSpeed} from './battle-speed.mjs?v=yellow-flags-1';
+import {advanceBattleFrame,normalizeBattleSpeed} from './battle-speed.mjs?v=rescue-clear-1';
 import {mountNovel} from './novel.mjs?v=escort-cutin-1';
-import {mountCamp} from './camp-view.mjs?v=yellow-flags-1';
+import {mountCamp} from './camp-view.mjs?v=rescue-clear-1';
 import {rewardVictory,useSupply,weaponsForLevel} from './campaign.mjs?v=teamwork-tips-1';
 import {createFirstGuide} from './first-guide.mjs?v=passive-feedback-1';
 import {mountStoryTask} from './story-play.mjs?v=escort-cutin-1';
 import {CHAPTER_BACKGROUNDS,STAGE_LEADS} from './prologue.mjs?v=escort-cutin-1';
 import {setMusicEnabled,setMusicMode,setMusicHome,musicTheme,musicOn,setSfx,sfxOn,unlockAudio,hitSound,setBattleMusicPressure,setBattleAudioPaused} from './audio.mjs?v=escort-cutin-1';
-import {renderDuel} from './duel-view.mjs?v=yellow-flags-1';
+import {renderDuel} from './duel-view.mjs?v=rescue-clear-1';
 import {chapterInfo,enemyArt,HEROES as BASE_HEROES,heroesForLevel,STAGES,ENEMY_ART,SHIELD_ART,FEATURES,heroDescription} from './story.mjs?v=escort-cutin-1';
-import {bossProfile,LANE_CAPACITY,laneCount,ENEMY_SWING,enemyAttackFrame,skipDuelEntrance,positionHero,commandHero,moveHero,BOSS_SKILLS,SAVE_KEY,normalizeProgress,createBattle,deploy,canDeploy,attackFrame,SWING} from './engine.mjs?v=yellow-flags-1';
+import {bossProfile,LANE_CAPACITY,laneCount,ENEMY_SWING,enemyAttackFrame,skipDuelEntrance,positionHero,commandHero,moveHero,BOSS_SKILLS,SAVE_KEY,normalizeProgress,createBattle,deploy,canDeploy,attackFrame,SWING} from './engine.mjs?v=rescue-clear-1';
 
 const $=id=>document.getElementById(id);
 let HEROES=BASE_HEROES;
@@ -306,7 +306,7 @@ function renderBattle(){
  if(boss&&stage.duelPartner&&!battle.duelSeen)$('bossHudState').textContent+=(b => b?' · 關羽同路近身 → 二打一':' · 召集關羽、張飛 → 聯手單挑')(battle.allies.some(u=>u.key==='guanyu'&&u.hp>0)&&battle.allies.some(u=>u.key==='zhangfei'&&u.hp>0));
  if(boss&&battle.level===5&&boss.castAt)$('bossHudState').textContent+=boss.hp/boss.maxHp>.65?' · 先破盾至 65% 以下':' · 劉備可近身單挑';
  const supply=supplyLeg(battle),weather=missionWeatherWarning(battle);
- for(const lane of $('lanes').children){const index=Number(lane.dataset.lane),burning=battle.hazards.some(h=>h.lane===index&&h.until>battle.time);lane.classList.toggle('burning',burning);lane.classList.toggle('danger',burning||weather?.lane===index||battle.enemies.some(e=>e.hp>0&&e.castAt&&(e.castLanes||[e.lane]).includes(index)));}
+ for(const lane of $('lanes').children){const index=Number(lane.dataset.lane),burning=battle.hazards.some(h=>h.lane===index&&h.until>battle.time);lane.classList.toggle('burning',burning);lane.classList.toggle('danger',burning||weather?.lane===index||!!rescueHazardAt(battle,index)||battle.enemies.some(e=>e.hp>0&&e.castAt&&(e.castLanes||[e.lane]).includes(index)));}
  if(musicOn())$('musicBtn').textContent=`♫ ${musicTheme().name}`;
  if(selectedUnitId!==null&&!selectedUnit()){selected=null;selectedUnitId=null}
  const controlled=selectedUnit();
@@ -356,7 +356,8 @@ function renderBattle(){
   const fire=hasFireRoutes(battle.mission)?fireLaneState(battle,index):'';
   const mode=battle.mission?.kind;
   const threat=waveWarning&&index===(gateDefense?siegeLane(battle):passLane(battle));
-  const warning=fire?({warning:'・快起火',burning:'・燃燒中',safe:'・安全'})[fire]:hazard==='warning'?'・快封航':hazard==='blocked'?'・封航':threat?'・來敵':battle.mission?.kind==='escort'&&weather?.lane===index?'・快下大雨':'';
+  const rescueWarning=mode==='rescue'&&(weather?.lane===index?({fire:'・快起火',rock:'・快落石'})[weather.type]:({fire:'・火勢未熄',rock:'・落石中'})[rescueHazardAt(battle,index)?.type]);
+  const warning=rescueWarning||(fire?({warning:'・快起火',burning:'・燃燒中',safe:'・安全'})[fire]:hazard==='warning'?'・快封航':hazard==='blocked'?'・封航':threat?'・來敵':battle.mission?.kind==='escort'&&weather?.lane===index?'・快下大雨':'');
   lane.dataset.fire=fire;
   lane.dataset.threat=String(threat);
   lane.dataset.supplyRoute=String(supply?.lane===index);
