@@ -8,7 +8,7 @@
 
 ## Obsidian 尚未同步時，從這裡接手
 
-1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `12cb28e`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=12cb28e) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/47645109499) 人物圖鑑的最新已驗證版本為 `b0a7022`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=b0a7022) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46353462601)
+1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲主程式版本為 `bc28e53`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=bc28e53) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/47649215551) 人物圖鑑的最新已驗證版本為 `b0a7022`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=b0a7022) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46353462601)
 2. **安裝並做基本驗證。** 在專案根目錄用 Node.js 20 以上與 npm。執行下列指令可驗證引擎、桌面滑鼠／鍵盤及手機平板觸控。更多測試和本機預覽見 [開發指南](DEVELOPMENT.md)。Playwright 會啟動 4174 埠的測試服務，先關閉佔用該埠的手動預覽。
 3. **開工前看目前進度。** 先讀 [AGENTS.md](../AGENTS.md) 的「重要約束」及下方與任務相關的紀錄。英雄演義是獨立的 `/hero/` 遊戲，關卡上限見 `hero/campaign-config.mjs`。正式存檔 `heroLegendProgress_v1` 與本機、線上跳關測試的存檔分開。跨電腦時瀏覽器存檔和未提交的檔案需另外移轉。保留滑鼠、鍵盤與觸控操作，也要保留首勝軍資、重玩及暫停的既有規則。 [跳關工具和存檔說明](hero-local-testing.md)
 4. **繼續當次工作。** 依使用者的新需求從最新 `main` 開分支，保留原工作區修改。完成後把變更、實際測試結果、版本與注意事項記在本檔。Obsidian 未同步時註明待補，能讀取後再更新。正式發布依當次授權。
@@ -19,6 +19,14 @@ npx playwright install chromium webkit
 npm run test:hero:engine
 npx playwright test --config=playwright.hero-input.config.js
 ```
+
+## 2026-12-06 風雨後的誓言銜接帝都風變
+
+- 第 16 關火勢與落石出現時，鄉民會停在原地，等危險消失才繼續走。被波及的路線會標出預警和當前危險。第三隊到達後，即使已開始合力開路，也要等劉備、關羽、張飛皆存活在場才能結算。
+- `bc28e53` 已發布。正式站和跳關頁各以 320×568 Chromium、390×844 WebKit、820×1180 WebKit 完整驗證第 16→17 關，共 6 項通過。核對三隊護送、火勢與落石的預警、傷害與暫停恢復，以及有人倒下會擋住結算，重新出戰後才過關。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=bc28e53) · [跳關頁](https://gm0621.github.io/pvz-web-prototype/hero/test.html?v=bc28e53) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/47649215551)
+- 章末營地對話、劉備兵器購買、第三章尾聲、曹操軍選將與使者接應都通過。曹操兵器保有原強化，劉備的購買不套用到曹操。第 16、17 關各發一次 80 軍資，正式存檔重整保留進度、兵器及軍資。跳關頁重整重建測試存檔，正式存檔不受影響。
+- 本機 467 項引擎測試及第 11、16 關 9 項瀏覽器回歸通過。線上流程用隔離存檔與可重現的敵兵、預警和倒下情境，未用手機、平板實機。
+- Obsidian 待同步。Google Drive 保管庫仍無法讀取。
 
 ## 2026-12-06 第三章第 12～15 關破陣、預警與單挑
 
