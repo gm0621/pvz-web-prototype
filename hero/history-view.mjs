@@ -1,5 +1,5 @@
 import {stageFactionTitle,paintPortrait} from './factions.mjs?v=teamwork-tips-1';
-import {STORY_PEOPLE} from './characters.mjs?v=teamwork-tips-1';
+import {STORY_PEOPLE} from './characters.mjs?v=escort-cutin-1';
 import {TWENTY_NINTH_CHAPTER} from './chapter-twenty-nine.mjs?v=yuesui-wukou-taoxi-1';
 
 export function mountHistoryLesson(stage,heroes){

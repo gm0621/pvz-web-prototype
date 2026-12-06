@@ -1,11 +1,11 @@
 import {STORY_DEPLOYMENTS} from './story-rosters.mjs?v=teamwork-tips-1';
 import {ALL_GENERALS} from './roster.mjs?v=teamwork-tips-1';
-import {NOVEL_PAGES,CAMP_LINES} from './novel.mjs?v=teamwork-tips-1';
-import {campConversation} from './camp-talk.mjs?v=teamwork-tips-1';
-import {STORY_TASKS} from './story-play.mjs?v=teamwork-tips-1';
-import {CHAPTER_BACKGROUNDS,STAGE_LEADS} from './prologue.mjs?v=teamwork-tips-1';
-import {STORY_PEOPLE,hasPersonMention} from './characters.mjs?v=teamwork-tips-1';
-import {HEROES,STAGES,chapterInfo,enemyArt,heroesForLevel} from './story.mjs?v=teamwork-tips-1';
+import {NOVEL_PAGES,CAMP_LINES} from './novel.mjs?v=escort-cutin-1';
+import {campConversation} from './camp-talk.mjs?v=escort-cutin-1';
+import {STORY_TASKS} from './story-play.mjs?v=escort-cutin-1';
+import {CHAPTER_BACKGROUNDS,STAGE_LEADS} from './prologue.mjs?v=escort-cutin-1';
+import {STORY_PEOPLE,hasPersonMention} from './characters.mjs?v=escort-cutin-1';
+import {HEROES,STAGES,chapterInfo,enemyArt,heroesForLevel} from './story.mjs?v=escort-cutin-1';
 import {FACTIONS,enemyPortrait} from './factions.mjs?v=teamwork-tips-1';
 // Child-friendly summaries; comparisons are memory aids, not historical quotations.
 const bios=[

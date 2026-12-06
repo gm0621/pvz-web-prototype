@@ -1,6 +1,6 @@
 import {STORY_DEPLOYMENTS} from './story-rosters.mjs?v=teamwork-tips-1';
 import {ALL_GENERALS,GENERALS,PEACH_GENERALS,SUN_GENERALS,heroLevel} from './roster.mjs?v=teamwork-tips-1';
-import {skillButtons} from './skill-preview.mjs?v=teamwork-tips-1';
+import {skillButtons} from './skill-preview.mjs?v=escort-cutin-1';
 import {factionFor,paintPortrait} from './factions.mjs?v=teamwork-tips-1';
 export function mountSkillGuide({getBattle,getProgress,setPaused}){
  const button=document.createElement('button');button.id='skillGuideButton';button.className='quiet-button';button.textContent='武將技能介紹';button.setAttribute('aria-haspopup','dialog');document.getElementById('cards').before(button);

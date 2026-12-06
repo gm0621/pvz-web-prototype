@@ -1,7 +1,7 @@
 import {playScorePulse} from './battle-score.mjs?v=hero-score-1';
 import {skillPresentation} from './skill-presentation.mjs?v=xingshi-taoxi-1';
 import {MASTER_STYLES} from './master-style.mjs?v=xingshi-taoxi-1';
-import {STAGES,chapterInfo} from './story.mjs?v=teamwork-tips-1';
+import {STAGES,chapterInfo} from './story.mjs?v=escort-cutin-1';
 const AUDIO_SETTINGS_KEY='heroLegendAudio_v1';
 let preferences;
 try{preferences=JSON.parse(localStorage.getItem(AUDIO_SETTINGS_KEY))}catch{/* Storage may be unavailable. */}

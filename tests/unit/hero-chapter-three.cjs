@@ -1,8 +1,13 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');const engine=import('../../hero/engine.mjs'),missions=import('../../hero/chapter-missions.mjs');
 for(let level=11;level<=16;level++)test(`third chapter stage ${level} is winnable using legal deployment and objective controls`,async()=>{
- const {createBattle,deploy,stepBattle}=await engine,{chooseMissionFlag}=await missions;
+ const {createBattle,deploy,positionHero,stepBattle}=await engine,{chooseMissionFlag,civilianPosition}=await missions;
  for(const seed of [1,42,2026]){const b=createBattle(level,seed);for(let i=0;i<4000&&!b.over;i++){if(b.introPending)b.introPending=false;if(b.mission.needed)chooseMissionFlag(b,b.mission.clue%3);
- for(const lane of [1,0,2]){const row=b.allies.filter(u=>u.lane===lane),key={0:'liubei',1:'zhangfei',2:'guanyu'}[lane];deploy(b,!row.some(u=>u.key==='archer')?'archer':!b.allies.some(u=>u.key===key)?key:row.filter(u=>u.key==='archer').length<2?'archer':key,lane)}stepBattle(b,.1)}assert.ok(b.won,JSON.stringify({level,seed,lives:b.lives,time:b.time,mission:b.mission,enemies:b.enemies.map(e=>e.name)}));assert.ok(b.mission.done)}
+ for(const lane of [1,0,2]){const row=b.allies.filter(u=>u.lane===lane),key={0:'liubei',1:'zhangfei',2:'guanyu'}[lane];deploy(b,!row.some(u=>u.key==='archer')?'archer':!b.allies.some(u=>u.key===key)?key:row.filter(u=>u.key==='archer').length<2?'archer':key,lane)}
+ if(level===11&&i%10===0&&b.mission.rescued<3){
+  const guard=b.allies.find(u=>['liubei','guanyu','zhangfei'].includes(u.key)&&u.hp>0&&u.lane===b.mission.lane);
+  if(guard)positionHero(b,guard.id,guard.lane,civilianPosition(b.mission)+.15);
+ }
+ stepBattle(b,.1)}assert.ok(b.won,JSON.stringify({level,seed,lives:b.lives,time:b.time,mission:b.mission,enemies:b.enemies.map(e=>e.name)}));assert.ok(b.mission.done)}
 });
 test('old saves continue to stage eleven and each new clear credits once',async()=>{const {normalizeProgress}=await engine,{rewardVictory}=await import('../../hero/campaign.mjs');let p=normalizeProgress({completed:10,coins:42,inventory:{herb:2},weapons:{guanyu:2}});assert.equal(p.completed,10);for(let n=11;n<=16;n++){assert.equal(rewardVictory(p,n),80);assert.equal(rewardVictory(p,n),0);p=normalizeProgress(JSON.parse(JSON.stringify(p)))}assert.equal(p.completed,16);assert.equal(p.coins,522);assert.equal(p.inventory.herb,2);assert.equal(p.weapons.guanyu,2);assert.equal(rewardVictory(p,173),0)});
 test('incorrect flag guesses cost nothing, paused input is blocked and barrier gates duels',async()=>{const {createBattle,deploy,stepBattle}=await engine,{chooseMissionFlag}=await missions,b=createBattle(13);b.nextSpawn=Infinity;deploy(b,'guanyu',1);const e={id:90,boss:true,name:'張寶',lane:1,x:.17,hp:100,maxHp:360,damage:0,speed:0,rate:2,lastAttack:100};b.enemies.push(e);const food=b.food,hp=b.allies[0].hp;assert.equal(chooseMissionFlag(b,1),false);assert.equal(b.food,food);assert.equal(b.allies[0].hp,hp);stepBattle(b,.1);assert.equal(b.duel,null);assert.ok(e.hp>=234);b.paused=true;assert.equal(chooseMissionFlag(b,0),false);const frozen=JSON.stringify(b);stepBattle(b,.1);assert.equal(JSON.stringify(b),frozen);b.paused=false;chooseMissionFlag(b,0);chooseMissionFlag(b,2);e.hp=210;stepBattle(b,.1);assert.equal(b.duel.bossName,'張寶');assert.equal(b.duel.heroKey,'guanyu');assert.equal(b.duel.outcome,'retreat')});
@@ -13,4 +18,28 @@ test('commanders resist the opening volley but expose a short damage window; tro
 });
 test('commander enrages once, telegraphs two lanes, recovers, and pauses on the same combat clock',async()=>{
  const {createBattle,deploy,stepBattle}=await engine,b=createBattle(7);b.nextSpawn=Infinity;deploy(b,'liubei',1);const e={id:90,boss:true,name:'韓旌',lane:1,x:.3,hp:140,maxHp:310,damage:10,speed:0,rate:1.6,lastAttack:0};b.enemies.push(e);stepBattle(b,.1);assert.equal(e.enraged,true);assert.equal(e.castLanes.length,2);assert.ok(e.castAt>b.time+2);b.paused=true;const frozen=JSON.stringify(b);stepBattle(b,.1);assert.equal(JSON.stringify(b),frozen);b.paused=false;for(let i=0;i<26;i++)stepBattle(b,.1);assert.equal(e.skillsCast,1);assert.ok(e.recoveryUntil>b.time);assert.equal(e.action,'recovering');for(let i=0;i<15;i++)stepBattle(b,.1);assert.equal(e.skillsCast,1);
+});
+test('stage eleven groups only walk beside a guard and the next group appears without a route command',async()=>{
+ const {createBattle,deploy}=await engine,{stepMission,civilianPosition}=await missions;
+ const b=createBattle(11),m=b.mission;
+ deploy(b,'liubei',1);
+ const guard=b.allies[0];
+ m.travel=.5;
+ stepMission(b,1);
+ assert.equal(m.travel,.5,'a guard at the village cannot protect a group far ahead');
+ guard.x=civilianPosition(m);
+ b.enemies.push({lane:1,x:guard.x+.07,hp:10});
+ stepMission(b,1);
+ assert.equal(m.travel,.5,'a nearby enemy stops the group');
+ b.enemies.length=0;
+ stepMission(b,1);
+ assert.equal(m.travel,.6);
+ m.travel=.95;
+ guard.x=civilianPosition(m);
+ stepMission(b,1);
+ assert.equal(m.rescued,1);
+ assert.equal(m.lane,2);
+ assert.equal(m.travel,0);
+ stepMission(b,1);
+ assert.equal(m.travel,0,'the next group is waiting for its own guard');
 });

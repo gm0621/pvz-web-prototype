@@ -7,3 +7,5 @@
 
 #bossIntro .boss-intro-art{width:120px;height:120px;object-fit:contain;margin:6px auto}#bossIntro h2{margin:8px 0 14px}#bossIntroText{font-size:17px;line-height:1.5;margin:10px 0}.boss-counter-tip{display:block;color:#79552e;line-height:1.5;margin-top:10px;font-size:13px}.boss-tactics li{padding:8px 10px}
 #bossIntro{padding:18px 24px}#bossIntro .boss-intro-art{width:100px;height:100px}#bossIntro .boss-tactics{padding:12px 16px;margin:12px auto}#bossIntro .boss-tactics #bossIntroTip{margin:7px 0}#bossIntro .boss-tactics ol{margin-top:8px;gap:6px}#bossIntro h2{font-size:26px}#bossIntro .boss-counter-tip{margin-top:8px}@media(max-width:600px){#bossIntro{padding:16px}#bossIntroText{font-size:15px}#bossIntro .boss-tactics{padding:12px}#bossIntro h2{font-size:23px}}
+
+#civilianGroup span{white-space:nowrap}

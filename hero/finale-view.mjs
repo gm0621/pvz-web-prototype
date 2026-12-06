@@ -1,4 +1,4 @@
-import {STORY_PEOPLE} from './characters.mjs?v=teamwork-tips-1';
+import {STORY_PEOPLE} from './characters.mjs?v=escort-cutin-1';
 import {paintPortrait} from './factions.mjs?v=teamwork-tips-1';
 
 const recap=[
