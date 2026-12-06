@@ -14,9 +14,6 @@ for(const [level,key,name] of [[13,'guanyu','張寶'],[15,'zhangfei','張梁']])
  if(level===13){await page.locator('#missionChoices button').nth(0).click();await page.locator('#missionChoices button').nth(2).click()}
  await page.evaluate(()=>window.chapterBattle.enemies.find(e=>e.boss).hp=200);await page.clock.runFor(100);await expect(page.locator('#duelDialog')).toBeVisible();await expect(page.locator('#versusEnemyName')).toHaveText(name);await page.locator('#duelEnter').click();await page.clock.runFor(7200);await expect(page.locator('#duelEnemySprite')).toHaveAttribute('style',new RegExp(name==='張寶'?'zhang-bao':'zhang-liang'));await expect(page.locator('#duelOutcomeNote')).toContainText(name);await page.screenshot({path:info.outputPath('new-duel.png')});expect(errors).toEqual([]);
 });
-test('chapter-end rescue waits for all three brothers, awards once and opens the village camp',async({page},info)=>{
- await openStage(page,15);await page.locator('#storySkip').click();await page.evaluate(()=>{window.chapterBattle.bossSpawned=true;window.chapterBattle.mission.rescued=3});await page.clock.runFor(100);await expect(page.locator('#missionObjective')).toContainText('三人同時在場');await expect(page.locator('#result')).toBeHidden();for(const [i,key] of ['liubei','guanyu','zhangfei'].entries()){await page.locator(`[data-hero=${key}]`).click();await page.locator('.lane').nth(i).click()}await page.clock.runFor(3200);await expect(page.locator('#resultTitle')).toHaveText('風雨破黃巾');await expect(page.locator('#resultEarned')).toHaveText('+80');await page.locator('#resultNext').click();await page.locator('#campVisitors').click();await expect(page.locator('#campTalkText')).toContainText('熱粥');await page.screenshot({path:info.outputPath('rescue-camp.png')});await page.reload();await expect(page.locator('#homeProgress')).toContainText('16 / 22');expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('heroLegendProgress_v1')).coins)).toBe(80);
-});
 test('desktop arrow keys move the selected general and A/S switch auto/hold safely',async({page},info)=>{
  test.skip(info.project.name==='mobile','Desktop keyboard interaction');await openStage(page,10);await page.locator('#storySkip').click();await page.locator('[data-hero=guanyu]').click();await page.locator('.lane').nth(1).click();const u=page.locator('.ally[data-kind=guanyu]');await u.click();await page.keyboard.press('ArrowRight');await expect(u).toHaveAttribute('data-order','forward');await page.clock.runFor(1000);const forward=await u.evaluate(e=>parseFloat(e.style.left));expect(forward).toBeGreaterThan(10);await page.keyboard.press('ArrowLeft');await page.clock.runFor(300);expect(await u.evaluate(e=>parseFloat(e.style.left))).toBeLessThan(forward);await page.keyboard.press('ArrowUp');await expect(u).toHaveAttribute('data-lane','0');await page.clock.runFor(3100);await page.keyboard.press('ArrowDown');await expect(u).toHaveAttribute('data-lane','1');await page.keyboard.press('a');await expect(u).toHaveAttribute('data-order','auto');await page.keyboard.press('s');await expect(u).toHaveAttribute('data-order','hold');await page.locator('#pauseBtn').click();await page.keyboard.press('a');await expect(u).toHaveAttribute('data-order','hold');await page.locator('#pauseBtn').click();await page.locator('#battleSpeed').focus();await page.keyboard.press('ArrowDown');await expect(u).toHaveAttribute('data-lane','1');
 });
@@ -97,10 +94,59 @@ test('rain village escort starts automatically, follows nearby guards, and shows
  expect(errors).toEqual([]);
 });
 
-test('chapter finale rescue uses the illustrated villager group',async({page})=>{
- await openStage(page,15);
- await page.locator('#storySkip').click();
- const sprite=page.locator('#civilianGroup .villager-sprite');
- await expect(sprite).toBeVisible();
- await expect.poll(()=>sprite.evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+for(const level of [11,16])test(`stage ${level} escorts three illustrated groups and saves the victory`,async({page},info)=>{
+ const press=(selector,options)=>info.project.use.hasTouch?page.locator(selector).tap(options):page.locator(selector).click(options);
+ await openStage(page,level-1);
+ await page.clock.pauseAt(await page.evaluate(()=>Date.now()+200));
+ await press('#storySkip');
+ await expect(page.locator('#civilianGroup .villager-sprite')).toBeVisible();
+ // Keep this fixture focused on escort movement and saving. Other tests cover enemy waves and rain.
+ await page.evaluate(()=>{const b=window.chapterBattle;b.bossSpawned=true;b.mission.nextWeather=Infinity});
+ await page.locator('#battleSpeed').selectOption('2');
+ await expect(page.locator('#result')).toBeHidden();
+ for(const [index,lane,key] of [[0,1,'liubei'],[1,2,'guanyu'],[2,0,'zhangfei']]){
+  const target=`.lane[data-lane="${lane}"]`;
+  const width=(await page.locator(target).boundingBox()).width;
+  const objective=page.locator('#missionQuick');
+  await expect(objective).toContainText(`護送 ${index}／3`);
+  const group=page.locator('#civilianGroup');
+  if(level===11)await expect(group).toContainText(`第 ${index+1} 隊鄉民`);
+  const box=await group.boundingBox(),missionBar=await objective.boundingBox();
+  expect(box.y+box.height,`group ${index+1} should stay above the mission bar`).toBeLessThanOrEqual(missionBar.y);
+  const guard=level===16&&index===2?'archer':key;
+  await press(`[data-hero=${guard}]`);
+  await press(target,{position:{x:40,y:24}});
+  if(guard!=='archer')await press('#skillIntroContinue');
+  if(level===11){
+   await press(`.ally[data-kind=${key}]`);
+   await press(target,{position:{x:Math.floor(width*.34),y:24}});
+   await page.clock.runFor(4100);
+   const mission=await page.evaluate(()=>window.chapterBattle.mission);
+   expect(mission.travel).toBeGreaterThan(.45);
+   expect(mission.rescued).toBe(index);
+   await press(target,{position:{x:Math.floor(width*.68),y:24}});
+  }
+  await page.clock.runFor(level===11?4400:7600);
+ }
+ if(level===16){
+  await expect(page.locator('#missionQuick')).toContainText('三人同時在場');
+  await expect(page.locator('#result')).toBeHidden();
+  await press('[data-hero=zhangfei]');
+  await press('.lane[data-lane="0"]',{position:{x:44,y:24}});
+  await press('#skillIntroContinue');
+ }
+ await page.clock.runFor(2200);
+ await expect(page.locator('#civilianGroup')).toBeHidden();
+ await expect(page.locator('#resultEarned')).toHaveText('+80');
+ if(level===16)await expect(page.locator('#resultTitle')).toHaveText('風雨破黃巾');
+ await press('#experienceSkip');
+ await press('#resultNext');
+ await press('#campVisitors');
+ await expect(page.locator('#campTalkText')).toContainText(level===11?'營火':'熱粥');
+ await page.reload();
+ const save=await page.evaluate(()=>JSON.parse(localStorage.getItem('heroLegendProgress_v1')));
+ expect(save.completed).toBe(level);
+ expect(save.coins).toBe(80);
+ await press('#startBtn');
+ await expect(page.locator('#storyTitle')).toHaveText(level===11?'迷霧尋陣眼':'帝都風變');
 });

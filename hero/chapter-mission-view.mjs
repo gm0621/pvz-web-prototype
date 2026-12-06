@@ -35,6 +35,11 @@ export function renderMission(b,refresh){
  if(choices.dataset.mode!==mode){choices.dataset.mode=mode;choices.replaceChildren();if(mode!=='none')for(const [i,label] of (mode==='flags'?['☰ 天旗','☷ 地旗','☵ 水旗']:['護送走上路','護送走中路','護送走下路']).entries()){const button=document.createElement('button');button.type='button';button.dataset.choice=i;button.textContent=label;choices.append(button)}}
  for(const button of choices.children){const i=Number(button.dataset.choice);button.disabled=locked||(mode==='flags'?m.flags>=m.needed:m.rescued>=3||b.time<m.routeReadyAt);button.setAttribute('aria-pressed',String(mode==='route'&&m.lane===i));button.onclick=()=>{const accepted=mode==='flags'?chooseMissionFlag(b,i):routeCivilians(b,i);if(accepted)recordMissionFeedback(b,mode==='flags'?'flag':'route',i);refresh()}}
  scene.querySelector('.mission-fog').style.opacity=m.needed?String(.45*(1-m.flags/m.needed)):'0';
- const civilians=scene.querySelector('#civilianGroup');civilians.hidden=!['escort','rescue'].includes(m.kind)||m.rescued>=3;civilians.querySelector('span').textContent=m.kind==='escort'?`第 ${m.rescued+1} 隊鄉民`:'鄉民隊伍';civilians.style.left=`${civilianPosition(m)*100}%`;civilians.style.top=`${(m.lane+.75)/3*100}%`;
+ const civilians=scene.querySelector('#civilianGroup');
+ civilians.hidden=!escortsVillagers||m.rescued>=3;
+ civilians.querySelector('span').textContent=m.kind==='escort'?`第 ${m.rescued+1} 隊鄉民`:'鄉民隊伍';
+ civilians.style.left=`${civilianPosition(m)*100}%`;
+ // Leave room for the mission controls when the group takes the bottom lane.
+ civilians.style.top=`min(${(m.lane+.75)/3*100}%, 100% - clamp(122px, 18vw, 142px))`;
  scene.dataset.warning=missionWeatherWarning(b)?.type||'';
 }
