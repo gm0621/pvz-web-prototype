@@ -60,6 +60,22 @@ test('each general has a distinct skill and shows its targeting range', async ({
   const endTurn = page.getByRole('button', { name: '結束回合' });
   const retry = page.getByRole('button', { name: '重玩' });
 
+  await press(cell(24));
+  await press(skill);
+  await expect(message).toContainText('沒有可打的敵人');
+  await expect(page.locator('.skill-target')).toHaveCount(0);
+  await press(skill);
+  await expect(skill).toHaveText('用破陣斬');
+  await expect(cell(25)).toHaveAccessibleName(/可移動/);
+
+  await press(skill);
+  await press(endTurn);
+  await expect(page.locator('#stats')).toContainText('回合 2');
+  await expect(page.locator('.skill-range')).toHaveCount(0);
+  await expect(skill).toHaveText('用破陣斬');
+  await expect(skill).toBeEnabled();
+
+  await press(retry);
   await expect(title).toHaveText('曹操 · 普攻 1 格');
   await press(cell(19));
   await expect(cell(20)).toHaveAccessibleName(/可攻擊/);
@@ -138,6 +154,13 @@ test('upgrade both towers and face all three enemy types across three waves', as
   await press(action('pause'));
   await expect(upgrade).toBeDisabled();
   await expect(cell(35)).toHaveAccessibleName(/緩行臺 1 級/);
+  const battleSnapshot = () => page.evaluate(() => JSON.stringify({
+    enemies: game.enemies, towers: [...game.towers], spawned: game.spawned, spawnIn: game.spawnIn,
+    supplies: game.supplies, gateHp: game.gateHp
+  }));
+  const paused = await battleSnapshot();
+  await page.clock.runFor(1000);
+  expect(await battleSnapshot()).toBe(paused);
   await press(action('pause'));
   await page.clock.runFor(11000);
   await expect(wave).toHaveText('迎接第 2 波');
@@ -167,4 +190,97 @@ test('upgrade both towers and face all three enemy types across three waves', as
   await expect(wave).toHaveText('迎接第 1 波');
   await expect(page.locator('.tower')).toHaveCount(0);
   await expect(stats).toContainText('軍資 130');
+});
+
+test('tower upgrades improve actual shots and overlapping slow effects expire separately', async ({ page }, info) => {
+  const press = target => info.project.use.hasTouch ? target.tap() : target.click();
+  const cell = index => page.locator('.cell').nth(index);
+  const upgrade = page.locator('#command-action');
+  const towerSamples = targets => page.evaluate(targets => {
+    game.wave = 2;
+    game.spawnIn = 60;
+    game.active = true;
+    const hits = targets.map(target => {
+      const unit = { ...target, route: 0, maxHp: target.hp, slows: [0, 0] };
+      game.enemies = [unit];
+      game.towers.get(19).wait = 0;
+      stepDefense(0.04);
+      return { damage: target.hp - unit.hp, speed: (unit.progress - target.progress) / 0.04 };
+    });
+    game.active = false;
+    game.enemies = [];
+    return hits;
+  }, targets);
+
+  const arrowTargets = [
+    { kind: 'foot', progress: 0.5, hp: 11 },
+    { kind: 'foot', progress: 1, hp: 11 },
+    { kind: 'scout', progress: 1, hp: 9 },
+    { kind: 'shield', progress: 1, hp: 17 }
+  ];
+  await press(page.getByRole('button', { name: /雙路守城/ }));
+  await press(cell(19));
+  await press(cell(19));
+  const basic = await towerSamples(arrowTargets);
+  expect(basic.map(hit => hit.damage)).toEqual([0, 4, 4, 3]);
+  expect(basic[2].speed).toBeGreaterThan(basic[1].speed);
+  expect(basic[1].speed).toBeGreaterThan(basic[3].speed);
+
+  await press(upgrade);
+  const upgraded = await towerSamples(arrowTargets);
+  expect(upgraded.map(hit => hit.damage)).toEqual([7, 7, 7, 6]);
+
+  await press(page.getByRole('button', { name: '重玩' }));
+  const slowTargets = [
+    { kind: 'scout', progress: 1, hp: 9 },
+    { kind: 'scout', progress: 1.5, hp: 9 }
+  ];
+  const slowType = page.getByRole('button', { name: '緩行臺 30' });
+  await press(slowType);
+  await press(cell(19));
+  await press(cell(19));
+  const basicSlow = await towerSamples(slowTargets);
+  expect(basicSlow[0].speed).toBeCloseTo(1.65);
+  expect(basicSlow[1].speed).toBeCloseTo(1.65 * 0.56);
+  await press(upgrade);
+  const upgradedSlow = await towerSamples(slowTargets);
+  expect(upgradedSlow[0].speed).toBeCloseTo(1.65 * 0.37);
+  expect(upgradedSlow[1].speed).toBeCloseTo(1.65 * 0.37);
+
+  await press(slowType);
+  await press(cell(35));
+  const results = await page.evaluate(() => {
+    game.wave = 1;
+    game.spawnIn = 60;
+    game.active = true;
+    const runner = { kind: 'scout', route: 0, progress: 4.1, hp: 7, maxHp: 7, slows: [0, 0] };
+    game.enemies = [runner];
+    const basic = game.towers.get(35);
+    const upgraded = game.towers.get(19);
+    basic.wait = 60;
+    upgraded.wait = 0;
+    const measure = () => {
+      const before = runner.progress;
+      stepDefense(0.05);
+      return (runner.progress - before) / 0.05;
+    };
+
+    const whileUpgraded = measure();
+    upgraded.wait = 60;
+    for (let i = 0; i < 29; i++) stepDefense(0.05);
+    basic.wait = 0;
+    const whileBoth = measure();
+    basic.wait = 60;
+    stepDefense(0.05);
+    stepDefense(0.05);
+    const afterUpgraded = measure();
+    for (let i = 0; i < 22; i++) stepDefense(0.05);
+    const afterBoth = measure();
+    game.active = false;
+    return { whileUpgraded, whileBoth, afterUpgraded, afterBoth };
+  });
+  expect(results.whileUpgraded).toBeCloseTo(1.65 * 0.37);
+  expect(results.whileBoth).toBeCloseTo(1.65 * 0.37);
+  expect(results.afterUpgraded).toBeCloseTo(1.65 * 0.56);
+  expect(results.afterBoth).toBeCloseTo(1.65);
 });

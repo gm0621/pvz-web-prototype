@@ -103,6 +103,12 @@ function finishSkill(unit){
  checkTactics();
  render();
 }
+function aimHint(unit){
+ const skill=skills[unit.skill];
+ const hasTarget=game.units.some(enemy=>enemy.side==='enemy'&&enemy.hp>0&&inRange(unit,enemy.position,skill.reach));
+ return hasTarget?`點紫框裡的敵人，使用「${skill.name}」。`:
+  '紫點是技能範圍。這裡沒有可打的敵人。'+(unit.moved?'可以取消瞄準，換一位武將或結束回合。':'可以取消瞄準再移動。');
+}
 function chooseSkill(){
  const unit=game.units[game.selected];
  if(game.ended||!unit||unit.hp<=0||unit.spent||unit.skillUsed)return;
@@ -115,7 +121,7 @@ function chooseSkill(){
   return;
  }
  game.aiming=!game.aiming;
- game.message=game.aiming?`點紫框裡的敵人，使用「${skill.name}」。`:tacticsHint(unit);
+ game.message=game.aiming?aimHint(unit):tacticsHint(unit);
  render();
 }
 function finish(won, text){
@@ -148,7 +154,7 @@ function playTactics(position){
    finishSkill(selected);
    return;
   }
-  game.message='要點紫框裡的敵人。想先移動，可以點「取消瞄準」。';
+  game.message=aimHint(selected);
  }else if(selected?.hp>0&&!selected.spent){
   if(clicked?.side==='enemy'&&inRange(selected,position)){
    game.message=attack(selected,clicked);
@@ -245,7 +251,7 @@ function stepDefense(dt){
  if(game.spawned<amount&&game.spawnIn<=0){
   const kind=lineup[game.spawned];
   const data=invaderTypes[kind], hp=7+game.wave*2+data.extraHp;
-  game.enemies.push({kind,route:game.spawned%2,progress:0,hp,maxHp:hp,slow:0,speedFactor:1});
+  game.enemies.push({kind,route:game.spawned%2,progress:0,hp,maxHp:hp,slows:towers.slow.levels.map(()=>0)});
   game.spawned++;
   game.spawnIn=.74;
  }
@@ -259,17 +265,20 @@ function stepDefense(dt){
   }).sort((a,b)=>b.progress-a.progress)[0];
   if(!target)continue;
   target.hp-=data.power-(tower.type==='arrow'?(invaderTypes[target.kind].armor||0):0);
-  if(data.duration&&(target.slow<=0||data.speedFactor<=target.speedFactor)){
-   target.slow=data.duration;
-   target.speedFactor=data.speedFactor;
-  }
+  if(data.duration)target.slows[tower.level-1]=data.duration;
   tower.wait=data.interval;
   if(target.hp<=0){game.killed++;game.supplies+=5}
  }
  for(const enemy of game.enemies){
   if(enemy.hp<=0)continue;
-  enemy.progress+=invaderTypes[enemy.kind].speed*(enemy.slow>0?enemy.speedFactor:1)*dt;
-  enemy.slow=Math.max(0,enemy.slow-dt);
+  let speedFactor=1;
+  // The stronger slow wins while it lasts. A weaker slow can still be active afterward.
+  for(const [level,remaining] of enemy.slows.entries()){
+   if(remaining<=0)continue;
+   speedFactor=Math.min(speedFactor,towers.slow.levels[level].speedFactor);
+   enemy.slows[level]=Math.max(0,remaining-dt);
+  }
+  enemy.progress+=invaderTypes[enemy.kind].speed*speedFactor*dt;
   if(enemy.progress>=roads[enemy.route].length-1){enemy.hp=0;game.gateHp=Math.max(0,game.gateHp-1)}
  }
  game.enemies=game.enemies.filter(enemy=>enemy.hp>0);
