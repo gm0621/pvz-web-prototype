@@ -62,7 +62,9 @@ test('each general has a distinct skill and shows its targeting range', async ({
 
   await press(cell(24));
   await press(skill);
-  await expect(message).toContainText('沒有可打的敵人');
+  await expect(page.locator('#command-detail')).toContainText('沒有可打的敵人');
+  await expect(title).toHaveText('破陣斬 · 射程 1 格');
+  await expect(page.locator('#command-detail')).toBeInViewport();
   await expect(page.locator('.skill-target')).toHaveCount(0);
   await press(skill);
   await expect(skill).toHaveText('用破陣斬');
@@ -94,6 +96,8 @@ test('each general has a distinct skill and shows its targeting range', async ({
   await expect(cell(20)).not.toHaveAccessibleName(/可攻擊/);
   await press(skill);
   await expect(cell(20)).toHaveAccessibleName(/可用技能/);
+  await expect(title).toHaveText('穿雲箭 · 射程 5 格');
+  await expect(page.locator('#command-detail')).toHaveText('點紫框裡的敵人出招。');
   await press(cell(13));
   await expect(cell(13)).toHaveAccessibleName(/生命 7\/7/);
   await expect(skill).toHaveText('取消瞄準');

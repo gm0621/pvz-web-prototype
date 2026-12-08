@@ -106,8 +106,7 @@ function finishSkill(unit){
 function aimHint(unit){
  const skill=skills[unit.skill];
  const hasTarget=game.units.some(enemy=>enemy.side==='enemy'&&enemy.hp>0&&inRange(unit,enemy.position,skill.reach));
- return hasTarget?`點紫框裡的敵人，使用「${skill.name}」。`:
-  '紫點是技能範圍。這裡沒有可打的敵人。'+(unit.moved?'可以取消瞄準，換一位武將或結束回合。':'可以取消瞄準再移動。');
+ return hasTarget?'點紫框裡的敵人出招。':'射程內沒有可打的敵人。';
 }
 function chooseSkill(){
  const unit=game.units[game.selected];
@@ -363,8 +362,8 @@ function renderCommand(){
    return;
   }
   const skill=skills[unit.skill];
-  title.textContent=`${unit.name} · 普攻 ${unit.reach} 格`;
-  detail.textContent=`${skill.name} · ${skill.detail}`;
+  title.textContent=game.aiming?`${skill.name} · 射程 ${skill.reach} 格`:`${unit.name} · 普攻 ${unit.reach} 格`;
+  detail.textContent=game.aiming?game.message:`${skill.name} · ${skill.detail}`;
   button.textContent=game.aiming?'取消瞄準':unit.skillUsed?'本場已用完':unit.spent?'下回合可用':`用${skill.name}`;
   if(skill.guard)button.removeAttribute('aria-pressed');
   else button.setAttribute('aria-pressed',String(game.aiming));
