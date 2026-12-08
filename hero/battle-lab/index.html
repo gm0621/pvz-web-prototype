@@ -5,8 +5,8 @@
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <meta name="robots" content="noindex,nofollow">
  <title>英雄演義・戰場試玩</title>
- <link rel="stylesheet" href="./lab.css">
- <script defer src="./lab.js?v=battle-flow-1"></script>
+ <link rel="stylesheet" href="./lab.css?v=battle-variety-1">
+ <script defer src="./lab.js?v=battle-variety-1"></script>
 </head>
 <body>
  <main>
@@ -25,6 +25,10 @@
     <button type="button" id="retry">重玩</button>
    </header>
    <div class="stats" id="stats"></div>
+   <div class="command">
+    <div><strong id="command-title"></strong><p id="command-detail"></p></div>
+    <button type="button" id="command-action" aria-describedby="command-detail" hidden></button>
+   </div>
    <div class="arena">
     <div id="board" aria-label="戰場地圖"></div>
     <div id="enemies" aria-hidden="true"></div>

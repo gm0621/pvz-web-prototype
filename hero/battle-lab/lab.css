@@ -54,3 +54,29 @@ button:disabled{cursor:default;opacity:.55}
 .tools .primary{background:#f1ca87;color:#242620;font-weight:700;border-color:#e2b773}
 .message{font-size:.88rem;line-height:1.5;min-height:2.7em;padding:7px 10px;margin-bottom:0;border-left:3px solid #83c6ae;background:#112326}
 @media(max-width:420px){main{padding-top:10px}.cover{min-height:135px;padding:15px}.brief p{font-size:.81rem}.legend{font-size:.73rem}}
+
+.command{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px;max-width:680px;margin:0 auto 8px;padding:7px 8px;border:1px solid #52635a;border-radius:8px;background:#202f31}
+.command strong{font-size:.89rem;color:#f6daa3}
+.command p{margin:2px 0 0;font-size:.78rem;line-height:1.4;color:#ecf0df}
+.command button{padding:4px 8px;color:#222425;background:#ebd1a7;border-color:#f2d695;font-size:.8rem;font-weight:700}
+.command button[aria-pressed=true]{background:#e7c9f9;border-color:#f1dbff}
+.cell.range::before,.cell.skill-range::before{content:"";position:absolute;right:4px;bottom:4px;width:7px;height:7px;border-radius:50%;background:#ffb597;box-shadow:0 0 0 1px #512a20}
+.cell.skill-range::before{background:#e8c7ff;box-shadow:0 0 0 1px #583776}
+.cell.skill-target::after{content:"";position:absolute;inset:0;border:2px solid #e8c7ff;background:#b38be320;pointer-events:none}
+.cell.attack:after{border-style:solid}
+.unit-guard{position:absolute;left:2px;top:2px;border:1px solid #b9e8ff;border-radius:3px;padding:0 2px;background:#17455a;color:#e5f7ff;font-size:.65rem}
+.tower{position:relative}
+.tower[data-level="2"]{border-color:#f8be64;background:#4d3f28;color:#fff0bc}
+.tower small{position:absolute;right:-3px;bottom:-3px;min-width:1.1em;border-radius:4px;background:#172527;border:1px solid #f3cd8b;color:#fff3d9;font-size:.66rem;line-height:1.05}
+.invader[data-kind="scout"]{filter:drop-shadow(0 2px 2px #222) hue-rotate(22deg)}
+.invader[data-kind="shield"]{background-image:url("../assets/yellow-turban-shield.png")}
+.enemy-mark{position:absolute;right:1px;top:0;padding:1px 2px;border-radius:4px;background:#523f27;color:#fff7e4;font-size:clamp(.62rem,1.6vw,.82rem);line-height:1}
+.invader[data-kind="scout"] .enemy-mark{background:#283d63}
+.invader[data-kind="shield"] .enemy-mark{background:#67344b}
+.legend{display:flex;flex-wrap:wrap;gap:2px 10px}
+.key-attack{color:#ffd0bb}
+.key-skill{color:#e8c7ff}
+.enemy-key{font-weight:700}
+.enemy-key.scout{color:#cedfff}
+.enemy-key.shield{color:#f3c4dc}
+@media(max-width:420px){.command strong{font-size:.83rem}.command p{font-size:.74rem}}
