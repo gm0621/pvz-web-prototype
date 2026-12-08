@@ -22,10 +22,12 @@ npx playwright test --config=playwright.hero-input.config.js
 
 ## 2026-12-08 戰場試玩：回合制戰棋與塔防
 
-- 獨立試玩入口 `hero/battle-lab/index.html`，位於本機分支 `codex/hero-battle-lab`。在專案根目錄使用 `PORT=4472 node tests/support/static-server.js` 後，可開啟 [本機試玩](http://127.0.0.1:4472/hero/battle-lab/)。尚未公開發布，試玩不讀寫正式存檔。
+- 獨立試玩入口 `hero/battle-lab/index.html`，位於本機分支 `codex/hero-battle-lab`。在專案根目錄使用 `PORT=4472 node tests/support/static-server.js` 後，可開啟 [本機試玩](http://127.0.0.1:4472/hero/battle-lab/)。試玩不讀寫正式存檔。
 - 「山道奪糧」為原創方格回合制戰棋，有移動、攻擊、林地減傷、遠程射擊與敵軍回合，取糧倉或擊退敵軍就過關。過關可直接進入「雙路守城」，也可從關卡按鈕選擇試玩。
 - 「雙路守城」用軍資建造箭塔與減速的緩行臺。敵軍從上、下路合流，分三波進攻。攻擊由設施自動執行，可暫停、整備後再開下一波，城門失守可重玩。
 - 8 項瀏覽器測試通過，含桌面 Chromium、320 像素 Chromium、390 像素 WebKit 與 820 像素 WebKit。兩關均以實際操作達成勝利，另測塔防暫停和敗戰重玩。桌面滑鼠移動與鍵盤切關及建塔也通過。未使用實機。
+- 試玩提交 `576da42` 已發布到獨立的 `/hero/battle-lab/`。正式關卡清單與既有遊戲程式沒有變更，正式遊戲版本仍是 `bc28e53`。 [線上試玩](https://gm0621.github.io/pvz-web-prototype/hero/battle-lab/) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/47970164054)
+- 線上 9 項瀏覽器測試通過。320×568 Chromium、390×844 WebKit、820×1180 WebKit 各跑兩關通關、塔防暫停與失敗重玩，以及同一瀏覽器開啟正式版和試玩版後，正式進度、軍資均保留。測試使用獨立瀏覽器中的測試存檔，未使用實機。
 - Obsidian 待同步，Google Drive 筆記仍無法讀取。
 
 ## 2026-12-06 風雨後的誓言銜接帝都風變
