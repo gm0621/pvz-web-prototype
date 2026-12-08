@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="robots" content="noindex,nofollow">
+ <title>英雄演義・戰場試玩</title>
+ <link rel="stylesheet" href="./lab.css">
+ <script defer src="./lab.js"></script>
+</head>
+<body>
+ <main>
+  <header class="cover">
+   <p>英雄演義</p>
+   <h1>戰場試玩</h1>
+   <p>一關調兵，一關守城。</p>
+  </header>
+  <nav class="missions" aria-label="選擇試玩關卡">
+   <button type="button" data-mode="tactics" aria-pressed="true"><span>回合制戰棋</span><strong>山道奪糧</strong></button>
+   <button type="button" data-mode="defense" aria-pressed="false"><span>即時塔防</span><strong>雙路守城</strong></button>
+  </nav>
+  <section class="play" aria-labelledby="mission-title">
+   <header class="brief">
+    <div><h2 id="mission-title"></h2><p id="objective"></p></div>
+    <button type="button" id="retry">重玩</button>
+   </header>
+   <div class="stats" id="stats"></div>
+   <div class="arena">
+    <div id="board" aria-label="戰場地圖"></div>
+    <div id="enemies" aria-hidden="true"></div>
+   </div>
+   <div class="legend" id="legend"></div>
+   <div class="tools" id="tools"></div>
+   <p class="message" id="message" role="status"></p>
+  </section>
+ </main>
+</body>
+</html>

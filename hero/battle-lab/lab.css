@@ -1,0 +1,56 @@
+:root{color-scheme:dark;--ink:#111d20;--panel:#19272b;--line:#3e5355;--paper:#f6eedb;--gold:#f3c67d;--sage:#a7e5c6;font-family:system-ui,"PingFang TC",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--paper);background:radial-gradient(ellipse at 55% 0,#253b3c,var(--ink) 650px)}
+main{max-width:900px;margin:auto;padding:24px clamp(10px,4vw,32px) 40px}
+button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:9px;background:#24373b;cursor:pointer;min-height:44px}
+button:focus-visible{outline:3px solid #ffe5a4;outline-offset:2px;z-index:2}
+button:disabled{cursor:default;opacity:.55}
+.cover{min-height:172px;padding:24px 26px;background:linear-gradient(90deg,#111c1ef8 5%,#17282bc0 44%,#17282b16),url("../assets/scenes/ambush-valley.jpg") center 52%/cover;border:1px solid #806745;border-radius:15px}
+.cover h1,.brief h2{font-family:"PingFang TC","Noto Serif TC",serif;margin:2px 0;color:var(--gold)}
+.cover h1{font-size:clamp(2rem,5.2vw,3.2rem);letter-spacing:.09em}
+.cover p,.brief p{margin:.25em 0;line-height:1.5}
+.cover p:first-child{letter-spacing:.23em;color:#d5e6d9}
+.missions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.missions button{padding:9px 14px;text-align:left}
+.missions [aria-pressed=true]{border-color:#dcb179;background:#35413b;box-shadow:inset 3px 0 var(--gold)}
+.missions span,.missions strong{display:block}
+.missions span{font-size:.75rem;color:#c5d7cc}
+.missions strong{margin-top:4px}
+.play{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(9px,2vw,18px)}
+.brief{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.brief p{font-size:.88rem;color:#dde9e0}
+#retry{padding:0 12px;flex:none}
+.stats{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;font-size:.79rem}
+.stats span{border:1px solid #52635a;border-radius:6px;padding:4px 7px;background:#222e2e}
+.stats b{color:var(--gold)}
+.arena{position:relative;max-width:680px;margin-inline:auto;isolation:isolate}
+#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(6,1fr);gap:2px;aspect-ratio:8/6;padding:2px;border:1px solid #71806b;border-radius:8px;background:#202a25}
+.cell{position:relative;display:grid;place-items:center;min-height:0;min-width:0;aspect-ratio:1;border:0;border-radius:3px;padding:0;overflow:hidden;background:#455747;font-size:clamp(.65rem,2.1vw,1.15rem);text-shadow:0 1px 2px #142019}
+.cell.alt{background:#4c5e49}
+.cell[data-terrain=forest]{background:repeating-linear-gradient(115deg,#395643 0 6px,#31503d 6px 10px)}
+.cell[data-terrain=rock]{background:repeating-linear-gradient(135deg,#384548 0 7px,#475459 7px 11px)}
+.cell[data-terrain=road]{background:#8c7150;color:#fff1cd}
+.cell[data-terrain=pad]{background:#425e5b;border:1px dashed #a0c5b8}
+.cell[data-terrain=goal]{background:#705b3a;box-shadow:inset 0 0 0 2px #e0b56d}
+.cell.move:after,.cell.attack:after,.cell.selected:after{content:"";position:absolute;inset:0;pointer-events:none}
+.cell.move:after{border:2px dashed #a7f3d1;background:#54c0a125}
+.cell.attack:after{border:2px dashed #ffc4a8;background:#c758331f}
+.cell.selected:after{border:2px solid #ffe3a1}
+.cell.spent .token{opacity:.57}
+.token{position:absolute;width:88%;height:88%;inset:4% 6% 8%;object-fit:contain;filter:drop-shadow(0 2px 2px #172323)}
+.unit-mark{position:absolute;z-index:1;right:2px;top:2px;padding:0 2px;background:#183c37;color:#e2fbef;border-radius:3px;font-size:.66rem}
+.hostile .unit-mark{background:#682f27;color:#fff0d4}
+.health{position:absolute;inset:auto 12% 2px;height:4px;background:#161e1e;border-radius:3px}
+.health i{display:block;height:100%;border-radius:inherit;background:#a6e5b3}
+.hostile .health i{background:#ffc08a}
+#enemies{position:absolute;inset:0;pointer-events:none}
+.invader{position:absolute;transform:translate(-50%,-50%);width:9%;height:14%;background:url("../assets/yellow-turban-raider.png") center/contain no-repeat;filter:drop-shadow(0 2px 2px #222)}
+.invader .health{inset:auto 5% 2px}
+.tower{display:grid;place-items:center;width:76%;aspect-ratio:1;border:2px solid #f0ce91;border-radius:35%;background:#253d43;color:#f6e5aa}
+.legend{font-size:.78rem;color:#c6dbcd;line-height:1.6;margin:8px 0}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.tools button{padding:6px 10px;font-size:.84rem}
+.tools button[aria-pressed=true]{border-color:var(--gold);background:#445148}
+.tools .primary{background:#f1ca87;color:#242620;font-weight:700;border-color:#e2b773}
+.message{font-size:.88rem;line-height:1.5;min-height:2.7em;padding:7px 10px;margin-bottom:0;border-left:3px solid #83c6ae;background:#112326}
+@media(max-width:420px){main{padding-top:10px}.cover{min-height:135px;padding:15px}.brief p{font-size:.81rem}.legend{font-size:.73rem}}
