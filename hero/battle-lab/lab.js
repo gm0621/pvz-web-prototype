@@ -84,11 +84,16 @@ function checkTactics(){
   finish(true,'山道與糧倉已控制。');
  }
 }
+function tacticsHint(unit){
+ if(unit.spent)return `${unit.name}本回合已攻擊。選另一位武將，或結束回合。`;
+ if(unit.moved)return `${unit.name}本回合已移動。可攻擊紅框內的敵軍，或選另一位武將。`;
+ return `已選${unit.name}。可點綠框移動，或點紅框攻擊。`;
+}
 function playTactics(position){
  const clicked=actorAt(position), selected=game.units[game.selected];
  if(clicked?.side==='ally'){
   game.selected=game.units.indexOf(clicked);
-  game.message=clicked.spent?`${clicked.name}本回合已攻擊。`:`已選${clicked.name}。${clicked.moved?'已移動，可再攻擊。':'可移動一次並攻擊一次。'}`;
+  game.message=tacticsHint(clicked);
  }else if(selected?.hp>0&&!selected.spent){
   if(clicked?.side==='enemy'&&distance(selected.position,position)<=selected.reach){
    game.message=attack(selected,clicked);
@@ -96,10 +101,12 @@ function playTactics(position){
   }else if(!clicked&&!selected.moved&&reachable(selected).has(position)){
    selected.position=position;
    selected.moved=true;
-   game.message=`${selected.name}已移動，可攻擊紅框內的敵軍。`;
+   game.message=tacticsHint(selected);
   }else{
-   game.message=clicked?'敵軍在射程外，先靠近一些。':'請點綠框移動，或選另一位武將。';
+   game.message=clicked&&!selected.moved?'敵軍在射程外，可以先點綠框靠近。':tacticsHint(selected);
   }
+ }else if(selected?.hp>0){
+  game.message=tacticsHint(selected);
  }
  checkTactics();
  render();
@@ -118,17 +125,18 @@ function endTurn(){
   const target=targets.filter(unit=>distance(enemy.position,unit.position)<=enemy.reach).sort((a,b)=>a.hp-b.hp)[0];
   if(target)reports.push(attack(enemy,target));
  }
- game.turn++;
- for(const unit of game.units){unit.moved=false;unit.spent=false}
- if(game.units[game.selected]?.hp===0)game.selected=game.units.findIndex(unit=>unit.side==='ally'&&unit.hp>0);
- game.message=(reports.length?reports.join(' '):'敵軍正在靠近。')+' 輪到你了。';
  checkTactics();
+ if(!game.ended){
+  game.turn++;
+  for(const unit of game.units){unit.moved=false;unit.spent=false}
+  if(game.units[game.selected]?.hp===0)game.selected=game.units.findIndex(unit=>unit.side==='ally'&&unit.hp>0);
+  game.message=(reports.length?reports.join(' '):'敵軍正在靠近。')+' 輪到你了。';
+ }
  render();
 }
 function buildTower(position){
  if(!pads.has(position)){game.message='請點有「建」字的格子。';renderStatus();return}
  if(game.towers.has(position)){game.message='這一格已有守備設施。';renderStatus();return}
- if(game.paused){game.message='請先繼續戰鬥，再建造設施。';renderStatus();return}
  const type=game.towerType, tower=towers[type];
  if(game.supplies<tower.cost){game.message=`軍資不足，建造${tower.name}需要 ${tower.cost}。`;renderStatus();return}
  game.supplies-=tower.cost;
@@ -208,7 +216,7 @@ function renderBoard(){
  for(const [position,button] of cells.entries()){
   const type=terrain(position),actor=tactics?actorAt(position):null,tower=tactics?null:game.towers.get(position);
   const [label,icon]=position===gate&&!tactics?['城門','門']:tiles[type];
-  const direction=type==='road'&&position%columns===2?(position<cellAt(2,3)?'↓':'↑'):icon;
+  const direction=type==='road'&&position%columns===2&&position!==cellAt(2,3)?(position<cellAt(2,3)?'↓':'↑'):icon;
   button.dataset.terrain=type;
   button.classList.toggle('selected',!!actor&&actor===unit);
   button.classList.toggle('hostile',actor?.side==='enemy');
@@ -239,7 +247,8 @@ function renderStats(){
 }
 function renderStatus(){
  const status=$('message');
- if(status.textContent!==game.message)status.textContent=game.message;
+ const message=game.paused?'已暫停。點「繼續」讓這波敵軍接著走。':game.message;
+ if(status.textContent!==message)status.textContent=message;
 }
 function render(){
  renderBoard();
@@ -252,11 +261,12 @@ function render(){
   return;
  }
  actions.wave.disabled=game.active||game.ended;
- actions.wave.textContent=game.wave===0?'迎接第 1 波':game.active?`第 ${game.wave} 波進行中`:`迎接第 ${Math.min(3,game.wave+1)} 波`;
+ actions.wave.textContent=game.ended?(game.won?'三波已守住':'城門失守'):
+  game.active?`第 ${game.wave} 波${game.paused?'已暫停':'進行中'}`:`迎接第 ${game.wave+1} 波`;
  actions.pause.disabled=!game.active||game.ended;
  actions.pause.textContent=game.paused?'繼續':'暫停';
  for(const type of Object.keys(towers)){
-  actions[type].disabled=game.ended;
+  actions[type].disabled=game.paused||game.ended;
   actions[type].setAttribute('aria-pressed',String(game.towerType===type));
  }
 }
@@ -296,7 +306,7 @@ cells=positions.map(position=>{
  button.type='button';
  button.className='cell'+((position+Math.floor(position/columns))%2?' alt':'');
  button.onclick=()=>{
-  if(!game.ended)(game.mode==='tactics'?playTactics:buildTower)(position);
+  if(!game.ended&&!game.paused)(game.mode==='tactics'?playTactics:buildTower)(position);
  };
  board.append(button);
  return button;
