@@ -204,3 +204,177 @@ test('the alternate battle can be cancelled and replay does not pay a second fir
   expect(await savedProgress(page)).toMatchObject({ completed: 62, coins: 400, inventory: save(62).inventory });
   expect((await savedProgress(page, testKey)).completed).toBe(61);
 });
+
+async function placeDefense(frame, press, position, name) {
+  await press(frame.locator('.cell').nth(position));
+  if (name) {
+    await press(frame.getByRole('dialog', { name: '在這格佈防' }).getByRole('button', { name, exact: true }));
+  }
+  await press(frame.locator('#command-action'));
+  await press(frame.locator('#command-cancel'));
+}
+
+async function finishDefenseWave(page, wave, clearText, duringWave = async () => {}) {
+  for (let attempt = 0; attempt < 10 && await wave.isDisabled(); attempt++) {
+    if ((await wave.textContent()) === clearText) break;
+    await page.clock.runFor(1800);
+    await duringWave();
+  }
+}
+
+test('Xingshi tower defense holds five waves and rejoins the relief story', async ({ page }, info) => {
+  test.setTimeout(125_000);
+  await openCampaign(page, 111);
+  const time = new Date('2026-12-09T14:00:00Z');
+  await page.clock.install({ time });
+  await page.clock.pauseAt(new Date(time.getTime() + 1000));
+  const frame = await openVariant(page, '塔防攔截興勢', '興勢守關');
+  const press = target => tapOrClick(info, target);
+  const wave = action(frame, 'wave');
+  await expect(frame.locator('.defense-choke')).toHaveCount(3);
+  await expect(frame.locator('#defense-wave-tip')).toContainText('敵兵在山口會走慢');
+  await expect(frame.locator('#objective')).toContainText('王平守山口');
+  const buildOrders = [
+    [[19, '王平 50'], [20, '箭塔 45']],
+    [[36, '興勢弓隊 55'], [19]],
+    [[21, '破甲弩 60']],
+    [[33, '緩行臺 30'], [20]],
+    [[22, '破甲弩 60'], [21]],
+  ];
+  for (const [index, orders] of buildOrders.entries()) {
+    const number = index + 1;
+    await expect(wave).toHaveText(`迎接第 ${number} 波`);
+    for (const [position, name] of orders) await placeDefense(frame, press, position, name);
+    if (number === 4) {
+      await expect(frame.locator('.defense-flank')).toHaveCount(6);
+      await expect(frame.locator('#defense-wave-tip')).toContainText('繞過山口');
+    }
+    await press(wave);
+    if (number === 1) {
+      await expect(frame.locator('.defense-shortcut[data-position="19"]')).toHaveAccessibleName(/王平 山口攔截/);
+    }
+    await finishDefenseWave(page, wave, '五波已守住');
+  }
+  await expect(wave).toHaveText('五波已守住');
+  await expect(frame.locator('#stats')).toContainText('擊退 49');
+  await expect(frame.locator('#stats')).toContainText('山口 8/8');
+  await expect(frame.locator('.tower[data-type=dun] img')).toHaveAttribute('src', /wang-ping\.webp/);
+  await press(action(frame, 'report'));
+  await expect(page.locator('#result')).toHaveAttribute('data-outcome', 'victory');
+  const progress = await savedProgress(page);
+  expect(progress).toMatchObject({ completed: 111, coins: 480, inventory: save(110).inventory });
+  expect(progress.heroGrowth.wangping.xp).toBe(20);
+  expect(progress.heroGrowth.xiahoudun).toEqual(save(110).heroGrowth.xiahoudun);
+  await assertNextStory(page, '援軍解圍');
+});
+
+test('Luoyang defends two separate approaches and spends exactly two repairs before settling', async ({ page }, info) => {
+  test.setTimeout(160_000);
+  await page.goto('hero/battle-lab/');
+  const old = { ...save(164), battleRecords: { 124: 2 } };
+  await page.evaluate(([key, fixture]) => localStorage.setItem(key, JSON.stringify(fixture)), [campaignKey, old]);
+  await page.goto('hero/');
+  await page.locator('#homeLuoyang').click();
+  const time = new Date('2026-12-09T14:00:00Z');
+  await page.clock.install({ time });
+  await page.clock.pauseAt(new Date(time.getTime() + 1000));
+  const frame = await openVariant(page, '塔防守洛陽', '兩王攻洛');
+  const press = target => tapOrClick(info, target);
+  const wave = action(frame, 'wave'), repair = action(frame, 'repair');
+  const gate = frame.locator('#defense-gate-hp');
+  await expect(frame.locator('#defense-routes')).toContainText('鄴路 · 陸機');
+  await expect(frame.locator('#defense-routes')).toContainText('長安路 · 張方');
+  await expect(frame.locator('#board [data-approach="2"]')).toHaveCount(9);
+  await expect(frame.locator('#board [data-approach="3"]')).toHaveCount(9);
+  await expect(frame.locator('#stats')).toContainText('城門 12/12');
+  await expect(repair).toHaveText('修補城門 ×2');
+  await expect(repair).toBeDisabled();
+  let repairsUsed = 0;
+  const repairIfNeeded = async () => {
+    const before = Number(await gate.getAttribute('value'));
+    if (before > 8 || !await repair.isEnabled()) return;
+    await press(repair);
+    repairsUsed++;
+    await expect(gate).toHaveAttribute('value', String(before + 4));
+    await expect(repair).toHaveText(`修補城門 ×${2 - repairsUsed}`);
+  };
+  const buildOrders = [
+    [[19, '司馬乂 50'], [21, '洛陽弓隊 55'], [20, '緩行臺 30']],
+    [[22, '破甲弩 60']],
+    [[19]],
+    [[17, '箭塔 45']],
+    [[21]],
+    [],
+  ];
+  for (const [index, orders] of buildOrders.entries()) {
+    await expect(wave).toHaveText(`迎接第 ${index + 1} 波`);
+    for (const [position, name] of orders) await placeDefense(frame, press, position, name);
+    await press(wave);
+    if (index === 0) {
+      await page.clock.runFor(100);
+      await expect(frame.locator('.invader[data-route="2"]')).toHaveCount(1);
+      await expect(frame.locator('.invader[data-route="3"]')).toHaveCount(1);
+    }
+    if (index === 3) {
+      await page.clock.runFor(4500);
+      await press(action(frame, 'pause'));
+      const hp = await gate.getAttribute('value');
+      await expect(repair).toBeDisabled();
+      await page.clock.runFor(1000);
+      await expect(gate).toHaveAttribute('value', hp);
+      await press(action(frame, 'pause'));
+    }
+    await finishDefenseWave(page, wave, '六波已守住', repairIfNeeded);
+  }
+  await expect(wave).toHaveText('六波已守住');
+  expect(repairsUsed).toBe(2);
+  await expect(repair).toBeDisabled();
+  await expect(frame.locator('.tower[data-type=dun] img')).toHaveAttribute('src', /sima-yi-changsha\.webp/);
+  await press(action(frame, 'report'));
+  await expect(page.locator('#result')).toHaveAttribute('data-outcome', 'victory');
+  await expect(page.locator('.result-company img')).toHaveAttribute('alt', '司馬乂');
+  expect(await savedProgress(page)).toMatchObject({ completed: 165, coins: 480, battleRecords: { 124: 2 }, inventory: old.inventory });
+  await assertNextStory(page, '洛陽圍城');
+});
+
+test('Luoyang repairs cap at full health and remain spent until replay', async ({ page }, info) => {
+  const time = new Date('2026-12-09T14:00:00Z');
+  await page.clock.install({ time });
+  await page.clock.pauseAt(new Date(time.getTime() + 1000));
+  await page.goto('hero/test.html?testStage=165&testLevel=1&testMode=story');
+  const frame = await openVariant(page, '塔防守洛陽', '兩王攻洛');
+  const press = target => tapOrClick(info, target);
+  const repair = action(frame, 'repair');
+  const gate = frame.locator('#defense-gate-hp');
+  const child = page.frames().find(frame => frame.url().includes('campaign=165'));
+  const breach = kinds => child.evaluate(kinds => {
+    game.wave = 1;
+    game.active = true;
+    game.spawnIn = 30;
+    game.enemies = kinds.map(kind => ({
+      kind, route: 3, progress: roads[3].length - 1.01, hp: 9, maxHp: 9, slows: [],
+    }));
+    stepDefense(0.05);
+  }, kinds);
+
+  await breach(['foot']);
+  await expect(gate).toHaveAttribute('value', '11');
+  await press(repair);
+  await expect(gate).toHaveAttribute('value', '12');
+  await expect(repair).toHaveText('修補城門 ×1');
+  await expect(repair).toBeDisabled();
+  await breach(['siege', 'siege', 'foot']);
+  await expect(gate).toHaveAttribute('value', '7');
+  await press(repair);
+  await expect(gate).toHaveAttribute('value', '11');
+  await expect(repair).toHaveText('修補城門 ×0');
+  await expect(repair).toBeDisabled();
+  await breach(['commander', 'siege', 'foot']);
+  await expect(action(frame, 'wave')).toHaveText('城門失守');
+  await expect(gate).toHaveAttribute('value', '0');
+  await expect(repair).toBeDisabled();
+  await press(frame.getByRole('button', { name: '重玩' }));
+  await expect(gate).toHaveAttribute('value', '12');
+  await expect(repair).toHaveText('修補城門 ×2');
+  expect((await savedProgress(page, testKey)).completed).toBe(164);
+});

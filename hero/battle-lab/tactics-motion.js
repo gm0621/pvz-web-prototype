@@ -10,6 +10,7 @@ const tacticsMotion = (() => {
   cao:{src:blueArmy,row:0,rows:3,frames:[0,1,2],faces:1},
   dun:{src:blueArmy,row:1,rows:3,frames:[0,1,2],faces:1},
   yuan:{src:'../assets/factions/archer-identity.png',row:0,rows:3,frames:[0,1,2],faces:1},
+  'guard-bow':{src:'../assets/factions/archer-identity.png',row:2,rows:3,frames:[0,1,2],faces:1},
   raider:{src:raiders,row:0,rows:2,frames:[2,0,1],faces:-1},
   shield:{src:raiders,row:1,rows:2,frames:[2,0,1],faces:-1},
   boss:{src:'../assets/attacks/shi-kui.png',row:0,rows:1,frames:[0,1,2],faces:1}

@@ -560,3 +560,29 @@ body[data-campaign][data-battle=tactics] #board{
 body[data-campaign][data-battle=defense] #board{
  background:linear-gradient(#20291d78,#222c27b3),var(--campaign-scene) center/cover;
 }
+
+.defense-routes{
+ flex:1 0 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:4px;margin:0;padding:0;list-style:none;font-weight:700
+}
+.defense-routes[hidden],.gate-meter[hidden]{display:none}
+.defense-routes li{display:flex;align-items:center;gap:5px;padding:2px 5px;border:1px solid currentColor;border-radius:6px;background:#142523}
+.defense-routes img{width:24px;height:24px;object-fit:contain}
+.defense-routes [data-approach="2"],body[data-battle=defense] .cell[data-approach="2"]{color:#ffe097}
+.defense-routes [data-approach="3"],body[data-battle=defense] .cell[data-approach="3"]{color:#ffbea9}
+body[data-battle=defense] .cell[data-approach="3"]{outline-color:#ffb194}
+body[data-battle=defense] .cell.defense-choke{
+ outline:2px solid #7bdcc3;outline-offset:-3px;color:#d7fff2;
+}
+body[data-battle=defense] .cell.defense-choke:not(.tower-range){background:#276758cc}
+body[data-battle=defense] .tower .defense-portrait{
+ height:110%;width:112%;inset:auto auto 0 50%;object-fit:contain;filter:drop-shadow(0 2px 3px #152c2a);
+}
+.defense-picker-art .defense-portrait{object-fit:contain}
+.gate-meter{
+ display:flex;align-items:center;gap:8px;margin:0 0 5px;font-size:.73rem;color:#ffe0a0
+}
+.gate-meter progress{flex:1;min-width:44px;height:10px;accent-color:#f5bd68}
+.gate-meter.danger{color:#ffb6a0}
+.gate-meter.danger progress{accent-color:#f18465}
+#defense-tools button[data-action=repair]:enabled{background:#f7d484;border-color:#ffdf9d;color:#2f2b1d;font-weight:800}

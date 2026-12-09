@@ -1,4 +1,4 @@
-import {CAMPAIGN_BATTLES} from './battle-lab/campaign-variants.mjs?v=campaign-variants-1';
+import {CAMPAIGN_BATTLES} from './battle-lab/campaign-variants.mjs?v=xingshi-luoyang-1';
 import {missionWeatherWarning,rescueHazardAt} from './chapter-missions.mjs?v=rescue-clear-1';
 import {STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=teamwork-tips-1';
 import {CHAPTER_NUMERALS,MAIN_STORY_END,MAIN_STORY_CLEAR,BONUS_TITLE,WESTERN_JIN_END,LUOYANG_END,LUOYANG_BONUS_TITLE,CHANGAN_BONUS_TITLE} from './campaign-config.mjs?v=yuesui-wukou-taoxi-1';
@@ -204,7 +204,7 @@ function beginVariantBattle(level){
  const frame=$('variantFrame');
  frame.title=variant.label;
  show('variantBattle');
- frame.src=`./battle-lab/?mode=${variant.mode}&campaign=${level}&attempt=${token}&v=campaign-variants-1`;
+ frame.src=`./battle-lab/?mode=${variant.mode}&campaign=${level}&attempt=${token}&v=xingshi-luoyang-1`;
  $('variantBattleTitle').focus({preventScroll:true});
 }
 window.addEventListener('message',event=>{
@@ -216,7 +216,8 @@ window.addEventListener('message',event=>{
  const variant=CAMPAIGN_BATTLES[session.level],team=Object.values(variant.heroes);
  const participants=team.filter(id=>result.participants.includes(id));
  HEROES=rosterFor(team,progress.heroGrowth);
- battle={level:session.level,won:result.won,over:true,heroMode:true,team,participants,variant:true,time:0};
+ battle={level:session.level,won:result.won,over:true,heroMode:true,team,participants,
+  variant:true,guestPortrait:team.length?null:variant.defense?.lead,time:0};
  showResult();
 });
 function renderStory(){
@@ -444,7 +445,14 @@ function showResult(){
   $('resultRecordBest').textContent=improved?`個人新紀錄 · ${best} ${unit}`:`個人最佳 · ${best} ${unit}`;
  }
  if(battle.won||xp.length)saved=saveProgress();
- const resultKeys=battle.heroMode?SLOTS.slice(0,battle.team.length):['guanyu','liubei','zhangfei'];document.querySelector('.result-company').replaceChildren(...resultKeys.map(key=>{const img=document.createElement('img');paintPortrait(img,HEROES[key]);img.alt=HEROES[key].name;return img}));
+ const resultKeys=battle.heroMode?SLOTS.slice(0,battle.team.length):['guanyu','liubei','zhangfei'];
+ const portraits=battle.guestPortrait?[battle.guestPortrait]:resultKeys.map(key=>HEROES[key]);
+ document.querySelector('.result-company').replaceChildren(...portraits.map(hero=>{
+  const img=document.createElement('img');
+  paintPortrait(img,hero);
+  img.alt=hero.name;
+  return img;
+ }));
  document.querySelector('.result-next-step').textContent=battle.level>=17?'戰報看完了？回營整備，再聽同伴說說這一戰。':'戰報看完了？回營歇一歇，再聽三兄弟的故事。';
  document.querySelector('.victory-ribbon').textContent=stage.successRibbon||(stage.successTitle?'保 全 隊 伍 ・ 回 營 整 備':'捷 報 傳 回 ・ 凱 旋 歸 營');
  $('resultMark').textContent=battle.won?(stage.enemyCount===0?'成':stage.successTitle?'全':'勝'):'再起';$('resultChapter').textContent=`第${CHAPTER_NUMERALS[chapterInfo(battle.level).chapter]}章 · ${chapterInfo(battle.level).number}`;

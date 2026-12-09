@@ -5,9 +5,9 @@
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <meta name="robots" content="noindex,nofollow">
  <title>英雄演義・戰場試玩</title>
- <link rel="stylesheet" href="./lab.css?v=campaign-variants-1">
- <script defer src="./tactics-motion.js?v=tower-shortcuts-1"></script>
- <script defer src="./lab.js?v=campaign-variants-1"></script>
+ <link rel="stylesheet" href="./lab.css?v=xingshi-luoyang-1">
+ <script defer src="./tactics-motion.js?v=xingshi-luoyang-1"></script>
+ <script defer src="./lab.js?v=xingshi-luoyang-1"></script>
 </head>
 <body>
  <main>
@@ -32,12 +32,17 @@
    </header>
    <div class="battle-status">
     <div class="stats" id="stats"></div>
+    <div class="gate-meter" id="defense-gate-status" hidden>
+     <progress id="defense-gate-hp" aria-label="城門耐久"></progress>
+     <span id="defense-gate-repairs"></span>
+    </div>
     <button id="tactics-weather" class="tactics-weather" type="button" aria-haspopup="dialog" aria-controls="tactics-help" hidden></button>
     <p id="tactics-intel" class="tactics-intel" hidden></p>
    </div>
    <section id="defense-wave" class="defense-wave" aria-label="敵軍編成" hidden>
     <strong id="defense-wave-name"></strong>
     <span id="defense-wave-enemies"></span>
+    <ul id="defense-routes" class="defense-routes" aria-label="進攻路線" hidden></ul>
     <p id="defense-wave-tip" hidden></p>
     <div class="commander-meter" id="defense-commander" hidden>
      <b id="defense-commander-label">攻城主將</b>
