@@ -1,3 +1,4 @@
+import {CAMPAIGN_BATTLES} from './battle-lab/campaign-variants.mjs?v=campaign-variants-1';
 import {missionWeatherWarning,rescueHazardAt} from './chapter-missions.mjs?v=rescue-clear-1';
 import {STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=teamwork-tips-1';
 import {CHAPTER_NUMERALS,MAIN_STORY_END,MAIN_STORY_CLEAR,BONUS_TITLE,WESTERN_JIN_END,LUOYANG_END,LUOYANG_BONUS_TITLE,CHANGAN_BONUS_TITLE} from './campaign-config.mjs?v=yuesui-wukou-taoxi-1';
@@ -57,6 +58,7 @@ try{keyMomentPause=localStorage.getItem(keyMomentPauseKey)!=='off'}catch{/* Keep
 const battleSpeedKey='heroBattleSpeed_v1';
 try{battleSpeed=normalizeBattleSpeed(localStorage.getItem(battleSpeedKey))}catch{/* Fall back to 1× when preferences are unavailable. */}
 let progress,screen='home',battle=null,selected=null,selectedUnitId=null,storyLevel=1,lineIndex=0,storyPhase='opening',lastFrame=0,resultShown=false,duelShown=false;
+let variantSession=null;
 let storageReadFailed=false;
 try{progress=normalizeProgress(JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'))}catch{
  progress=normalizeProgress();storageReadFailed=true;$('storageNotice').textContent='無法讀取原存檔。為保護已有進度，本頁不會覆寫；請重新整理後再試。';$('storageNotice').hidden=false;
@@ -65,7 +67,7 @@ function saveProgress(next=progress){
  if(storageReadFailed)return false;
  try{localStorage.setItem(SAVE_KEY,JSON.stringify(next));$('storageNotice').hidden=true;$('storageRetry').hidden=true;$('resultRetrySave').hidden=true;return true}catch{$('storageNotice').textContent='目前無法保存；未保存的通關與軍資在重整後可能遺失。購買或使用道具失敗時不會扣除。';$('storageNotice').hidden=false;$('storageRetry').hidden=false;return false}
 }
-function syncMusicButton(){const on=musicOn();$('musicBtn').textContent=on?`♫ ${musicTheme().name}`:'♫ 音樂：關';$('musicBtn').setAttribute('aria-pressed',String(on))}
+function syncMusicButton(){const on=musicOn();$('musicBtn').textContent=on?`♫ ${musicTheme().name}`:'♫ 音樂：關';$('musicBtn').setAttribute('aria-pressed',String(on));$('variantMusic').textContent=on?'♫ 音樂：開':'♫ 音樂：關';$('variantMusic').setAttribute('aria-pressed',String(on))}
 let ownsFullscreen=false,focusRevision=0;
 function focusBattle(active){
  document.body.classList.toggle('battle-focus',active);const revision=++focusRevision;
@@ -73,7 +75,24 @@ function focusBattle(active){
   document.documentElement.requestFullscreen().then(()=>{ownsFullscreen=true;if(screen==='battle'){for(const dialog of document.querySelectorAll('dialog[open]')){dialog.close();dialog.showModal()}}if(revision!==focusRevision&&screen!=='battle'){ownsFullscreen=false;document.exitFullscreen?.().catch(()=>{})}}).catch(()=>{});
  }else if(!active&&ownsFullscreen){ownsFullscreen=false;if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})}
 }
-function show(id){if(id!=='result')experienceView?.cancel();battleFocus?.close();screen=id;setBattleAudioPaused(id==='battle'&&!!battle?.paused);document.body.classList.toggle('story-focus',id==='story');focusBattle(id==='battle');for(const s of document.querySelectorAll('.screen')){s.hidden=s.id!==id;s.classList.toggle('active',s.id===id)}window.scrollTo(0,0)}
+function show(id){
+ if(id!=='result')experienceView?.cancel();
+ battleFocus?.close();
+ if(screen==='variantBattle'&&id!==screen){
+  variantSession=null;
+  $('variantFrame').removeAttribute('src');
+ }
+ screen=id;
+ setBattleAudioPaused(id==='battle'&&!!battle?.paused);
+ document.body.classList.toggle('story-focus',id==='story');
+ document.body.classList.toggle('variant-battle-open',id==='variantBattle');
+ focusBattle(id==='battle');
+ for(const panel of document.querySelectorAll('.screen')){
+  panel.hidden=panel.id!==id;
+  panel.classList.toggle('active',panel.id===id);
+ }
+ window.scrollTo(0,0);
+}
 const laterBonuses=[
  {button:'homeLuoyang',tabs:'luoyangChapterTabs',title:LUOYANG_BONUS_TITLE,first:WESTERN_JIN_END+1,end:LUOYANG_END,previous:BONUS_TITLE},
  {button:'homeChangan',tabs:'changanChapterTabs',title:CHANGAN_BONUS_TITLE,first:LUOYANG_END+1,end:STAGES.length,previous:'洛陽風雲'}
@@ -173,13 +192,43 @@ function setPrologue(visible){
 }
 function storyLines(){const stage=STAGES[storyLevel-1];return shortPages(storyPhase==='ending'?stage.ending:stage.opening,40)}
 function finishStory(){if(storyPhase==='opening')beginBattle(storyLevel);else if(storyLevel===MAIN_STORY_END)viewMainFinale();else if(isBonusEnding(storyLevel))goHome();else startStory(storyLevel+1)}
+function beginVariantBattle(level){
+ const variant=CAMPAIGN_BATTLES[level];
+ if(!variant||screen!=='story'||storyPhase!=='opening'||level>progress.completed+1)return;
+ const token=crypto.randomUUID();
+ variantSession={level,token};
+ resultShown=false;
+ setMusicMode('battle',level);
+ syncMusicButton();
+ $('variantBattleTitle').textContent=`第 ${level} 關 · ${variant.title}`;
+ const frame=$('variantFrame');
+ frame.title=variant.label;
+ show('variantBattle');
+ frame.src=`./battle-lab/?mode=${variant.mode}&campaign=${level}&attempt=${token}&v=campaign-variants-1`;
+ $('variantBattleTitle').focus({preventScroll:true});
+}
+window.addEventListener('message',event=>{
+ const session=variantSession,frame=$('variantFrame');
+ if(!session||screen!=='variantBattle'||event.origin!==location.origin||event.source!==frame.contentWindow)return;
+ const result=event.data;
+ if(result?.type!=='hero-variant-result'||result.level!==session.level||result.attempt!==session.token||
+    typeof result.won!=='boolean'||!Array.isArray(result.participants)||session.level>progress.completed+1)return;
+ const variant=CAMPAIGN_BATTLES[session.level],team=Object.values(variant.heroes);
+ const participants=team.filter(id=>result.participants.includes(id));
+ HEROES=rosterFor(team,progress.heroGrowth);
+ battle={level:session.level,won:result.won,over:true,heroMode:true,team,participants,variant:true,time:0};
+ showResult();
+});
 function renderStory(){
  const stage=STAGES[storyLevel-1],lines=storyLines(),[speaker,text]=lines[lineIndex],last=lineIndex===lines.length-1;
  $('storyChapter').textContent=`第${CHAPTER_NUMERALS[chapterInfo(storyLevel).chapter]}章 · 第 ${chapterInfo(storyLevel).number} / ${chapterInfo(storyLevel).count} 關 · ${storyPhase==='ending'?'戰後':'戰前'}`;$('storyTitle').textContent=stage.name;$('storyAdaptation').textContent=storyLevel>=5?stage.note:'劇情依《三國演義》第一回改編；對話與小型遭遇為遊戲補寫。';$('storyPlace').textContent=stage.place;
  $('storySpeaker').textContent=speaker;$('storyLine').textContent=text;renderPeople($('storyPeople'),text,speaker);$('storyCount').textContent=`${lineIndex+1} / ${lines.length}`;
  $('storyPrevious').disabled=lineIndex===0;
  const finalLabel=storyPhase==='ending'?(storyLevel===MAIN_STORY_END?'觀看全篇回顧 →':isBonusEnding(storyLevel)?'回主選單 →':'下一段故事 →'):'出發迎戰 →';
- $('storyNext').textContent=last?finalLabel:'下一句 →';$('storySkip').textContent=storyPhase==='ending'?(storyLevel===MAIN_STORY_END?'前往全篇回顧':isBonusEnding(storyLevel)?'回主選單':'前往下一關'):'直接開戰';
+ const variant=storyPhase==='opening'?CAMPAIGN_BATTLES[storyLevel]:null;
+ $('storyVariant').hidden=!variant;
+ if(variant)$('storyVariant').textContent=variant.label;
+ $('storyNext').textContent=last?finalLabel:'下一句 →';$('storySkip').textContent=storyPhase==='ending'?(storyLevel===MAIN_STORY_END?'前往全篇回顧':isBonusEnding(storyLevel)?'回主選單':'前往下一關'):variant?'原版列陣':'直接開戰';
  const key=Object.keys(HEROES).find(k=>HEROES[k].name===speaker);
  const person=HEROES[key]||STORY_PEOPLE.find(p=>p.name===speaker);$('storyPortrait').hidden=!person;if(person){paintPortrait($('storyPortrait'),person);$('storyPortrait').alt=speaker}
  $('storyScene').dataset.level=String(storyLevel);
@@ -387,7 +436,7 @@ function renderBattle(){
 function showResult(){
  resultShown=true;selected=null;selectedUnitId=null;setMusicMode(battle.won?'victory':'prepare',battle.level);syncMusicButton();const stage=STAGES[battle.level-1];
  const balanceBefore=progress.coins;let earned=0,saved=true;const xp=awardExperience(progress,battle);if(battle.won)earned=rewardVictory(progress,battle.level);
- const record=recordBattleVictory(progress,battle),recordBox=$('resultRecord');
+ const record=battle.variant?null:recordBattleVictory(progress,battle),recordBox=$('resultRecord');
  recordBox.hidden=!record;
  if(record){
   const {label,unit,score,best,improved}=record;
@@ -400,7 +449,7 @@ function showResult(){
  document.querySelector('.victory-ribbon').textContent=stage.successRibbon||(stage.successTitle?'保 全 隊 伍 ・ 回 營 整 備':'捷 報 傳 回 ・ 凱 旋 歸 營');
  $('resultMark').textContent=battle.won?(stage.enemyCount===0?'成':stage.successTitle?'全':'勝'):'再起';$('resultChapter').textContent=`第${CHAPTER_NUMERALS[chapterInfo(battle.level).chapter]}章 · ${chapterInfo(battle.level).number}`;
  $('resultTitle').textContent=battle.won?(stage.successTitle||((!STAGES[battle.level]||chapterInfo(battle.level+1).chapter!==chapterInfo(battle.level).chapter)?chapterInfo(battle.level).title:'此戰告捷')):'重整陣形，再來一次';
- $('resultText').textContent=battle.won?stage.victory:battle.lossReason==='gate-broken'?'城門失守。下次留意下一波從哪一路來，城門受損時可按「修補城門」。':battle.lossReason==='commander-breach'?'敵方主將突破防線，本關未完成。調動部隊攔住主將，再挑戰一次。':((stage.noBoss||stage.mission==='fire-raid'||stage.outpostSites)&&stage.bossTip?stage.bossTip:battle.level>=17?`先讓友軍照應${['','','','三','四','五'][lanesFor(battle)]}路，閱讀本關任務；撤軍關不必擊倒主將，接應完成後帶隊退回左側。`:'先讓弓兵照應三路，再用張飛頂住前線、關羽斬擊敵軍、劉備回復友軍。軍糧會持續補給，留意空著的路線。');
+ $('resultText').textContent=battle.won?stage.victory:battle.variant?'重新整備後，可以再挑戰，或換一種打法。':battle.lossReason==='gate-broken'?'城門失守。下次留意下一波從哪一路來，城門受損時可按「修補城門」。':battle.lossReason==='commander-breach'?'敵方主將突破防線，本關未完成。調動部隊攔住主將，再挑戰一次。':((stage.noBoss||stage.mission==='fire-raid'||stage.outpostSites)&&stage.bossTip?stage.bossTip:battle.level>=17?`先讓友軍照應${['','','','三','四','五'][lanesFor(battle)]}路，閱讀本關任務；撤軍關不必擊倒主將，接應完成後帶隊退回左側。`:'先讓弓兵照應三路，再用張飛頂住前線、關羽斬擊敵軍、劉備回復友軍。軍糧會持續補給，留意空著的路線。');
  $('result').dataset.outcome=battle.won?'victory':'defeat';$('result').dataset.reward=String(progress.coins>balanceBefore);if(battle.won&&!xp.some(x=>x.amount>0))void hitSound('oath');
  $('resultEarned').textContent=`+${progress.coins-balanceBefore}`;$('resultBalance').textContent=progress.coins.toLocaleString('en-US');
  $('resultRewardReason').textContent=!battle.won?'這次未能守住防線，沒有獲得軍資；已有軍資不扣除。':!earned?'本關首次通關獎勵已領取，重玩不重複發放。':progress.coins-balanceBefore<earned?'首次通關！軍資已補至持有上限 99,999。':'首次通關獎勵・80 軍資';
@@ -412,7 +461,8 @@ function openCamp(level,won,{fromFinale=false}={}){
  setMusicMode('camp',level);
  syncMusicButton();
  show('camp');
- const onContinue=fromFinale?()=>viewMainFinale(true):()=>won?startStory(level,'ending'):beginBattle(level);
+ const variant=!!battle?.variant;
+ const onContinue=fromFinale?()=>viewMainFinale(true):()=>won?startStory(level,'ending'):variant?startStory(level):beginBattle(level);
  mountCamp({progress,level,won,fromFinale,heroes:sceneHeroes(level),stage:STAGES[level-1],onSave:saveProgress,onContinue});
  $('campTitle').tabIndex=-1;
  $('campTitle').focus({preventScroll:true});
@@ -444,6 +494,13 @@ $('storyNext').onclick=()=>{if(lineIndex<storyLines().length-1){lineIndex++;rend
 $('prologueContinue').onclick=()=>setPrologue(false);
 $('storyPrevious').onclick=()=>{if(lineIndex>0){lineIndex--;renderStory()}};
 $('storySkip').onclick=finishStory;
+$('storyVariant').onclick=()=>beginVariantBattle(storyLevel);
+$('variantBack').onclick=()=>{
+ if(!variantSession)return;
+ startStory(variantSession.level);
+ $('storyVariant').focus({preventScroll:true});
+};
+$('variantMusic').onclick=()=>{setMusicEnabled(!musicOn());syncMusicButton()};
 $('resultNext').onclick=()=>openCamp(battle.level,battle.won);
 $('storageRetry').onclick=()=>{if(saveProgress())$('resultSaved').textContent='軍資、經驗與進度已保存，可在營地使用'};
 $('resultRetrySave').onclick=()=>{if(battle&&saveProgress()){$('resultSaved').textContent='軍資、經驗與進度已保存，可在營地使用';$('resultRetrySave').hidden=true;$('resultSaved').tabIndex=-1;$('resultSaved').focus({preventScroll:true})}};

@@ -331,10 +331,19 @@ body[data-battle=defense] .stats span{padding:2px 6px}
 .defense-wave[hidden],.command-buttons [hidden]{display:none}
 .defense-wave strong{color:#ffe0a4}
 #defense-wave-enemies{display:flex;gap:3px 5px;flex-wrap:wrap}
+#defense-wave-tip{flex-basis:100%;margin:0;color:#ffe2a6;line-height:1.35}
+.commander-meter{
+ flex:1 0 100%;display:flex;align-items:center;gap:7px;min-width:0;
+ color:#ffe3b9;font-variant-numeric:tabular-nums;
+}
+.commander-meter[hidden]{display:none}
+.commander-meter progress{flex:1;height:9px;accent-color:#ed9962}
+.commander-meter.rushing{color:#ffbe9e}
 .wave-enemy{padding:1px 4px;border-radius:4px;background:#34423b;color:#f3efdf}
 .wave-enemy[data-kind=scout]{background:#2d4560;color:#dbe9ff}
 .wave-enemy[data-kind=shield]{background:#563c50;color:#ffdbea}
 .wave-enemy[data-kind=siege]{background:#663e29;color:#ffe0a3}
+.wave-enemy[data-kind=commander]{background:#793d3b;color:#ffddaf}
 body[data-battle=defense] #board{
  background:linear-gradient(#20291d78,#222c27b3),url("../assets/scenes/mountain-front.jpg") center/cover;
  grid-template-rows:repeat(6,minmax(0,1fr));
@@ -345,6 +354,9 @@ body[data-battle=defense] .cell{
 body[data-battle=defense] .cell.alt{background:#566047a6}
 body[data-battle=defense] .cell[data-terrain=road]{
  background:linear-gradient(0deg,#8f5e384f,#ba8b5bad),#5a462eaf;box-shadow:inset 0 0 0 1px #ddbc8860;
+}
+body[data-battle=defense] .cell.defense-flank{
+ outline:1px dashed #f5c569;outline-offset:-2px;color:#ffe091;font-weight:800;
 }
 body[data-battle=defense] .cell[data-terrain=pad]{
  background:#345650df;border-color:#a3c8b793;color:#d8f4e6;
@@ -387,11 +399,17 @@ body[data-battle=defense] #enemies{z-index:2}
 }
 body[data-battle=defense] .invader{background:none}
 body[data-battle=defense] .invader[data-kind=siege]{width:11%;height:16%}
+body[data-battle=defense] .invader[data-kind=commander]{
+ width:13%;height:18%;filter:drop-shadow(0 1px 3px #251810) drop-shadow(0 0 4px #efa95d);
+}
 body[data-battle=defense] .invader .battle-sprite{
  inset:50% auto auto 50%;width:115%;height:115%;
  transform:translate(-50%,calc(-50% + var(--stride,0%))) scaleX(var(--facing,1));
 }
 .invader[data-kind=siege] .enemy-mark{background:#843f1d;color:#ffe0a3}
+.invader[data-kind=commander] .enemy-mark{background:#902e29;color:#ffe2a2;border:1px solid #ffc377}
+.invader[data-kind=commander] .health i{background:#f1ac74}
+body[data-battle=defense] .invader.invader-rushing{filter:drop-shadow(0 0 5px #ff6d43)}
 #defense-effects{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
 .defense-projectile,.defense-cut,.defense-impact{position:absolute}
 .defense-projectile{
@@ -533,4 +551,12 @@ body[data-battle=tactics] .defense-dock,body[data-battle=defense] .battle-dock{d
 .invader.defense-targeted::after{
  content:"";position:absolute;inset:0 6%;z-index:2;border:2px solid #ffe19a;border-radius:35%;
  box-shadow:0 0 0 1px #64371d,0 0 7px #ffd67d;pointer-events:none;
+}
+
+body[data-campaign] :is(.cover,.missions,#tactics-defense,#defense-tactics){display:none}
+body[data-campaign][data-battle=tactics] #board{
+ background:linear-gradient(#14233588,#141b26ae),var(--campaign-scene) center/cover;
+}
+body[data-campaign][data-battle=defense] #board{
+ background:linear-gradient(#20291d78,#222c27b3),var(--campaign-scene) center/cover;
 }

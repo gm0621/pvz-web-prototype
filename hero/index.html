@@ -7,7 +7,7 @@
  <link rel="icon" href="../assets/brand/favicon.png">
  <link rel="preload" as="image" href="./assets/home/peach-720.webp" media="(max-width:700px)">
  <link rel="preload" as="image" href="./assets/home/peach-1440.webp" media="(min-width:701px)">
- <link rel="stylesheet" href="game.css?v=fixed-fronts-1">
+ <link rel="stylesheet" href="game.css?v=campaign-variants-1">
  <link rel="stylesheet" href="finale.css?v=yuesui-wukou-taoxi-1">
 <style>.orders{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.orders span{flex-basis:100%;font-size:13px}.orders button{min-height:44px;min-width:64px;padding:8px 12px;border:1px solid #9aab88;border-radius:8px;background:#faf0d5;color:#244332}.orders button:disabled{opacity:.45}.unit.retreating .unit-figure{animation:unit-march .42s ease-in-out infinite}</style>
 <link rel="stylesheet" href="duel.css?v=chapter-six-1">
@@ -89,6 +89,7 @@
   </section>
   <section id="story" class="screen story" aria-labelledby="storyTitle" hidden>
    <div class="story-toolbar"><button class="home-button" data-home>← 回主選單</button><span id="storyChapter" class="eyebrow"></span><button id="storySkip" class="quiet-button">直接開戰</button></div>
+   <button id="storyVariant" class="gold-button story-variant" hidden></button>
    <div id="storyScene" class="story-scene">
     <img loading="lazy" decoding="async" id="sceneBackdrop" class="scene-backdrop" alt="">
     <div class="scene-heading"><span id="storyPlace"></span><h2 id="storyTitle"></h2></div>
@@ -113,6 +114,10 @@
     <div class="scene-dialogue"><img loading="lazy" decoding="async" id="storyPortrait" class="story-portrait" alt=""><strong id="storySpeaker"></strong><p id="storyLine" aria-live="polite"></p><aside id="storyPeople" class="story-people" aria-label="提及人物" hidden></aside><div class="story-actions"><button id="storyPrevious" class="quiet-button">← 上一句</button><small id="storyCount"></small><button id="storyNext" class="gold-button">下一句 →</button></div></div>
    </div>
    <p id="storyAdaptation" class="story-footnote">劇情依《三國演義》改編 · 點「下一句」繼續</p>
+  </section>
+  <section id="variantBattle" class="screen variant-battle" aria-labelledby="variantBattleTitle" hidden>
+   <header><button id="variantBack" class="quiet-button">← 回戰前</button><h2 id="variantBattleTitle" tabindex="-1"></h2><button id="variantMusic" class="quiet-button" aria-pressed="true">♫ 音樂</button></header>
+   <iframe id="variantFrame" title="關卡戰場"></iframe>
   </section>
   <section id="battle" class="screen battle" aria-labelledby="battleTitle" hidden>
    <div class="battle-top"><button class="home-button" data-home>← 回主選單</button><div><span id="battleChapter" class="eyebrow"></span><h2 id="battleTitle"></h2><span id="featureBadge" class="feature-badge"></span></div><label class="battle-speed" title="慢慢玩為 0.75×；單挑維持原速">速度 <select id="battleSpeed" aria-label="戰鬥速度（慢慢玩為 0.75 倍，單挑維持原速）"><option value="0.75">慢慢玩</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><button id="pauseBtn" class="quiet-button" aria-pressed="false">Ⅱ 暫停</button></div>
@@ -169,7 +174,7 @@
  <button id="storageRetry" class="quiet-button" hidden>重試保存進度與軍資</button>
 
  <dialog id="campaignMapDialog" aria-labelledby="campaignMapTitle"><header><div><small id="campaignMapPeriod">戰役行程</small><h2 id="campaignMapTitle">三國行軍圖</h2></div><button id="campaignMapClose" class="quiet-button">返回戰場 ✕</button></header><div class="map-location"><h3 id="campaignMapLocation"></h3><span id="campaignMapModern"></span></div><div id="campaignMapMatchup" class="map-matchup"></div><div id="campaignMapCanvas"></div><div class="map-legend"><span>⚑ 目前位置</span><span>● 本關前的行軍地點</span><span>○ 後續地點</span></div><p id="campaignMapDetail"></p><p class="map-route-caption">劇情行軍路線：<span id="campaignMapRoute"></span></p><details><summary>查看所有關卡戰役位置</summary><ol id="campaignMapStages"></ol></details><p class="map-note" id="campaignMapNote">地名與方向為戰區示意；地形與路線間距依遊戲版面調整。</p></dialog>
- <script type="module" src="app.mjs?v=rescue-clear-1"></script>
+ <script type="module" src="app.mjs?v=campaign-variants-1"></script>
  <script type="module" src="home-cover.mjs?v=home-cover-1"></script>
 </body>
 </html>
