@@ -5,9 +5,9 @@
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <meta name="robots" content="noindex,nofollow">
  <title>英雄演義・戰場試玩</title>
- <link rel="stylesheet" href="./lab.css?v=mountain-cover-1">
- <script defer src="./tactics-motion.js?v=mountain-cover-1"></script>
- <script defer src="./lab.js?v=mountain-cover-1"></script>
+ <link rel="stylesheet" href="./lab.css?v=tower-command-1">
+ <script defer src="./tactics-motion.js?v=tower-command-1"></script>
+ <script defer src="./lab.js?v=tower-command-1"></script>
 </head>
 <body>
  <main>
@@ -26,6 +26,7 @@
     <div class="battle-navigation">
      <button type="button" id="tactics-help-open" aria-haspopup="dialog">玩法</button>
      <button type="button" id="tactics-defense">雙路守城</button>
+     <button type="button" id="defense-tactics" hidden>山道奪糧</button>
      <button type="button" id="retry">重玩</button>
     </div>
    </header>
@@ -34,19 +35,35 @@
     <button id="tactics-weather" class="tactics-weather" type="button" aria-haspopup="dialog" aria-controls="tactics-help" hidden></button>
     <p id="tactics-intel" class="tactics-intel" hidden></p>
    </div>
-   <div class="command" id="defense-command" hidden>
-    <div><strong id="command-title"></strong><p id="command-detail"></p></div>
-    <div class="command-buttons">
-     <button type="button" id="command-action" aria-describedby="command-detail" hidden></button>
-    </div>
-   </div>
+   <section id="defense-wave" class="defense-wave" aria-label="敵軍編成" hidden>
+    <strong id="defense-wave-name"></strong>
+    <span id="defense-wave-enemies"></span>
+   </section>
    <div class="arena">
     <div id="board" aria-label="戰場地圖"></div>
     <div id="enemies" aria-hidden="true"></div>
+    <div id="defense-effects" aria-hidden="true"></div>
     <div id="tactics-motion" aria-hidden="true"></div>
     <p id="tactics-cover-cue" class="tactics-cover-cue" aria-hidden="true" hidden>夏侯惇守住山口，夏侯淵補上一箭！</p>
    </div>
-   <div class="legend" id="legend"></div>
+   <div class="defense-dock">
+    <div class="command" id="defense-command" hidden>
+     <div><strong id="command-title"></strong><p id="command-detail"></p></div>
+     <div class="command-buttons">
+      <button type="button" id="command-cancel" hidden>取消</button>
+      <button type="button" id="command-action" aria-describedby="command-detail" hidden></button>
+     </div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="defense-library" id="defense-library" hidden>
+     <div class="defense-category" role="group" aria-label="選擇守城方式">
+      <button id="defense-buildings" type="button" aria-pressed="true">塔臺</button>
+      <button id="defense-generals" type="button" aria-pressed="false">武將</button>
+     </div>
+     <div id="defense-units" class="defense-units" role="group" aria-label="可建造或出戰"></div>
+    </div>
+    <div class="tools" id="defense-tools"></div>
+   </div>
    <div class="battle-dock">
     <div id="roster" class="roster" aria-label="出戰武將" hidden></div>
     <div id="tactics-controls" class="tactics-controls" hidden>

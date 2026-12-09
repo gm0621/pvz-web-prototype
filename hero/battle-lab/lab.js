@@ -54,21 +54,34 @@ function drawWeather(){
 const weatherLabel = ([sky,wind]) => `${sky} · ${wind.label}`;
 const canBurn = position => !rocks.has(position)&&!camps.has(position)&&position!==depot;
 const towers = {
- arrow:{name:'箭塔', icon:'弓', cost:45, upgradeCost:35, upgrade:'射得更遠，每箭更痛',
-  levels:[{range:2.4, power:4, interval:.6},{range:2.8, power:7, interval:.6}]},
- slow:{name:'緩行臺', icon:'緩', cost:30, upgradeCost:25, upgrade:'範圍更大，敵人走得更慢',
-  levels:[{range:2.1, power:1, interval:.65, duration:1.1, speedFactor:.56},
-   {range:2.5, power:1, interval:.65, duration:1.6, speedFactor:.37}]}
+ arrow:{name:'箭塔',icon:'弓',cost:45,upgradeCost:35,tip:'射得快，適合逐個清兵。',upgrade:'射得更遠，每箭更痛',
+  levels:[{range:2.4,power:4,interval:.6},{range:2.8,power:7,interval:.6}]},
+ slow:{name:'緩行臺',icon:'緩',cost:30,upgradeCost:25,tip:'放慢快跑兵，讓其他人有時間出手。',upgrade:'範圍更大，敵人走得更慢',
+  levels:[{range:2.1,power:1,interval:.65,duration:1.1,speedFactor:.56,slowSlot:0},
+   {range:2.5,power:1,interval:.65,duration:1.6,speedFactor:.37,slowSlot:1}]},
+ stone:{name:'投石塔',icon:'石',cost:55,upgradeCost:35,tip:'一顆石頭能打到擠在一起的敵兵。',upgrade:'射程和打擊範圍都變大',
+  levels:[{range:2.6,power:5,splash:1.05,interval:.90},{range:3,power:7,splash:1.3,interval:.82}]},
+ bolt:{name:'破甲弩',icon:'弩',cost:60,upgradeCost:40,tip:'射得遠，打盾兵和攻城兵特別痛。',upgrade:'射得更遠，破甲傷害更高',
+  levels:[{range:2.9,power:6,heavy:3,interval:.85},{range:3.3,power:9,heavy:4,interval:.78}]},
+ dun:{name:'夏侯惇',icon:'惇',general:true,portrait:pictures+'066.webp',cost:50,upgradeCost:30,
+  tip:'守住路口，砍擊並拖慢靠近的敵人。',upgrade:'砍得更重，能把敵人拖得更慢',
+  levels:[{range:1.65,power:5,interval:.46,duration:.65,speedFactor:.72,slowSlot:2},
+   {range:1.9,power:8,interval:.42,duration:.82,speedFactor:.60,slowSlot:3}]},
+ yuan:{name:'夏侯淵',icon:'淵',general:true,portrait:pictures+'061.webp',cost:55,upgradeCost:35,
+  tip:'遠距放箭，優先攔跑得快的敵兵。',upgrade:'射程更長，箭傷更高',
+  levels:[{range:2.95,power:5,interval:.48},{range:3.35,power:8,interval:.44}]}
 };
+const slowEffects = [...towers.slow.levels,...towers.dun.levels];
 const invaderTypes = {
- foot:{name:'步兵', mark:'步', speed:1.14, extraHp:0},
- scout:{name:'快跑兵', mark:'快', speed:1.65, extraHp:-2},
- shield:{name:'盾兵', mark:'盾', speed:.86, extraHp:6, armor:1}
+ foot:{name:'步兵',mark:'步',speed:1.14,extraHp:0,gateDamage:1},
+ scout:{name:'快跑兵',mark:'快',speed:1.65,extraHp:-2,gateDamage:1},
+ shield:{name:'盾兵',mark:'盾',speed:.86,extraHp:6,armor:1,heavy:true,gateDamage:1},
+ siege:{name:'攻城兵',mark:'攻',speed:.76,extraHp:12,heavy:true,gateDamage:2}
 };
 const waves = [
- ['foot','foot','scout','foot','foot'],
- ['scout','foot','shield','scout','foot','shield','foot'],
- ['shield','scout','foot','scout','shield','foot','foot','shield','scout']
+ {name:'步兵探路',interval:.77,units:[['foot',0],['foot',1],['scout',0],['foot',1],['foot',0],['foot',1]]},
+ {name:'快兵走下路，盾兵走上路',interval:.66,units:[['scout',1],['foot',0],['shield',0],['scout',1],['foot',1],['shield',0],['scout',1],['foot',0]]},
+ {name:'攻城兵扣城門 2 點',interval:.61,units:[['siege',0],['scout',1],['shield',1],['foot',0],['siege',1],['scout',0],['foot',1],['shield',0],['foot',0],['scout',1]]}
 ];
 let game, cells = [], actions = {};
 
@@ -95,8 +108,9 @@ function createTactics(){
 function createDefense(){
  return {
   mode:'defense', wave:0, supplies:130, gateHp:8, killed:0, spawned:0, active:false,
-  paused:false, ended:false, spawnIn:0, towerType:'arrow', selectedTower:null, enemies:[], towers:new Map(),
-  message:'先點「箭塔」或「緩行臺」，再點有「建」字的格子。準備好再迎敵。'
+  paused:false, ended:false, spawnIn:0, towerType:'arrow', unitCategory:'buildings', selectedTower:null,
+  previewPad:null, enemies:[], towers:new Map(), shots:[],
+  message:''
  };
 }
 
@@ -583,34 +597,44 @@ function endTurn(){
  },true);
 }
 function useTowerPad(position){
- if(!pads.has(position)){game.message='請點有「建」字的格子。';renderStatus();return}
- if(game.towers.has(position)){
-  game.selectedTower=position;
-  const tower=game.towers.get(position);
-  game.message=`已選${towers[tower.type].name}。可在地圖上方看升級效果。`;
+ if(!pads.has(position))return;
+ game.selectedTower=game.towers.has(position)?position:null;
+ game.previewPad=game.selectedTower===null?position:null;
+ render();
+}
+function isDeployed(type){
+ return towers[type].general&&[...game.towers.values()].some(tower=>tower.type===type);
+}
+function confirmDefenseOrder(){
+ if(game.ended||game.paused)return;
+ const placed=game.towers.get(game.selectedTower);
+ if(placed){
+  const data=towers[placed.type];
+  if(placed.level>=2||game.supplies<data.upgradeCost)return;
+  game.supplies-=data.upgradeCost;
+  placed.level++;
+  game.message=`${data.name}升到 2 級！現在${data.upgrade}。`;
   render();
   return;
  }
- if(game.selectedTower!==null){
-  game.message='要再建一座，先點下方的「箭塔」或「緩行臺」，再點「建」。';
-  renderStatus();
-  return;
- }
- const type=game.towerType, tower=towers[type];
- if(game.supplies<tower.cost){game.message=`軍資不足，建造${tower.name}需要 ${tower.cost}。`;renderStatus();return}
- game.supplies-=tower.cost;
- game.towers.set(position,{type, level:1, wait:0});
- game.message=`已建好${tower.name}。想升級就點已建的塔。`;
+ const position=game.previewPad,type=game.towerType,data=towers[type];
+ if(!pads.has(position)||game.towers.has(position)||isDeployed(type)||game.supplies<data.cost)return;
+ game.supplies-=data.cost;
+ game.towers.set(position,{type,level:1,wait:0});
+ game.previewPad=null;
+ game.selectedTower=position;
+ game.message=data.general?`${data.name}已出戰，敵人靠近時會自動攻擊。`:`${data.name}已建好，敵人進入射程時會自動攻擊。`;
  render();
 }
-function upgradeTower(){
- const tower=game.towers.get(game.selectedTower);
- if(game.ended||game.paused||!tower||tower.level>=2)return;
- const data=towers[tower.type];
- if(game.supplies<data.upgradeCost)return;
- game.supplies-=data.upgradeCost;
- tower.level++;
- game.message=`${data.name}升到 2 級！現在${data.upgrade}。`;
+function cancelDefenseOrder(){
+ if(game.previewPad===null&&game.selectedTower===null)return false;
+ game.previewPad=game.selectedTower=null;
+ render();
+ return true;
+}
+function selectDefenseUnit(type){
+ game.towerType=type;
+ game.selectedTower=game.previewPad=null;
  render();
 }
 function startWave(){
@@ -619,7 +643,7 @@ function startWave(){
  game.active=true;
  game.spawned=0;
  game.spawnIn=0;
- game.message=`第 ${game.wave} 波來了，留意上、下兩條進城路線。`;
+ game.message=`第 ${game.wave} 波來了！${waves[game.wave-1].name}。`;
  render();
 }
 function enemyPoint(enemy){
@@ -628,49 +652,70 @@ function enemyPoint(enemy){
  const ratio=enemy.progress-index;
  return {x:a%columns+(b%columns-a%columns)*ratio+.5,y:Math.floor(a/columns)+(Math.floor(b/columns)-Math.floor(a/columns))*ratio+.5};
 }
+function hitInvader(enemy,damage){
+ enemy.hp=Math.max(0,enemy.hp-damage);
+ if(enemy.hp===0){game.killed++;game.supplies+=5}
+}
+function fireTower(position,tower){
+ const data=towers[tower.type].levels[tower.level-1];
+ const x=position%columns+.5,y=Math.floor(position/columns)+.5;
+ const targets=game.enemies.filter(enemy=>{
+  const point=enemyPoint(enemy);
+  return enemy.hp>0&&Math.hypot(x-point.x,y-point.y)<=data.range;
+ });
+ targets.sort((a,b)=>(tower.type==='yuan'?Number(b.kind==='scout')-Number(a.kind==='scout'):0)||b.progress-a.progress);
+ const target=targets[0];
+ if(!target)return;
+ const kind=invaderTypes[target.kind],point=enemyPoint(target);
+ const armor=tower.type==='arrow'?(kind.armor||0):0;
+ const heavyBonus=kind.heavy?(data.heavy||0):0;
+ hitInvader(target,data.power+heavyBonus-armor);
+ if(data.duration)target.slows[data.slowSlot]=data.duration;
+ if(data.splash){
+  for(const enemy of game.enemies){
+   if(enemy===target||enemy.hp<=0)continue;
+   const other=enemyPoint(enemy);
+   if(Math.hypot(other.x-point.x,other.y-point.y)<=data.splash)hitInvader(enemy,data.power-2);
+  }
+ }
+ tower.wait=data.interval;
+ game.shots.push({type:tower.type,x,y,to:point,left:.22});
+}
 function stepDefense(dt){
  if(game.mode!=='defense'||!game.active||game.paused||game.ended)return;
- const lineup=waves[game.wave-1];
- const amount=lineup.length;
+ const wave=waves[game.wave-1], amount=wave.units.length;
  const suppliesBefore=game.supplies;
+ game.shots=game.shots.filter(shot=>(shot.left-=dt)>0);
  game.spawnIn-=dt;
  if(game.spawned<amount&&game.spawnIn<=0){
-  const kind=lineup[game.spawned];
+  const [kind,route]=wave.units[game.spawned];
   const data=invaderTypes[kind], hp=7+game.wave*2+data.extraHp;
-  game.enemies.push({kind,route:game.spawned%2,progress:0,hp,maxHp:hp,slows:towers.slow.levels.map(()=>0)});
+  game.enemies.push({kind,route,progress:0,hp,maxHp:hp,slows:slowEffects.map(()=>0)});
   game.spawned++;
-  game.spawnIn=.74;
+  game.spawnIn=wave.interval;
  }
  for(const [position,tower] of game.towers){
   tower.wait-=dt;
-  if(tower.wait>0)continue;
-  const data=towers[tower.type].levels[tower.level-1],x=position%columns+.5,y=Math.floor(position/columns)+.5;
-  const target=game.enemies.filter(enemy=>{
-   const point=enemyPoint(enemy);
-   return enemy.hp>0&&Math.hypot(x-point.x,y-point.y)<=data.range;
-  }).sort((a,b)=>b.progress-a.progress)[0];
-  if(!target)continue;
-  target.hp-=data.power-(tower.type==='arrow'?(invaderTypes[target.kind].armor||0):0);
-  if(data.duration)target.slows[tower.level-1]=data.duration;
-  tower.wait=data.interval;
-  if(target.hp<=0){game.killed++;game.supplies+=5}
+  if(tower.wait<=0)fireTower(position,tower);
  }
  for(const enemy of game.enemies){
   if(enemy.hp<=0)continue;
   let speedFactor=1;
-  // The stronger slow wins while it lasts. A weaker slow can still be active afterward.
+  // Each slow expires on its own, and the strongest active effect determines speed.
   for(const [level,remaining] of enemy.slows.entries()){
-   if(remaining<=0)continue;
-   speedFactor=Math.min(speedFactor,towers.slow.levels[level].speedFactor);
+   if(!(remaining>0))continue;
+   speedFactor=Math.min(speedFactor,slowEffects[level].speedFactor);
    enemy.slows[level]=Math.max(0,remaining-dt);
   }
-  enemy.progress+=invaderTypes[enemy.kind].speed*speedFactor*dt;
-  if(enemy.progress>=roads[enemy.route].length-1){enemy.hp=0;game.gateHp=Math.max(0,game.gateHp-1)}
+  const data=invaderTypes[enemy.kind];
+  enemy.progress+=data.speed*speedFactor*dt;
+  if(enemy.progress>=roads[enemy.route].length-1){enemy.hp=0;game.gateHp=Math.max(0,game.gateHp-data.gateDamage)}
  }
  game.enemies=game.enemies.filter(enemy=>enemy.hp>0);
- if(game.gateHp===0){finish(false,'城門已被突破。');game.active=false;render()}
+ if(game.gateHp===0){finish(false,'城門已被突破。');game.active=false;game.shots=[];render()}
  else if(game.spawned===amount&&!game.enemies.length){
   game.active=false;
+  game.shots=[];
   if(game.wave===waves.length)finish(true,'三波都守住了，城門平安。');
   else{game.supplies+=25;game.message=`第 ${game.wave} 波已守住。補給 25 軍資，整備後再開下一波。`}
   render();
@@ -694,6 +739,11 @@ function terrain(position){
 function health(unit){
  return `<span class="health" aria-hidden="true"><i style="width:${100*unit.hp/unit.maxHp}%"></i></span>`;
 }
+function defenseToken(type,level){
+ const data=towers[type];
+ const mark=data.general?`<img src="${data.portrait}" alt="">`:`<span>${data.icon}</span>`;
+ return `<span class="tower${level?'':' tower-preview'}" data-type="${type}" data-level="${level||1}">${mark}${level?`<small>${level}</small>`:''}</span>`;
+}
 function renderBoard(){
  const tactics=game.mode==='tactics', unit=tactics?game.units[game.selected]:null;
  const ready=unit?.hp>0&&!unit.spent&&!game.ended&&!game.busy;
@@ -703,11 +753,19 @@ function renderBoard(){
  const burning=planning?fireZone(game.fireTarget):[];
  const skill=aiming?skills[unit.skill]:null;
  const allies=tactics&&!game.busy?game.units.filter(friend=>friend.side==='ally'&&friend.hp>0):[];
+ const preview=tactics?null:game.previewPad;
+ const rangeOrigin=tactics?null:game.selectedTower??preview;
+ const standingTower=tactics?null:game.towers.get(game.selectedTower);
+ const range=rangeOrigin===null?0:towers[standingTower?.type??game.towerType].levels[(standingTower?.level??1)-1].range;
  for(const [position,button] of cells.entries()){
   const type=terrain(position),actor=tactics?actorAt(position):null,tower=tactics?null:game.towers.get(position);
   const [label,icon]=position===gate&&!tactics?['城門','門']:tiles[type];
   const direction=type==='road'&&position%columns===2&&position!==cellAt(2,3)?(position<cellAt(2,3)?'↓':'↑'):icon;
   button.dataset.terrain=type;
+  const inTowerRange=rangeOrigin!==null&&Math.hypot(position%columns-rangeOrigin%columns,Math.floor(position/columns)-Math.floor(rangeOrigin/columns))<=range;
+  button.classList.toggle('tower-range',inTowerRange);
+  button.classList.toggle('preview-pad',position===preview);
+  button.classList.toggle('tower-merged',!tactics&&position===cellAt(2,3));
   button.classList.toggle('selected',tactics?!!actor&&actor===unit:position===game.selectedTower);
   button.classList.toggle('hostile',actor?.side==='enemy');
   button.classList.toggle('targeted',!!actor&&actor===game.target);
@@ -739,12 +797,12 @@ function renderBoard(){
   button.classList.toggle('douse-target',douseTarget);
   button.classList.toggle('move',moves.has(position));
   button.disabled=game.ended;
-  button.setAttribute('aria-disabled',String(game.ended||(tactics&&game.busy)));
+  button.setAttribute('aria-disabled',String(game.ended||(tactics?game.busy:game.paused||!pads.has(position))));
   let groundArt='';
   if(type==='camp') groundArt='<span class="camp-tent" aria-hidden="true"><i></i></span>';
   if(type==='high'||type==='rock'||type==='forest') groundArt='<span class="terrain-art" aria-hidden="true"></span>';
   const tileContent=actor?`${groundArt}${tacticsMotion.sprite(actor)}<span class="unit-mark">${actor.mark}</span>${actor.guard?'<span class="unit-guard">盾</span>':''}${type==='goal'?'<span class="depot-mark">糧</span>':''}${health(actor)}`:
-   tower?`<span class="tower" data-level="${tower.level}">${towers[tower.type].icon}<small>${tower.level}</small></span>`:groundArt||direction;
+   tower?defenseToken(tower.type,tower.level):position===preview?defenseToken(game.towerType):groundArt||direction;
   const isCoverPost=showPosts&&coverPosts.has(position);
   const content=tileContent+
    (fireActive?'<span class="fire-badge" aria-hidden="true"></span>':'')+
@@ -753,7 +811,7 @@ function renderBoard(){
    button.innerHTML=content;
    button.renderedContent=content;
   }
-  const options=[isCoverPost?'山口守位':'',douseTarget?'可滅火':fireActive?'著火，回合末扣 2 點生命':'',ready&&burning.includes(position)?'火攻預覽':fireRange?'可選為火攻中心':'',moveOrigin?(actor?'原本位置，已有友軍':'原本位置，可撤回'):'',actor&&actor===game.target?'已選為攻擊目標':'',canAttack?'可攻擊':canUseSkill?'可用絕招':skillRange?'絕招範圍':normalRange?'普攻範圍':'',moves.has(position)?'可移動':''];
+  const options=[position===preview?'預覽位置':inTowerRange?'射程內':'',isCoverPost?'山口守位':'',douseTarget?'可滅火':fireActive?'著火，回合末扣 2 點生命':'',ready&&burning.includes(position)?'火攻預覽':fireRange?'可選為火攻中心':'',moveOrigin?(actor?'原本位置，已有友軍':'原本位置，可撤回'):'',actor&&actor===game.target?'已選為攻擊目標':'',canAttack?'可攻擊':canUseSkill?'可用絕招':skillRange?'絕招範圍':normalRange?'普攻範圍':'',moves.has(position)?'可移動':''];
   const playerMp=actor?.side==='ally'?`，MP ${actor.mp}/${startingMp}`:'';
   const occupant=actor?`${actor.boss?'山寨主將 ':''}${actor.name}生命 ${actor.hp}/${actor.maxHp}${actor.guard?'，有護盾':''}${playerMp}`:tower?`${towers[tower.type].name} ${tower.level} 級`:'';
   button.setAttribute('aria-label',[`第 ${Math.floor(position/columns)+1} 列第 ${position%columns+1} 格`,label,occupant,...options].filter(Boolean).join('，'));
@@ -764,6 +822,10 @@ function renderInvaders(){
   const {x,y}=enemyPoint(enemy);
   const type=invaderTypes[enemy.kind];
   return `<span class="invader" data-kind="${enemy.kind}" style="left:${100*x/columns}%;top:${100*y/rows}%"><span class="enemy-mark">${type.mark}</span>${health(enemy)}</span>`;
+ }).join(''):'';
+ $('defense-effects').innerHTML=game.mode==='defense'?game.shots.map(shot=>{
+  const dx=shot.to.x-shot.x,dy=shot.to.y-shot.y;
+  return `<i class="defense-shot" data-type="${shot.type}" style="left:${100*shot.x/columns}%;top:${100*shot.y/rows}%;width:${100*Math.hypot(dx,dy)/columns}%;transform:rotate(${Math.atan2(dy,dx)}rad);opacity:${shot.left/.22}"></i>`;
  }).join(''):'';
 }
 function renderStats(){
@@ -888,21 +950,39 @@ function renderCommand(){
  const panel=$('defense-command');
  panel.hidden=game.mode!=='defense';
  if(panel.hidden)return;
- const title=$('command-title'), detail=$('command-detail'), button=$('command-action');
+ const title=$('command-title'), detail=$('command-detail'), button=$('command-action'), cancel=$('command-cancel');
  const placed=game.towers.get(game.selectedTower);
- if(!placed){
-  button.hidden=true;
-  title.textContent='建塔與升級';
-  detail.textContent='下方選塔再點「建」。想升級就點已建的塔。';
+ const type=towers[placed?.type??game.towerType];
+ const preview=game.previewPad!==null;
+ cancel.hidden=!placed&&!preview;
+ cancel.disabled=game.paused||game.ended;
+ button.hidden=!placed&&!preview;
+ if(placed){
+  const poor=game.supplies<type.upgradeCost;
+  title.textContent=`${type.name} · ${placed.level} 級`;
+  detail.textContent=placed.level===2?`已滿級，${type.upgrade}。`:`升級後${type.upgrade}。${poor?'軍資還不夠。':''}`;
+  button.textContent=placed.level===2?'已滿級':`升級 ${type.upgradeCost} 軍資`;
+  button.disabled=game.ended||game.paused||placed.level===2||poor;
   return;
  }
- const type=towers[placed.type];
- title.textContent=`${type.name} · ${placed.level} 級`;
- detail.textContent=placed.level===2?`已滿級，${type.upgrade}。`:
-  `升級後${type.upgrade}。${game.supplies<type.upgradeCost?'軍資還不夠。':''}`;
- button.textContent=placed.level===2?'已滿級':`升級 ${type.upgradeCost} 軍資`;
- button.disabled=game.ended||game.paused||placed.level===2||game.supplies<type.upgradeCost;
- button.hidden=false;
+ const deployed=isDeployed(game.towerType), poor=game.supplies<type.cost;
+ title.textContent=preview?`預覽 ${type.name}`:`${type.name} · ${type.cost} 軍資`;
+ detail.textContent=preview?
+  deployed?'這位武將已在場上。':poor?'軍資不足，可改選其他塔臺或武將。':'亮格是射程。點其他空格可改位置。':
+  `${type.tip} 點建造格看射程。`;
+ button.textContent=type.general?`出戰 ${type.cost}`:`建造 ${type.cost}`;
+ button.disabled=game.ended||game.paused||deployed||poor;
+}
+function renderDefenseWave(){
+ const panel=$('defense-wave');
+ panel.hidden=game.mode!=='defense'||game.ended;
+ if(panel.hidden)return;
+ const wave=waves[game.active?game.wave-1:Math.min(game.wave,waves.length-1)];
+ const counts=new Map();
+ for(const [kind] of wave.units)counts.set(kind,(counts.get(kind)||0)+1);
+ $('defense-wave-name').textContent=`第 ${game.active?game.wave:game.wave+1} 波 · ${wave.name}`;
+ $('defense-wave-enemies').innerHTML=[...counts].map(([kind,count])=>
+  `<span class="wave-enemy" data-kind="${kind}">${invaderTypes[kind].name} ×${count}</span>`).join('');
 }
 function render(){
  renderBoard();
@@ -911,6 +991,9 @@ function render(){
  renderStats();
  renderStatus();
  renderInvaders();
+ renderDefenseWave();
+ $('defense-library').hidden=game.mode!=='defense';
+ $('defense-tactics').hidden=game.mode!=='defense';
  if(game.mode==='tactics'){
   actions.end.disabled=game.ended||game.busy;
   actions.end.hidden=game.ended;
@@ -922,19 +1005,23 @@ function render(){
   game.active?`第 ${game.wave} 波${game.paused?'已暫停':'進行中'}`:`迎接第 ${game.wave+1} 波`;
  actions.pause.disabled=!game.active||game.ended;
  actions.pause.textContent=game.paused?'繼續':'暫停';
+ const choosingGeneral=game.unitCategory==='generals';
+ $('defense-buildings').setAttribute('aria-pressed',String(!choosingGeneral));
+ $('defense-generals').setAttribute('aria-pressed',String(choosingGeneral));
  for(const type of Object.keys(towers)){
+  actions[type].hidden=!!towers[type].general!==choosingGeneral;
   actions[type].disabled=game.paused||game.ended;
   actions[type].setAttribute('aria-pressed',String(game.selectedTower===null&&game.towerType===type));
  }
 }
-function addAction(id,label,callback,primary=false){
+function addAction(id,label,callback,primary=false,container=$('tools')){
  const button=document.createElement('button');
  button.type='button';
  button.dataset.action=id;
  button.textContent=label;
  if(primary)button.className='primary';
  button.onclick=callback;
- $('tools').append(button);
+ container.append(button);
  actions[id]=button;
 }
 function setMode(mode){
@@ -957,38 +1044,47 @@ function setMode(mode){
  }
  for(const button of document.querySelectorAll('[data-mode]'))button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
  $('mission-title').textContent=tactics?'山道奪糧':'雙路守城';
- $('objective').textContent=tactics?`在 ${turnLimit} 回合內站上右側糧倉，守過一次敵軍回合。`:'在兩條路線旁建塔，守住三波，城門至少剩 1 點耐久。';
+ $('objective').textContent=tactics?`在 ${turnLimit} 回合內站上右側糧倉，守過一次敵軍回合。`:'在兩路旁佈防，守住三波。';
  if(tactics){
   $('tactics-help-objective').textContent=$('objective').textContent;
   $('tactics-help-rules').innerHTML='<span>綠色虛線 可移動</span><span class="key-attack">紅色準星 普攻射程 · 紅框敵人可攻擊。格子有兩種標記時，既可走也在射程內。</span><span class="key-skill">紫格 絕招 · 紫框可選</span><span>山丘 · 遠攻傷害 +1</span><span>巨石 · 無法通行</span><span>樹林 · 移動耗 2，受到的傷害 −1</span><span>營帳 · 新回合回復 3 點生命</span><span>出手或結束回合前，可用「撤回移動」、右鍵、Esc 或藍框原位撤回。</span><span>近戰部隊每回合可反擊一次。絕招消耗 MP，每回合回復 2 MP。</span><span>靠近石魁後點他，可攻擊或邀他單挑。單挑用掉該回合行動。</span><span>曹操可用計策「火攻」。命中只傷敵軍，留下的火格在回合末會讓上方的友軍和敵軍都少 2 點生命。</span><span>火可能順風蔓延，樹林較容易燒起來；火也可能自行熄滅。雨天熄滅所有火，火攻傷害少 2 且不留火。</span><span>選武將，靠近火格時點「滅火」再點藍框，可選自身或相鄰一格，花一次行動。</span><span>掩護射擊 · 夏侯惇站在「守位」，夏侯淵留在他兩格內。敵軍靠近夏侯惇時，夏侯淵會對射程內、未貼身的敵軍補一箭。每個敵軍回合一次，不耗 MP。</span><span>第 3 回合山寨援兵到場。</span>';
  }else{
-  $('legend').innerHTML=`<span class="enemy-key">${invaderTypes.foot.mark}｜${invaderTypes.foot.name}</span>
-   <span class="enemy-key scout">${invaderTypes.scout.mark}｜${invaderTypes.scout.name}，用緩行臺減速</span>
-   <span class="enemy-key shield">${invaderTypes.shield.mark}｜${invaderTypes.shield.name}，升級箭塔打得更痛</span>
-   <span>敵人到城門會扣 1 點耐久。</span>`;
+  $('legend').textContent='敵軍沿兩路進城。普通敵兵扣城門 1 點，攻城兵扣 2 點。';
  }
+ $('defense-units').replaceChildren();
  $('tools').replaceChildren();
+ $('defense-tools').replaceChildren();
  actions={};
  if(tactics){
   addAction('end','結束回合',endTurn,true);
-  addAction('next','前往雙路守城 →',()=>setMode('defense'),true);
+  addAction('next','前往雙路守城 →',()=>switchTrial('defense'),true);
  }else{
-  for(const [type,tower] of Object.entries(towers))addAction(type,`${tower.name} ${tower.cost}`,()=>{
-   game.towerType=type;
-   game.selectedTower=null;
-   game.message=type==='arrow'?'箭塔會自動射擊附近敵軍。':'緩行臺讓敵人走慢，適合搭配箭塔。';
-   render();
-  });
-  addAction('wave','迎接第 1 波',startWave,true);
-  addAction('pause','暫停',()=>{game.paused=!game.paused;render()});
+  for(const [type,tower] of Object.entries(towers)){
+   addAction(type,`${tower.name} ${tower.cost}`,()=>selectDefenseUnit(type),false,$('defense-units'));
+   actions[type].innerHTML=`<span>${tower.name}</span> <small>${tower.cost}</small>`;
+  }
+  addAction('wave','迎接第 1 波',startWave,true,$('defense-tools'));
+  addAction('pause','暫停',()=>{game.paused=!game.paused;render()},false,$('defense-tools'));
  }
  render();
  if(tactics)window.scrollTo(0,0);
 }
 
 $('tactics-weather').onclick=$('tactics-help-open').onclick=()=>$('tactics-help').showModal();
-$('tactics-defense').onclick=()=>setMode('defense');
-$('command-action').onclick=upgradeTower;
+function switchTrial(mode){
+ const url=new URL(location.href);
+ if(mode==='defense')url.searchParams.set('mode','defense');
+ else url.searchParams.delete('mode');
+ history.replaceState(null,'',url);
+ setMode(mode);
+ window.scrollTo(0,0);
+}
+$('tactics-defense').onclick=()=>switchTrial('defense');
+$('defense-tactics').onclick=()=>switchTrial('tactics');
+$('command-action').onclick=confirmDefenseOrder;
+$('command-cancel').onclick=cancelDefenseOrder;
+$('defense-buildings').onclick=()=>{game.unitCategory='buildings';selectDefenseUnit('arrow')};
+$('defense-generals').onclick=()=>{game.unitCategory='generals';selectDefenseUnit('dun')};
 $('tactics-attack').onclick=event=>game.target?confirmAttack(game.target):openOrder('attack',event.detail===0);
 $('tactics-skill').onclick=event=>{
  const unit=game.units[game.selected];
@@ -1044,7 +1140,10 @@ $('tactics-open').onclick=()=>{
  $('tactics-attack').focus();
 };
 document.addEventListener('keydown',event=>{
- if(event.key==='Escape'&&!event.repeat&&cancelTacticsInput(true,true))event.preventDefault();
+ if(event.key==='Escape'&&!event.repeat){
+  const canceled=game.mode==='defense'?!game.paused&&cancelDefenseOrder():cancelTacticsInput(true,true);
+  if(canceled)event.preventDefault();
+ }
 });
 document.querySelector('.play').addEventListener('contextmenu',event=>{
  if(cancelTacticsInput())event.preventDefault();
@@ -1060,12 +1159,12 @@ cells=positions.map(position=>{
  board.append(button);
  return button;
 });
-for(const button of document.querySelectorAll('[data-mode]'))button.onclick=()=>{if(game.mode!==button.dataset.mode)setMode(button.dataset.mode)};
+for(const button of document.querySelectorAll('[data-mode]'))button.onclick=()=>{if(game.mode!==button.dataset.mode)switchTrial(button.dataset.mode)};
 $('retry').onclick=()=>setMode(game.mode);
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden&&game.mode==='defense'&&game.active){game.paused=true;render()}
 });
-setMode('tactics');
+setMode(new URLSearchParams(location.search).get('mode')==='defense'?'defense':'tactics');
 let previousFrame;
 function frame(now){
  const elapsed=previousFrame===undefined?0:Math.min(.05,(now-previousFrame)/1000);
