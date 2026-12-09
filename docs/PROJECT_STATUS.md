@@ -56,6 +56,43 @@ npx playwright test --config=playwright.hero-input.config.js
 - 同一瀏覽器分頁同時開啟正式版與試玩，使用技能、升級並重整，正式測試存檔字串完整一致，涵蓋進度、軍資、兵器和道具。線上正式版入口、程式與關卡資料和本機原版相符。正式版引擎 467 項通過，未使用手機或平板實機。
 - 可執行 `npm test -- tests/hero-battle-lab.spec.js --retries=0` 檢查瞄準提示、技能、暫停、升級和減速重疊。Obsidian 交接檔無法讀取，本條待同步。
 
+### 2026-12-09 山道奪糧戰棋改版
+
+- 獨立試玩頁的「山道奪糧」改成在 9 回合內派一位武將進駐糧倉，並守過一次敵軍回合。第 3 回合加入山寨援軍。中央高地可牽制敵人，南側另有可通行路線與補給站。
+- 樹林增加 1 點移動消耗並減 1 點傷害，高地增加 1 點遠攻傷害，補給站在新回合為友軍回復最多 3 點生命。武將卡可選人並查看目前生命與行動狀態。
+- 點敵人後可先看普通攻擊傷害與反擊，再確認或取消。鄰接的近戰部隊在同一回合可反擊一次，擊倒目標可免去反擊。沿用三位武將原技能。
+- 本機三種手機和平板瀏覽器配置共 21 項回歸通過。以實際點按打通中央與南側路線，另在三種尺寸驗證超過回合限制、橫向溢位和正式測試存檔隔離。未使用實機。
+- 提交 `e022f12` 已發布到獨立試玩，資源版本 `mountain-terrain-1`。本機可在專案根目錄執行 `PORT=4472 node tests/support/static-server.js` 後開啟 [本機試玩](http://127.0.0.1:4472/hero/battle-lab/)。 [線上試玩](https://gm0621.github.io/pvz-web-prototype/hero/battle-lab/?v=mountain-terrain-1) · [Pages 48221784025](https://github.com/gm0621/pvz-web-prototype/actions/runs/48221784025)
+- 追加格子移動與交戰演出。武將使用專案原創全身姿勢圖，沿可通行的路徑逐格移動；近戰有蓄力、出擊和收招，遠攻有飛行箭矢，護隊令有護盾輪廓。命中時才扣血和顯示傷害，原本合法的反擊在命中後接續。敵軍回合有同樣的演出和回合提示。
+- 演出期間鎖定戰棋指令，切關或重玩會取消舊動畫。系統偏好減少動態效果時，戰鬥照常結算。本機用三種觸控瀏覽器設定通過 27 項回歸，最後另複驗 9 項南路通關與命中時序測試。各尺寸也走完中央路線、驗證減少動態效果與正式測試存檔隔離。未使用實機。
+- 新增武將指令彈窗，開場預設顯示曹操，點武將或兵卡可切人。彈窗顯示血量、MP、攻擊及絕招。點攻擊後，紅格顯示完整射程，點紅框敵人便出手；從一般移動狀態直接點敵人仍可先看傷害與反擊預覽。紫格顯示絕招範圍，護隊令另標可保護的友軍。彈窗可收起重開，Escape 可取消選令或收起。
+- 每位武將開場 10 MP，新回合回復 2 MP，上限 10。護隊令／穿雲箭消耗 6 MP，破陣斬消耗 5 MP。只有實際出招才扣 MP，點錯與取消均不扣；各將每回合仍只可出手一次。
+- 本機三種手機／平板尺寸共 27 項回歸通過，另驗證窄螢幕彈窗位置與按鈕大小、鍵盤焦點及關閉、中央路線通關、減少動態效果及正式測試存檔隔離。仍為本機試玩，未使用實機。
+- 山道奪糧以棋盤為主，進關略過封面，戰場頂端保留回合、敵軍數、任務短提示與玩法、換關、重玩。武將、攻擊、絕招、血量、MP 和結束回合放在棋盤下方的操作區，手機橫向改放右側。完整說明、地形規則與戰報收在「玩法」彈窗。
+- 390×844 的棋盤高 594 像素（原約 250 像素）。另外確認 320×568、820×1180、844×390 橫向及 1280×760 的棋盤、攻擊、絕招、結束回合可同時顯示。三種觸控瀏覽器配置 30 項回歸通過；另複驗提示與動畫時序、中央路線與正式測試存檔。未使用實機。
+- 選將立即同時顯示綠框移動範圍及紅格普攻射程。重疊格用雙色區分，移動後重算射程。武將尚未出手或結束回合時，可用「撤回」或直接點藍框原位，帶回走位動畫並恢復移動機會。原位被隊友占用時提示先撤回隊友。取消瞄準會回到上一層操作。
+- 觸控模擬回歸 36 項通過，另複驗撤回後重新移動、原位被占、普攻／絕招／換回合後鎖定、糧倉撤回再進駐、鍵盤 Escape、手機橫向與正式測試存檔隔離。目前維持本機試玩。
+- 「撤回移動」按鈕改為較寬的藍色大字。戰場右鍵與 Escape 可在移動中取消，也可在抵達、尚未出手時撤回；瞄準中先取消瞄準，再按一次才撤回移動。右鍵只在戰場內操作，其他模式保留原行為。
+- 敵人待機朝最近的活友軍，攻擊、命中和反擊時朝這一擊的對手，移動影格依走路方向翻轉。弓手及近戰圖各沿用其原圖左右朝向，角色在同一欄時保留上一個左右朝向。
+- 本機三種觸控瀏覽器配置 42 項通過。另複驗走到一半與抵達後的右鍵／Escape，320 像素及兩種橫向的撤回按鈕、敵人朝向，中央路線及正式測試存檔。維持本機試玩。
+- 選將範圍改用兩種形狀。綠色虛線框是可走格，紅色準星是普攻射程，紅框敵人可攻擊；重疊格保留虛線和準星。絕招仍為紫色。補給格改成有旗幟的營帳，友軍站上時保留角落圖示，回血條件與數值維持原規格。
+- 本機三種觸控瀏覽器配置 42 項通過。驗證窄手機、手機橫向及平板下的顏色與形狀、重疊格、營帳占用及回血。仍為本機試玩，未使用實機。
+- 「高、石、林」改用半透明背景格上的山丘、巨石、樹林圖。戰士佔格時，地形縮到角落。綠色虛線、紅色準星、紫色絕招和補給營帳照常顯示。「玩法」補上圖對應的地形規則，格子的讀屏名稱保留。
+- 圖檔由 ImageGen 透明模式產生，轉成 67 KB 的 [地形圖集](../hero/battle-lab/terrain-atlas.webp)。
+- 本機 320×568 Chromium、390×844 WebKit、820×1180 WebKit 共 42 項回歸通過。另檢查五種尺寸的棋盤與操作區、地形圖讀取與對應位置、玩法說明，以及移動、撤回和重整後的正式測試存檔隔離。維持本機試玩，裝置驗證使用瀏覽器模擬。
+- 線上 320×568 Chromium、390×844 WebKit、820×1180 WebKit 共 12 項回歸通過，包含地形規則、移動與普攻範圍重疊、移動途中與抵達後的右鍵／Esc、糧倉守過敵軍回合才結算。另以手機及平板 WebKit 和桌面 Chromium 實際操作新版，核對圖集解碼、觸控與桌面撤回、重玩、重整，以及隔離測試中的正式進度字串完整保留；手機和平板驗證為瀏覽器模擬。
+- 線上試玩 5 個資源逐位元符合提交。正式入口、主程式、引擎、關卡資料及跳關頁共 5 個檔案與發布前逐位元一致。戰棋仍由試玩頁獨立進入。
+- 已寫入並重新讀取 Obsidian《英雄演義開發交接》的「近期交接紀錄」，核對試玩網址、發布提交、測試結果和正式存檔隔離。
+
+<details>
+<summary>山道奪糧地形圖原始生成提示</summary>
+
+```text
+Use case: stylized-concept. Asset type: one transparent terrain sprite atlas for an original painted Three Kingdoms strategy game's mobile grid. Create a square 2 by 2 atlas of equal quadrants with ample strictly transparent gutters, every object centered in its own quadrant and contained within the middle 78 percent of it. Upper left: a low but visibly elevated moss-covered hill with two distinct grassy terrace levels and an exposed ochre ledge, green grass on top, with a broad flat summit. Upper right: a compact pile of three oversized, angular cool slate grey granite boulders with clear angular facets. Lower left: a small compact forest of three dark green East Asian pines with distinct layered canopies and visible short trunks. Lower right: completely transparent and empty. Maintain one matching elevated three-quarter camera, painterly crisp game sprite silhouettes, muted natural olive green, ochre and slate, and simple clear shape contrast readable when each element is rendered 35 pixels wide. Objects only. No visible checkerboard, no white background, no black background, no landscape behind them, no large ground tiles, no labels, no text, no icons, no borders, no people, no weapons, no watermark. Leave a gap within each quadrant so CSS can sample each quadrant independently.
+```
+
+</details>
+
 ## 2026-12-06 風雨後的誓言銜接帝都風變
 
 - 第 16 關火勢與落石出現時，鄉民會停在原地，等危險消失才繼續走。被波及的路線會標出預警和當前危險。第三隊到達後，即使已開始合力開路，也要等劉備、關羽、張飛皆存活在場才能結算。
