@@ -302,7 +302,7 @@ body[data-battle=tactics].tactics-rain .arena::after{
  line-height:1.15;white-space:nowrap;pointer-events:none;
 }
 .cell:has(.unit-guard) .cover-post{top:16px}
-.tactics-cover-cue{
+.tactics-cover-cue,.defense-support-cue{
  position:absolute;z-index:5;top:8px;left:50%;transform:translateX(-50%);
  width:max-content;max-width:calc(100% - 16px);margin:0;padding:7px 12px;
  color:#d9fff8;background:#173a43f2;border:1px solid #91ded0;border-radius:7px;
@@ -407,6 +407,12 @@ body[data-battle=defense] .invader .battle-sprite{
  clip-path:polygon(0 35%,75% 35%,75% 0,100% 50%,75% 100%,75% 65%,0 65%);
 }
 .defense-projectile[data-type=yuan]{background:linear-gradient(90deg,transparent,#8debc9 58%,#eafff2)}
+.defense-projectile[data-effect=support]{
+ width:clamp(20px,7%,46px);height:8px;background:linear-gradient(90deg,transparent,#83fff0 48%,#fffcd0);
+}
+body[data-battle=defense] .tower.defense-supporting .tower-art{
+ filter:drop-shadow(0 0 4px #73ffe9) drop-shadow(0 0 2px #fff4b1);
+}
 .defense-projectile[data-type=bolt]{background:linear-gradient(90deg,transparent,#cdb8ff 58%,#fff4ff);height:7px}
 .defense-projectile[data-type=stone],.defense-projectile[data-type=slow]{
  clip-path:none;width:clamp(7px,2.8%,17px);height:auto;aspect-ratio:1;border-radius:50%;
@@ -423,7 +429,10 @@ body[data-battle=defense] .invader .battle-sprite{
  font:900 clamp(.75rem,2.5vw,1.1rem)/1 system-ui,sans-serif;
  text-shadow:0 1px 3px #30140a,1px 0 #30140a,-1px 0 #30140a;
 }
-.defense-impact-skill{color:#d1ffe5;font-size:clamp(.88rem,3.2vw,1.3rem)}
+.defense-impact[data-effect=skill]{color:#d1ffe5;font-size:clamp(.88rem,3.2vw,1.3rem)}
+.defense-impact[data-effect=support]{
+ color:#a1fff2;transform:translate(-50%,calc(56% - var(--impact-rise,0px)));
+}
 .defense-skill-row{
  grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:7px;
  color:#d8f4e4;font-size:.75rem;padding-top:4px;border-top:1px solid #52635a;

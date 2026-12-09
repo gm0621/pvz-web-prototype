@@ -1360,3 +1360,100 @@ test('dismissing the defense picker returns to the same skill preview without ca
   expect(await page.evaluate(() => game.enemies[0].hp)).toBe(30);
   expect(await page.evaluate(() => game.enemies[0].progress)).toBeGreaterThan(frozenProgress);
 });
+
+test('arrow tower follows Severing Slash once, with a first-use cue and its own shot', async ({ page }, info) => {
+  const press = target => info.project.use.hasTouch ? target.tap() : target.click();
+  const cell = index => page.locator('.cell').nth(index);
+  const shortcut = page.locator('.defense-shortcut[data-position="19"]');
+  const wave = page.locator('[data-action=wave]');
+  const pause = page.locator('[data-action=pause]');
+  const build = page.locator('#command-action');
+  const confirm = page.locator('#defense-skill');
+  const cue = page.locator('#defense-support-cue');
+  const arrow = page.locator('.defense-projectile[data-effect="support"]');
+  const place = async (position, name) => {
+    await previewDefense(page, cell(position), name, press);
+    await press(build);
+  };
+  const seed = enemies => page.evaluate(enemies => {
+    game.spawnIn = 60;
+    game.enemies = enemies.map(([kind, progress, hp]) =>
+      ({ kind, route: 0, progress, hp, maxHp: hp, slows: [] }),
+    );
+    for (const tower of game.towers.values()) tower.wait = 60;
+    game.towers.get(19).skillWait = 0;
+    render();
+  }, enemies);
+  const read = () => page.evaluate(() => ({
+    hp: game.enemies.map(enemy => enemy.hp),
+    waits: [...game.towers.values()].map(tower => tower.wait),
+    cue: game.supportCue,
+    support: game.shots.filter(shot => shot.effect === 'support').map(shot => shot.position),
+  }));
+
+  const time = new Date('2026-12-09T10:00:00Z');
+  await page.clock.install({ time });
+  await page.clock.pauseAt(new Date(time.getTime() + 1000));
+  await page.goto('hero/battle-lab/?mode=defense');
+  await page.evaluate(() => { game.supplies = 250; render(); });
+  await place(19, '夏侯惇 50');
+  await place(20, '箭塔 45');
+  await place(21, '箭塔 45');
+  await press(wave);
+  const enemies = [
+    ['foot', 1.6, 25], ['foot', 3.5, 25], ['shield', 5.4, 25],
+    ['foot', 5.8, 6], ['foot', 7.8, 25],
+  ];
+  await seed(enemies);
+  await press(shortcut);
+  await expect(page.locator('#defense-skill-detail')).toContainText('箭塔會補一箭');
+  await expect(cue).toBeHidden();
+  await press(page.locator('#command-cancel'));
+  expect(await read()).toMatchObject({ hp: [25, 25, 25, 6, 25], cue: null, support: [] });
+
+  await press(shortcut);
+  await press(confirm);
+  expect(await read()).toEqual({ hp: [19, 19, 16, 0, 25], waits: [60, 60, 60], cue: 3, support: [20] });
+  await expect(cue).toHaveText('夏侯惇拖慢敵兵，箭塔補射一箭！');
+  await expect(cue).toBeVisible();
+  await expect(arrow).toHaveCount(1);
+  const pathStart = await arrow.getAttribute('style');
+  await page.clock.runFor(150);
+  await expect(arrow).not.toHaveAttribute('style', pathStart);
+  await press(pause);
+  const frozen = await read();
+  const pathPaused = await arrow.getAttribute('style');
+  await page.clock.runFor(3300);
+  expect(await read()).toEqual(frozen);
+  await expect(arrow).toHaveAttribute('style', pathPaused);
+  await expect(cue).toBeVisible();
+  await press(pause);
+  await page.clock.runFor(3000);
+  await expect(cue).toBeHidden();
+  await expect(arrow).toHaveCount(0);
+
+  await press(cell(20));
+  await press(build);
+  await seed([['shield', 5.4, 25]]);
+  await press(shortcut);
+  await press(confirm);
+  expect(await read()).toMatchObject({ hp: [13], cue: 0, support: [20] });
+  await expect(cue).toBeHidden();
+
+  await press(page.getByRole('button', { name: '重玩' }));
+  await expect(arrow).toHaveCount(0);
+  await expect(cue).toBeHidden();
+  await place(19, '夏侯惇 50');
+  await place(20, '箭塔 45');
+  await press(wave);
+  await seed([['foot', 1.6, 25], ['foot', 5.4, 6]]);
+  await press(shortcut);
+  await expect(page.locator('#defense-skill-detail')).not.toContainText('補一箭');
+  await press(confirm);
+  expect(await read()).toMatchObject({ hp: [19, 0], cue: null, support: [] });
+  await seed([['foot', 5.4, 10]]);
+  await press(shortcut);
+  await press(confirm);
+  expect(await read()).toMatchObject({ hp: [0], cue: 3, support: [20] });
+  await expect(cue).toBeVisible();
+});
