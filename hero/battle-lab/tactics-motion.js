@@ -11,6 +11,7 @@ const tacticsMotion = (() => {
   dun:{src:blueArmy,row:1,rows:3,frames:[0,1,2],faces:1},
   yuan:{src:'../assets/factions/archer-identity.png',row:0,rows:3,frames:[0,1,2],faces:1},
   raider:{src:raiders,row:0,rows:2,frames:[2,0,1],faces:-1},
+  shield:{src:raiders,row:1,rows:2,frames:[2,0,1],faces:-1},
   boss:{src:'../assets/attacks/shi-kui.png',row:0,rows:1,frames:[0,1,2],faces:1}
  };
  const artwork = unit => sheets[unit.skill || (unit.boss?'boss':unit.reach===1?'raider':'')];
@@ -19,10 +20,13 @@ const tacticsMotion = (() => {
   return sheet?`<span class="token battle-sprite" style="--facing:${flip};--sheet:url('${sheet.src}');--sheet-rows:${sheet.rows*100}%;--sprite-row:${sheet.rows===1?0:sheet.row*100/(sheet.rows-1)}%;--sprite-col:${sheet.frames[0]*50}%"></span>`:
    `<img class="token" src="${unit.art}" style="--facing:${flip}" alt="">`;
  }
- function pose(actor,unit,frame,facing){
-  const figure=actor.firstElementChild, sheet=artwork(unit);
+ function poseSprite(figure,unit,frame,facing){
+  const sheet=artwork(unit);
   if(sheet)figure.style.setProperty('--sprite-col',`${sheet.frames[frame]*50}%`);
   figure.style.setProperty('--facing',String(facing/(sheet?.faces??1)));
+ }
+ function pose(actor,unit,frame,facing){
+  poseSprite(actor.firstElementChild,unit,frame,facing);
  }
  function point(cell){
   const board=layer.getBoundingClientRect(), tile=cell.getBoundingClientRect();
@@ -147,5 +151,5 @@ const tacticsMotion = (() => {
   layer.replaceChildren();
   for(const cell of document.querySelectorAll('.motion-source'))cell.classList.remove('motion-source');
  }
- return {sprite,move,strike,guard,fire,clear};
+ return {sprite,poseSprite,move,strike,guard,fire,clear};
 })();

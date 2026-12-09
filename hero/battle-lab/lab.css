@@ -334,7 +334,7 @@ body[data-battle=defense] .stats span{padding:2px 6px}
  display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;max-width:680px;margin:0 auto 5px;
  padding:4px 7px;background:#25342f;border:1px solid #5b6857;border-radius:7px;font-size:.75rem;
 }
-.defense-wave[hidden],.defense-library[hidden],.defense-units button[hidden],.command-buttons [hidden]{display:none}
+.defense-wave[hidden],.command-buttons [hidden]{display:none}
 .defense-wave strong{color:#ffe0a4}
 #defense-wave-enemies{display:flex;gap:3px 5px;flex-wrap:wrap}
 .wave-enemy{padding:1px 4px;border-radius:4px;background:#34423b;color:#f3efdf}
@@ -365,55 +365,85 @@ body[data-battle=defense] .cell.tower-range{
 body[data-battle=defense] .cell.tower-range[data-terrain=road]{background:#4b8874;border:1px solid #9ef7d8}
 body[data-battle=defense] .cell.preview-pad{outline:2px solid #b5f9db;outline-offset:-2px}
 body[data-battle=defense] .tower{
- position:relative;isolation:isolate;width:85%;height:79%;aspect-ratio:auto;align-self:end;margin-bottom:3px;
- background:linear-gradient(#71624d,#302f30);border:1px solid #e0c57b;border-radius:3px;
+ position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;
+ margin:0;background:none;border:0;border-radius:0;pointer-events:none;
 }
-body[data-battle=defense] .tower[data-type=slow]{background:linear-gradient(#367772,#204341);border-color:#96d9d1}
-body[data-battle=defense] .tower[data-type=stone]{background:linear-gradient(#8c5a3d,#4c3428);border-color:#f7b48b}
-body[data-battle=defense] .tower[data-type=bolt]{background:linear-gradient(#69628a,#3b2f4b);border-color:#cbb9ee}
-body[data-battle=defense] .tower:not(:has(img))::before{
- content:"";position:absolute;z-index:-1;inset:-14% -5% auto;height:35%;
- background:linear-gradient(#ebd695,#846331);clip-path:polygon(0 100%,24% 20%,50% 0,76% 20%,100% 100%);
+.tower-art{
+ position:absolute;inset:2% 2% 0;transform:translateY(0);
+ background:url("./defense-towers.webp") 0 0/200% 200% no-repeat;
+ filter:drop-shadow(0 2px 2px #0c211ccd);
 }
-body[data-battle=defense] .tower[data-type=slow]::before{background:linear-gradient(#bdf9ea,#467d75)}
-body[data-battle=defense] .tower[data-type=stone]::before{background:linear-gradient(#ffd09b,#b77446)}
-body[data-battle=defense] .tower[data-type=bolt]::before{background:linear-gradient(#dcd0f9,#756a9f)}
-body[data-battle=defense] .tower:has(img){background:#254846;border-color:#a1dfc8}
-body[data-battle=defense] .tower img{width:100%;height:100%;min-height:0;object-fit:contain}
-body[data-battle=defense] .tower[data-level="2"]{box-shadow:0 0 5px 1px #ffd6879e}
-body[data-battle=defense] .tower-preview{opacity:.58;border-style:dashed;pointer-events:none}
-.invader[data-kind=siege]{
- background-image:url("../assets/shi-kui.png");width:11%;height:16%;
- filter:drop-shadow(0 2px 2px #222);
+:is(.tower,.defense-picker-art)[data-type=slow] .tower-art{background-position:100% 0}
+:is(.tower,.defense-picker-art)[data-type=stone] .tower-art{background-position:0 100%}
+:is(.tower,.defense-picker-art)[data-type=bolt] .tower-art{background-position:100% 100%}
+body[data-battle=defense] .tower[data-level="2"] .tower-art{
+ filter:drop-shadow(0 0 3px #ffd785d9) drop-shadow(0 2px 2px #0c211ccd);
+}
+body[data-battle=defense] .tower small{right:0;bottom:1px;z-index:1}
+body[data-battle=defense] .tower-preview{opacity:.62}
+body[data-battle=defense] .defense-general .battle-sprite{
+ inset:auto auto 0 50%;width:min(148%,130px);height:min(148%,130px);
+ transform:translateX(calc(-50% + var(--stride-x,0%))) scaleX(var(--facing,1));
+}
+body[data-battle=defense] .cell:has(.defense-general){overflow:visible;z-index:1}
+body[data-battle=defense] #enemies{z-index:2}
+.defense-general::before{
+ content:"";position:absolute;inset:auto 11% 3% 11%;height:12%;border-radius:50%;
+ background:#1e4f468f;box-shadow:0 0 4px #95d9bc;
+}
+body[data-battle=defense] .invader{background:none}
+body[data-battle=defense] .invader[data-kind=siege]{width:11%;height:16%}
+body[data-battle=defense] .invader .battle-sprite{
+ inset:50% auto auto 50%;width:115%;height:115%;
+ transform:translate(-50%,calc(-50% + var(--stride,0%))) scaleX(var(--facing,1));
 }
 .invader[data-kind=siege] .enemy-mark{background:#843f1d;color:#ffe0a3}
-#defense-effects{position:absolute;inset:0;z-index:2;pointer-events:none}
-.defense-shot{position:absolute;height:3px;transform-origin:0 50%;background:linear-gradient(90deg,transparent,#ffedab)}
-.defense-shot[data-type=slow]{background:linear-gradient(90deg,transparent,#8ae7ff)}
-.defense-shot[data-type=stone]{height:5px;background:linear-gradient(90deg,transparent,#ffbf85)}
-.defense-shot[data-type=bolt]{height:4px;background:linear-gradient(90deg,transparent,#e1caff)}
-.defense-shot:is([data-type=dun],[data-type=yuan]){background:linear-gradient(90deg,transparent,#87edd2)}
-body[data-battle=defense] .command{margin:5px auto 0}
+#defense-effects{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+.defense-projectile,.defense-cut,.defense-impact{position:absolute}
+.defense-projectile{
+ width:clamp(13px,4%,24px);height:5px;
+ transform:translate(-50%,-50%) rotate(var(--angle,0rad));
+ background:linear-gradient(90deg,transparent,#ffe7a2 58%,#fff9e3);
+ clip-path:polygon(0 35%,75% 35%,75% 0,100% 50%,75% 100%,75% 65%,0 65%);
+}
+.defense-projectile[data-type=yuan]{background:linear-gradient(90deg,transparent,#8debc9 58%,#eafff2)}
+.defense-projectile[data-type=bolt]{background:linear-gradient(90deg,transparent,#cdb8ff 58%,#fff4ff);height:7px}
+.defense-projectile[data-type=stone],.defense-projectile[data-type=slow]{
+ clip-path:none;width:clamp(7px,2.8%,17px);height:auto;aspect-ratio:1;border-radius:50%;
+ background:radial-gradient(circle at 35% 30%,#ffd898,#ae7549 56%,#614025);
+ box-shadow:0 0 5px #ffbc6b99;
+}
+.defense-projectile[data-type=slow]{background:radial-gradient(circle at 35% 30%,#e6fcff,#60c2d0 56%,#377383);box-shadow:0 0 6px #99edffbf}
+.defense-cut{
+ width:clamp(20px,8%,55px);aspect-ratio:1;border-radius:50%;border-right:4px solid #e6fff2;
+ box-shadow:4px 0 6px #80edb8;transform:translate(-50%,-50%) rotate(var(--angle,0rad));
+}
+.defense-impact{
+ transform:translate(-50%,calc(-70% - var(--impact-rise,0px)));color:#fff0b2;
+ font:900 clamp(.75rem,2.5vw,1.1rem)/1 system-ui,sans-serif;
+ text-shadow:0 1px 3px #30140a,1px 0 #30140a,-1px 0 #30140a;
+}
+.defense-impact-skill{color:#d1ffe5;font-size:clamp(.88rem,3.2vw,1.3rem)}
+.defense-skill-row{
+ grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:7px;
+ color:#d8f4e4;font-size:.75rem;padding-top:4px;border-top:1px solid #52635a;
+}
+.defense-skill-row[hidden]{display:none}
+#defense-skill{background:#bcece0;border-color:#dafdf1;color:#19383a;white-space:nowrap}
+body[data-battle=defense] .cell.defense-skill-range{
+ box-shadow:inset 0 0 0 1px #f8d597;background-color:#856d40;
+}
+body[data-battle=defense] .cell.defense-skill-range[data-terrain=road]{background:#806c49;border-color:#f3ce91}
+body[data-battle=defense] .command{margin:0 auto 5px}
 body[data-battle=defense] .command-buttons{display:flex}
 body[data-battle=defense] .command-buttons button{white-space:nowrap}
-#command-cancel{background:#385354;color:#e1eee9;border-color:#78948b}
-.defense-library{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px;max-width:680px;margin:5px auto}
-.defense-category,.defense-units{display:flex;align-items:stretch;gap:4px;min-width:0}
-.defense-category button{min-width:36px;padding:0 5px;font-size:.72rem;white-space:nowrap;flex:1}
-.defense-category button[aria-pressed=true],.defense-units button[aria-pressed=true]{border-color:#bdf1d4;background:#375b53}
-.defense-units button{display:grid;align-content:center;justify-content:center;flex:1;min-width:0;padding:2px 3px;font-size:.76rem;white-space:nowrap}
-.defense-units small{color:#ffe7a4;font-size:.68rem}
-body[data-battle=defense] #defense-tools{justify-content:center;max-width:680px;margin-inline:auto}
+#command-change,#command-cancel{background:#385354;color:#e1eee9;border-color:#78948b}
+body[data-battle=defense] #defense-tools{justify-content:center;max-width:680px;margin:5px auto 0}
 body[data-battle=defense] #defense-tools button{flex:1;min-height:44px}
 body[data-battle=defense] :is(.legend,.message){max-width:680px;margin-inline:auto}
 body[data-battle=defense] .legend{display:none}
 body[data-battle=defense] .message:empty{display:none}
 body[data-battle=defense] .message{min-height:1.8em;margin-top:5px;padding-block:3px;font-size:.75rem}
-@media(max-width:380px){
- .defense-category button{padding-inline:3px}
- .defense-units button{padding-inline:1px;font-size:.7rem}
-}
-
 body[data-battle=tactics] .defense-dock,body[data-battle=defense] .battle-dock{display:none}
 @media(orientation:landscape) and (max-height:555px){
  body[data-battle=defense] .play{display:grid;grid-template-columns:minmax(0,1fr) minmax(218px,38%);align-items:start;gap:4px 8px}
@@ -421,8 +451,74 @@ body[data-battle=tactics] .defense-dock,body[data-battle=defense] .battle-dock{d
  body[data-battle=defense] .battle-status{grid-column:1;grid-row:2;width:100%}
  body[data-battle=defense] .defense-wave{grid-column:1;grid-row:3;margin:0;width:100%}
  body[data-battle=defense] .arena{grid-column:1;grid-row:4;width:min(100%,calc((100svh - 150px)*4/3))}
- body[data-battle=defense] .defense-dock{grid-column:2;grid-row:2/5}
- body[data-battle=defense] .command{margin:0}
- body[data-battle=defense] .defense-library{grid-template-columns:1fr}
+ body[data-battle=defense] .defense-dock{grid-column:2;grid-row:2/5;align-self:end;width:100%}
+ body[data-battle=defense] .command{grid-column:2;grid-row:2/5;align-self:start;margin:0;width:100%}
  body[data-battle=defense] .message{grid-column:1/-1;grid-row:5;width:100%}
+}
+@media(max-width:350px){
+ body[data-battle=defense] .play:has(#defense-skill-row:not([hidden])) .arena{width:calc(100% - 28px)}
+}
+@media(prefers-reduced-motion:reduce){
+ .defense-projectile,.defense-cut{display:none}
+}
+
+.defense-picker{
+ width:min(550px,calc(100vw - 22px));max-height:calc(100dvh - 22px);overflow:auto;
+ padding:12px;border:1px solid #918260;border-radius:11px;background:#192d31;color:var(--paper);
+ box-shadow:0 14px 50px #081819b8;
+}
+.defense-picker::backdrop{background:#091416aa}
+.defense-picker header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.defense-picker h3{margin:0;color:var(--gold);font-size:1.05rem}
+.defense-picker h3:focus{outline:none}
+.defense-picker header p{margin:3px 0 0;color:#c7dfd1;font-size:.8rem}
+.defense-picker header button{padding-inline:10px}
+.defense-picker-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.defense-picker-options button{
+ display:grid;justify-items:stretch;grid-template-rows:auto auto 1fr;align-items:start;
+ gap:2px;min-width:0;padding:5px 6px 6px;text-align:left;background:#23393c;
+}
+.defense-picker-options button:not(:disabled):is(:hover,:focus-visible){border-color:#b9e8d4;background:#30544c}
+.defense-picker-art{
+ position:relative;display:block;width:100%;height:64px;color:#fff0d1;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 78%,#526b57a6,transparent 66%);
+}
+.defense-picker-art .tower-art,.defense-picker-art .battle-sprite{
+ inset:0 auto auto 50%;width:66px;height:64px;transform:translateX(-50%);
+}
+.defense-picker-art .battle-sprite{clip-path:inset(0 4%)}
+.picker-choice-heading{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:.85rem}
+.picker-choice-heading span{color:#ffe2a6}
+.defense-picker-options small{font-size:.7rem;line-height:1.35;color:#d9e9df}
+@media(min-width:600px),(orientation:landscape){
+ .defense-picker-options{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:350px){
+ body[data-battle=defense] .command-buttons button{padding-inline:5px}
+ .defense-picker-art,.defense-picker-art :is(.tower-art,.battle-sprite){height:57px}
+}
+
+#defense-shortcuts{
+ position:absolute;inset:0;z-index:4;padding:3px;pointer-events:none;
+ display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:2px;
+ container-type:inline-size;
+}
+.defense-shortcut{
+ pointer-events:auto;justify-self:end;align-self:end;transform:translate(16px,12px);
+ display:grid;place-items:center;width:clamp(30px,9.8cqi,44px);min-height:0;aspect-ratio:1;
+ padding:2px;border:1px solid #b8eed7;border-radius:50%;
+ background:#9be3c9;color:#edf9ef;font-size:.85rem;font-weight:800;box-shadow:0 1px 5px #0c1c1dde;
+}
+.defense-shortcut span{
+ display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:#204742;line-height:1;
+}
+.defense-shortcut[aria-pressed=true]{border-color:#ffe6a4;box-shadow:0 0 0 2px #fbd98b,0 2px 6px #0b1e1ee8}
+.defense-shortcut[data-state=cooling]{
+ opacity:1;border-color:#83bbb9;background:conic-gradient(#a0e8d1 var(--cooldown-ring),#405b60 0);
+}
+.defense-shortcut[data-state=cooling] span{background:#233b40}
+.defense-shortcut[data-state=waiting]{background:#596b68;border-color:#819f95}
+.invader.defense-targeted::after{
+ content:"";position:absolute;inset:0 6%;z-index:2;border:2px solid #ffe19a;border-radius:35%;
+ box-shadow:0 0 0 1px #64371d,0 0 7px #ffd67d;pointer-events:none;
 }
