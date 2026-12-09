@@ -53,11 +53,6 @@ button:disabled{cursor:default;opacity:.55}
 .message{font-size:.88rem;line-height:1.5;min-height:2.7em;padding:7px 10px;margin-bottom:0;border-left:3px solid #83c6ae;background:#112326}
 @media(max-width:420px){main{padding-top:10px}.cover{min-height:135px;padding:15px}.brief p{font-size:.81rem}.legend{font-size:.73rem}}
 
-.command{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px;max-width:680px;margin:0 auto 8px;padding:7px 8px;border:1px solid #52635a;border-radius:8px;background:#202f31}
-.command strong{font-size:.89rem;color:#f6daa3}
-.command p{margin:2px 0 0;font-size:.78rem;line-height:1.4;color:#ecf0df}
-.command button{padding:4px 8px;color:#222425;background:#ebd1a7;border-color:#f2d695;font-size:.8rem;font-weight:700}
-.command button[aria-pressed=true]{background:#e7c9f9;border-color:#f1dbff}
 .cell.skill-range::before{content:"";position:absolute;right:4px;bottom:4px;width:7px;height:7px;border-radius:50%;background:#e8c7ff;box-shadow:0 0 0 1px #583776}
 .cell.skill-target::after{content:"";position:absolute;inset:0;border:2px solid #e8c7ff;background:#b38be320;pointer-events:none}
 .cell.attack:after{border-style:solid}
@@ -76,7 +71,6 @@ button:disabled{cursor:default;opacity:.55}
 .enemy-key{font-weight:700}
 .enemy-key.scout{color:#cedfff}
 .enemy-key.shield{color:#f3c4dc}
-@media(max-width:420px){.command strong{font-size:.83rem}.command p{font-size:.74rem}}
 
 .tactics-intel{margin:0 0 7px;padding:6px 8px;border-left:3px solid #dcab64;background:#302e27;color:#ffe0ac;font-size:.78rem}
 .roster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-width:680px;margin:0 auto 7px}
@@ -86,12 +80,10 @@ button:disabled{cursor:default;opacity:.55}
 .roster button[aria-pressed=true]{background:#3b443b;border-color:#e6c387}
 .roster img{width:clamp(21px,5vw,35px);height:auto;flex:none}
 .roster b{display:block;font-size:.75rem;line-height:1.25}
-.command-buttons{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
 .cell[data-terrain=camp]{background:#2f6661;color:#c9ffed;box-shadow:inset 0 0 0 2px #77bdac}
 .cell.targeted{outline:2px solid #ffdc82;outline-offset:-3px;z-index:1}
 @media(max-width:420px){
  .roster img{width:20px}
- .command-buttons{display:grid}
 }
 .depot-mark{position:absolute;z-index:1;left:2px;bottom:6px;padding:0 2px;border-radius:3px;background:#514124;color:#ffeaba;font-size:.62rem}
 
@@ -318,6 +310,8 @@ body[data-battle=tactics].tactics-rain .arena::after{
 .motion-cover-arrow::before{background:linear-gradient(90deg,transparent,#74dfcb 35%,#edfff9)}
 
 body[data-battle=defense] main{max-width:900px;padding:8px clamp(6px,3vw,24px)}
+body[data-battle=defense] .arena{z-index:1}
+body[data-battle=defense] :is(.defense-dock,.battle-navigation){position:relative;z-index:2}
 body[data-battle=defense] :is(.cover,.missions,#tactics-defense){display:none}
 body[data-battle=defense] .play{border:0;background:none;padding:0}
 body[data-battle=defense] .brief{margin:0 0 6px}
@@ -433,19 +427,33 @@ body[data-battle=defense] .tower.defense-supporting .tower-art{
 .defense-impact[data-effect=support]{
  color:#a1fff2;transform:translate(-50%,calc(56% - var(--impact-rise,0px)));
 }
-.defense-skill-row{
- grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:7px;
- color:#d8f4e4;font-size:.75rem;padding-top:4px;border-top:1px solid #52635a;
+.command{
+ position:absolute;z-index:6;width:min(230px,calc(100% - 8px));padding:7px;
+ color:#ecf0df;background:#1d3135f5;border:1px solid #9b8962;border-radius:10px;
+ box-shadow:0 3px 15px #0b171b98;pointer-events:none;
 }
-.defense-skill-row[hidden]{display:none}
+.command.command-general{width:min(254px,calc(100% - 8px))}
+.command::before{
+ content:"";position:absolute;width:9px;height:9px;background:#1d3135;
+ border:solid #9b8962;border-width:0 1px 1px 0;
+}
+.command[data-side=above]::before{bottom:-6px;left:var(--order-point);transform:translateX(-50%) rotate(45deg)}
+.command[data-side=below]::before{top:-6px;left:var(--order-point);transform:translateX(-50%) rotate(225deg)}
+.command[data-side=left]::before{right:-6px;top:var(--order-point);transform:translateY(-50%) rotate(-45deg)}
+.command[data-side=right]::before{left:-6px;top:var(--order-point);transform:translateY(-50%) rotate(135deg)}
+.command strong{display:block;font-size:.85rem;color:#ffe0a0}
+.defense-support-cue{z-index:7}
+.command p{margin:2px 0 0;font-size:.73rem;line-height:1.35}
+.command-buttons{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;margin-top:6px}
+.command button{
+ min-width:44px;padding:4px 6px;white-space:nowrap;pointer-events:auto;
+ color:#222425;background:#ebd1a7;border-color:#f2d695;font-size:.78rem;font-weight:700;
+}
 #defense-skill{background:#bcece0;border-color:#dafdf1;color:#19383a;white-space:nowrap}
 body[data-battle=defense] .cell.defense-skill-range{
  box-shadow:inset 0 0 0 1px #f8d597;background-color:#856d40;
 }
 body[data-battle=defense] .cell.defense-skill-range[data-terrain=road]{background:#806c49;border-color:#f3ce91}
-body[data-battle=defense] .command{margin:0 auto 5px}
-body[data-battle=defense] .command-buttons{display:flex}
-body[data-battle=defense] .command-buttons button{white-space:nowrap}
 #command-change,#command-cancel{background:#385354;color:#e1eee9;border-color:#78948b}
 body[data-battle=defense] #defense-tools{justify-content:center;max-width:680px;margin:5px auto 0}
 body[data-battle=defense] #defense-tools button{flex:1;min-height:44px}
@@ -461,11 +469,7 @@ body[data-battle=tactics] .defense-dock,body[data-battle=defense] .battle-dock{d
  body[data-battle=defense] .defense-wave{grid-column:1;grid-row:3;margin:0;width:100%}
  body[data-battle=defense] .arena{grid-column:1;grid-row:4;width:min(100%,calc((100svh - 150px)*4/3))}
  body[data-battle=defense] .defense-dock{grid-column:2;grid-row:2/5;align-self:end;width:100%}
- body[data-battle=defense] .command{grid-column:2;grid-row:2/5;align-self:start;margin:0;width:100%}
  body[data-battle=defense] .message{grid-column:1/-1;grid-row:5;width:100%}
-}
-@media(max-width:350px){
- body[data-battle=defense] .play:has(#defense-skill-row:not([hidden])) .arena{width:calc(100% - 28px)}
 }
 @media(prefers-reduced-motion:reduce){
  .defense-projectile,.defense-cut{display:none}
@@ -503,7 +507,6 @@ body[data-battle=tactics] .defense-dock,body[data-battle=defense] .battle-dock{d
  .defense-picker-options{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(max-width:350px){
- body[data-battle=defense] .command-buttons button{padding-inline:5px}
  .defense-picker-art,.defense-picker-art :is(.tower-art,.battle-sprite){height:57px}
 }
 

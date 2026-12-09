@@ -1178,7 +1178,7 @@ test('tapping an empty defense tile opens one picker and pauses the wave until i
   await expect(picker).toBeHidden();
   await expect(cell(19)).toHaveAccessibleName(/預覽位置/);
   await expect(stats).toContainText('軍資 130');
-  await expect(page.locator('#command-action')).toHaveText('出戰 50');
+  await expect(page.locator('#command-action')).toHaveText('確認部署 50');
   await page.clock.runFor(600);
   expect(await snapshot()).not.toBe(frozen);
   await press(page.locator('#command-action'));
@@ -1456,4 +1456,54 @@ test('arrow tower follows Severing Slash once, with a first-use cue and its own 
   await press(confirm);
   expect(await read()).toMatchObject({ hp: [0], cue: 3, support: [20] });
   await expect(cue).toBeVisible();
+});
+
+test('defense order buttons stay beside the selected tile and let players change positions', async ({ page }, info) => {
+  const press = target => info.project.use.hasTouch ? target.tap() : target.click();
+  const cell = index => page.locator('.cell').nth(index);
+  const panel = page.locator('#defense-command');
+  const action = page.locator('#command-action');
+  const stats = page.locator('#stats');
+  const viewport = page.viewportSize();
+  const expectBeside = async index => {
+    await expect(panel).toBeInViewport({ ratio: 0.99 });
+    const [popup, tile, button] = await Promise.all([
+      panel.boundingBox(), cell(index).boundingBox(), action.boundingBox(),
+    ]);
+    expect(popup.x).toBeGreaterThanOrEqual(0);
+    expect(popup.x + popup.width).toBeLessThanOrEqual(viewport.width);
+    const horizontalGap = Math.max(0, popup.x - tile.x - tile.width, tile.x - popup.x - popup.width);
+    const verticalGap = Math.max(0, popup.y - tile.y - tile.height, tile.y - popup.y - popup.height);
+    expect(horizontalGap + verticalGap).toBeCloseTo(8, 0);
+    expect(button.height).toBeGreaterThanOrEqual(44);
+  };
+
+  await page.goto('hero/battle-lab/?mode=defense');
+  await previewDefense(page, cell(1), '箭塔 45', press);
+  await expect(action).toHaveText('建造 45');
+  await expectBeside(1);
+  await press(action);
+  await expect(action).toHaveText('升級 35 軍資');
+  await expectBeside(1);
+  await press(action);
+  await expect(cell(1)).toHaveAccessibleName(/箭塔 2 級/);
+
+  await previewDefense(page, cell(38), '夏侯惇 50', press);
+  await expect(action).toHaveText('確認部署 50');
+  await expectBeside(38);
+  await expect(stats).toContainText('軍資 50');
+  await press(cell(35));
+  await expect(cell(35)).toHaveClass(/preview-pad/);
+  await expectBeside(35);
+  await press(action);
+  await expect(cell(35)).toHaveAccessibleName(/夏侯惇 1 級/);
+  await expect(stats).toContainText('軍資 0');
+
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(cell(35)).toBeFocused();
+  await cell(1).press('Enter');
+  await expect(page.locator('#command-cancel')).toBeFocused();
+  await expect(action).toHaveText('已滿級');
+  await expectBeside(1);
 });

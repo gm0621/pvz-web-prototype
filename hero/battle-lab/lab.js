@@ -602,18 +602,22 @@ function endTurn(){
   battle.message=(reports.length?reports.join(' '):'敵軍正在靠近。')+' 輪到你了。';
  },true);
 }
-function useTowerPad(position){
+function useTowerPad(position,keyboard){
  if(!pads.has(position))return;
  if(game.towers.has(position)){
   game.skillPreview=false;
   game.selectedTower=position;
   game.previewPad=null;
-  render();
  }else if(game.previewPad!==null&&game.previewPad!==position){
   game.previewPad=position;
-  render();
  }else{
   openDefensePicker(position);
+  return;
+ }
+ render();
+ if(keyboard){
+  const action=$('command-action');
+  (action.disabled?$('command-cancel'):action).focus({preventScroll:true});
  }
 }
 function openDefensePicker(position,opener=cells[position]){
@@ -685,12 +689,15 @@ function cancelDefenseOrder(){
  if(game.skillPreview){
   game.skillPreview=false;
   render();
+  $('defense-skill').focus({preventScroll:true});
   return true;
  }
- if(game.previewPad===null&&game.selectedTower===null)return false;
+ const position=game.previewPad??game.selectedTower;
+ if(position===null)return false;
  game.previewPad=game.selectedTower=null;
  game.skillPreview=false;
  render();
+ cells[position].focus({preventScroll:true});
  return true;
 }
 function startWave(){
@@ -1133,11 +1140,11 @@ function renderCommand(){
  if(panel.hidden)return;
  const title=$('command-title'), detail=$('command-detail'), button=$('command-action'), cancel=$('command-cancel');
  const change=$('command-change'),type=towers[placed?.type??game.towerType];
+ panel.classList.toggle('command-general',!!placed&&!!type.general&&!game.skillPreview);
  change.hidden=!preview;
  change.disabled=game.paused||game.ended;
- cancel.hidden=!placed&&!preview;
  cancel.disabled=game.paused||game.ended;
- button.hidden=!placed&&!preview;
+ button.hidden=detail.hidden=game.skillPreview;
  if(placed){
   const poor=game.supplies<type.upgradeCost;
   title.textContent=`${type.name} · ${placed.level} 級`;
@@ -1149,17 +1156,21 @@ function renderCommand(){
  const deployed=isDeployed(game.towerType), poor=game.supplies<type.cost;
  title.textContent=`預覽 ${type.name}`;
  detail.textContent=deployed?'這位武將已在場上。':poor?'軍資不足，可換選其他塔臺或武將。':'亮格是射程。點其他空格可改位置。';
- button.textContent=type.general?`出戰 ${type.cost}`:`建造 ${type.cost}`;
+ button.textContent=type.general?`確認部署 ${type.cost}`:`建造 ${type.cost}`;
  button.disabled=game.ended||game.paused||deployed||poor;
 }
 function renderDefenseSkill(){
- const row=$('defense-skill-row'), button=$('defense-skill'), detail=$('defense-skill-detail');
+ const button=$('defense-skill'), detail=$('defense-skill-detail');
  const tower=game.mode==='defense'?game.towers.get(game.selectedTower):null;
  const skill=defenseSkills[tower?.type];
- row.hidden=!skill||game.ended;
- if(row.hidden)return;
+ button.hidden=!skill||game.ended;
+ if(button.hidden){
+  detail.hidden=true;
+  return;
+ }
  const seconds=Math.ceil(tower.skillWait||0);
  const preview=game.skillPreview&&!seconds;
+ detail.hidden=!preview;
  const targets=preview?defenseSkillTargets(game.selectedTower,skill):[];
  const support=preview&&tower.type==='dun'&&defenseArrowSupport(game.selectedTower,targets);
  const label=seconds?`${skill.name} · ${seconds} 秒`:preview?`施放${skill.name}`:skill.name;
@@ -1211,6 +1222,68 @@ function renderDefenseWave(){
  $('defense-wave-enemies').innerHTML=[...counts].map(([kind,count])=>
   `<span class="wave-enemy" data-kind="${kind}">${invaderTypes[kind].name} ×${count}</span>`).join('');
 }
+function positionDefenseCommand(){
+ const panel=$('defense-command'), position=game.previewPad??game.selectedTower;
+ if(panel.hidden||position===null)return;
+ const board=panel.parentElement.getBoundingClientRect();
+ const anchor=cells[position].getBoundingClientRect();
+ const width=panel.offsetWidth,height=panel.offsetHeight,gap=8,padding=4;
+ const centerX=anchor.left+anchor.width/2,centerY=anchor.top+anchor.height/2;
+ const clamp=(value,min,max)=>Math.max(min,Math.min(value,max));
+ const withinBoardX=x=>clamp(x,board.left+padding,board.right-width-padding);
+ const withinBoardY=y=>clamp(y,board.top+padding,board.bottom-height-padding);
+ const choices=[];
+ for(const alignment of [.5,.05,.95,.25,.75]){
+  const x=withinBoardX(centerX-width*alignment);
+  const y=withinBoardY(centerY-height*alignment);
+  choices.push(
+   {side:'above',x,y:anchor.top-height-gap},{side:'below',x,y:anchor.bottom+gap},
+   {side:'right',x:anchor.right+gap,y},{side:'left',x:anchor.left-width-gap,y}
+  );
+ }
+ const point=node=>{
+  const rect=node.getBoundingClientRect();
+  return {x:rect.left+rect.width/2,y:rect.top+rect.height/2};
+ };
+ const avoid=[
+  ...[...pads].filter(pad=>pad!==position).map(pad=>({...point(cells[pad]),cost:18})),
+  ...Array.from(document.querySelectorAll('.defense-shortcut,.defense-targeted,#defense-support-cue:not([hidden])'),
+   node=>({...point(node),cost:85})),
+ ];
+ const toolbar=Array.from(document.querySelectorAll('#defense-tools button,#retry,#defense-tactics'),
+  button=>button.getBoundingClientRect());
+ const current=panel.getBoundingClientRect();
+ const buttons=Array.from(panel.querySelectorAll('button:not([hidden])'),button=>{
+  const rect=button.getBoundingClientRect();
+  return {left:rect.left-current.left,right:rect.right-current.left,
+   top:rect.top-current.top,bottom:rect.bottom-current.top};
+ });
+ const overflow=(x,y,rect)=>Math.max(0,rect.left-x)+Math.max(0,x+width-rect.right)+
+  Math.max(0,rect.top-y)+Math.max(0,y+height-rect.bottom);
+ const viewport={left:padding,top:padding,right:innerWidth-padding,bottom:innerHeight-padding};
+ const cost=({x,y})=>{
+  let score=overflow(x,y,viewport)*50+overflow(x,y,board)*1.5;
+  for(const point of avoid){
+   const dx=point.x-x,dy=point.y-y;
+   if(dx<0||dx>width||dy<0||dy>height)continue;
+   const covered=buttons.some(rect=>rect.left<=dx&&dx<=rect.right&&rect.top<=dy&&dy<=rect.bottom);
+   score+=point.cost+(covered?160:0);
+  }
+  return score;
+ };
+ const visible=choices.filter(({x,y})=>overflow(x,y,viewport)===0);
+ const inView=visible.length?visible:choices;
+ const clear=inView.filter(({x,y})=>!toolbar.some(rect=>
+  x<rect.right&&x+width>rect.left&&y<rect.bottom&&y+height>rect.top));
+ const best=(clear.length?clear:inView).map(choice=>({...choice,cost:cost(choice)}))
+  .sort((a,b)=>a.cost-b.cost)[0];
+ const {side,x,y}=best;
+ const vertical=side==='above'||side==='below';
+ panel.dataset.side=side;
+ panel.style.left=`${x-board.left}px`;
+ panel.style.top=`${y-board.top}px`;
+ panel.style.setProperty('--order-point',`${clamp(vertical?centerX-x:centerY-y,12,(vertical?width:height)-12)}px`);
+}
 function render(){
  renderBoard();
  renderCommand();
@@ -1233,6 +1306,7 @@ function render(){
   game.active?`第 ${game.wave} 波${game.paused?'已暫停':'進行中'}`:`迎接第 ${game.wave+1} 波`;
  actions.pause.disabled=!game.active||game.ended;
  actions.pause.textContent=game.paused?'繼續':'暫停';
+ positionDefenseCommand();
 }
 function addAction(id,label,callback,primary=false,container=$('tools')){
  const button=document.createElement('button');
@@ -1373,8 +1447,10 @@ cells=positions.map(position=>{
  const button=document.createElement('button');
  button.type='button';
  button.className='cell'+((position+Math.floor(position/columns))%2?' alt':'');
- button.onclick=()=>{
-  if(!game.ended&&!game.paused&&!game.busy)(game.mode==='tactics'?playTactics:useTowerPad)(position);
+ button.onclick=event=>{
+  if(game.ended||game.paused||game.busy)return;
+  if(game.mode==='tactics')playTactics(position);
+  else useTowerPad(position,event.detail===0);
  };
  board.append(button);
  return button;
@@ -1386,6 +1462,10 @@ document.addEventListener('visibilitychange',()=>{
 });
 defenseReducedMotion.addEventListener('change',()=>{if(game?.mode==='defense')renderInvaders()});
 setMode(new URLSearchParams(location.search).get('mode')==='defense'?'defense':'tactics');
+const defenseOrderObserver=new ResizeObserver(positionDefenseCommand);
+defenseOrderObserver.observe(board);
+defenseOrderObserver.observe($('defense-command'));
+window.addEventListener('resize',positionDefenseCommand);
 let previousFrame;
 function frame(now){
  const elapsed=previousFrame===undefined?0:Math.min(.05,(now-previousFrame)/1000);
