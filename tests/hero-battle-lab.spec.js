@@ -1195,12 +1195,24 @@ test('battlefield skill buttons preview only the targets that will be hit and sh
   const dun = page.locator('.defense-shortcut[data-position="19"]');
   const yuan = page.locator('.defense-shortcut[data-position="20"]');
   const targets = page.locator('.invader.defense-targeted');
+  const state = () => page.evaluate(() => ({
+    health: game.enemies.map(enemy => enemy.hp),
+    cooldown: [...game.towers.values()].map(tower => tower.skillWait),
+    shots: game.shots.length,
+  }));
+  const markedEnemies = () => page.locator('.invader').evaluateAll(enemies =>
+    enemies.map(enemy => enemy.classList.contains('defense-targeted')),
+  );
+  const pause = page.locator('[data-action=pause]');
+  const deployBoth = async () => {
+    await previewDefense(page, cell(19), '夏侯惇 50', press);
+    await press(confirmBuild);
+    await previewDefense(page, cell(20), '夏侯淵 55', press);
+    await press(confirmBuild);
+  };
   await page.clock.install();
   await page.goto('hero/battle-lab/?mode=defense');
-  await previewDefense(page, cell(19), '夏侯惇 50', press);
-  await press(confirmBuild);
-  await previewDefense(page, cell(20), '夏侯淵 55', press);
-  await press(confirmBuild);
+  await deployBoth();
   await expect(dun).toBeDisabled();
   await expect(yuan).toBeDisabled();
   await press(page.locator('#command-cancel'));
@@ -1234,6 +1246,13 @@ test('battlefield skill buttons preview only the targets that will be hit and sh
   await expect(yuan).toHaveAttribute('aria-pressed','false');
   await expect(dun).toHaveAttribute('aria-pressed','true');
   await expect(confirmSkill).toHaveText('施放斷路斬');
+  await expect(targets).toHaveCount(4);
+  await press(page.locator('#command-cancel'));
+  await expect(targets).toHaveCount(0);
+  await expect(dun).toHaveAttribute('aria-pressed', 'false');
+  expect(await state()).toEqual({ health:[30,30,30,30,30], cooldown:[0,0], shots:0 });
+
+  await press(dun);
 
   await page.evaluate(() => {
     for(const unit of game.enemies)unit.progress=0;
@@ -1250,20 +1269,94 @@ test('battlefield skill buttons preview only the targets that will be hit and sh
   await press(yuan);
   await expect(targets).toHaveCount(3);
   await expect(targets.first()).toHaveAttribute('data-kind','scout');
+  const yuanTargets = await markedEnemies();
+  expect(yuanTargets).toEqual([false,true,false,true,true]);
   await press(confirmSkill);
-  expect(await page.evaluate(() => game.enemies.map(unit => unit.hp))).toEqual([30,23,30,23,23]);
+  const afterYuan = await state();
+  expect(afterYuan.health).toEqual(yuanTargets.map(marked => marked ? 23 : 30));
   await expect(targets).toHaveCount(0);
   await expect(yuan).toHaveAttribute('data-state','cooling');
   await expect(yuan).toHaveAccessibleName(/冷卻 [89] 秒/);
   await expect(yuan).toBeDisabled();
-  await press(page.locator('[data-action=pause]'));
-  const ring=await yuan.evaluate(node => node.style.getPropertyValue('--cooldown-ring'));
+
+  await press(dun);
+  const dunTargets = await markedEnemies();
+  expect(dunTargets).toEqual([false,true,true,true,true]);
+  await press(pause);
+  await expect(confirmSkill).toBeDisabled();
+  const whilePaused = await state();
   await page.clock.runFor(1600);
-  expect(await yuan.evaluate(node => node.style.getPropertyValue('--cooldown-ring'))).toBe(ring);
-  await press(page.locator('[data-action=pause]'));
+  expect(await state()).toEqual(whilePaused);
+  expect(await markedEnemies()).toEqual(dunTargets);
+  await press(pause);
+  await expect(confirmSkill).toBeEnabled();
+  expect(await state()).toEqual(whilePaused);
+  await press(confirmSkill);
+  expect((await state()).health).toEqual(afterYuan.health.map((hp, index) => dunTargets[index] ? hp - 6 : hp));
+  await expect(dun).toHaveAttribute('data-state', 'cooling');
+  await expect(dun).toHaveAccessibleName(/冷卻 [78] 秒/);
+
+  await press(pause);
+  const ring = button => button.evaluate(node => parseFloat(node.style.getPropertyValue('--cooldown-ring')));
+  const rings = await Promise.all([ring(dun), ring(yuan)]);
   await page.clock.runFor(1600);
-  expect(await yuan.evaluate(node => node.style.getPropertyValue('--cooldown-ring'))).not.toBe(ring);
+  expect(await Promise.all([ring(dun), ring(yuan)])).toEqual(rings);
+  await press(pause);
+  await page.clock.runFor(1600);
+  expect(await ring(dun)).toBeLessThan(rings[0]);
+  expect(await ring(yuan)).toBeLessThan(rings[1]);
+  await expect(dun).toHaveAttribute('data-state', 'cooling');
+  await expect(yuan).toHaveAttribute('data-state', 'cooling');
 
   await press(page.getByRole('button', { name: '重玩' }));
   await expect(page.locator('.defense-shortcut')).toHaveCount(0);
+  await deployBoth();
+  await expect(dun).toHaveText('斬');
+  await expect(yuan).toHaveText('箭');
+  await press(page.locator('[data-action=wave]'));
+  await expect(dun).toBeEnabled();
+  await expect(yuan).toBeEnabled();
+  expect((await state()).cooldown).toEqual([0,0]);
+});
+
+test('dismissing the defense picker returns to the same skill preview without casting', async ({ page }, info) => {
+  const press = target => info.project.use.hasTouch ? target.tap() : target.click();
+  const cell = index => page.locator('.cell').nth(index);
+  const shortcut = page.locator('.defense-shortcut[data-position="19"]');
+  const confirm = page.locator('#defense-skill');
+  const targets = page.locator('.defense-targeted');
+  const picker = page.getByRole('dialog', { name: '在這格佈防' });
+  await page.clock.install();
+  await page.goto('hero/battle-lab/?mode=defense');
+  await previewDefense(page, cell(19), '夏侯惇 50', press);
+  await press(page.locator('#command-action'));
+  await press(page.locator('[data-action=wave]'));
+  await page.evaluate(() => {
+    game.towers.get(19).wait = 60;
+    game.spawnIn = 60;
+    game.enemies = [{ kind: 'foot', route: 0, progress: 3, hp: 30, maxHp: 30, slows: [] }];
+    render();
+  });
+
+  await press(shortcut);
+  await expect(targets).toHaveCount(1);
+  const position = await targets.first().getAttribute('style');
+  const frozenProgress = await page.evaluate(() => game.enemies[0].progress);
+  await press(cell(21));
+  await expect(picker).toBeVisible();
+  await page.clock.runFor(500);
+  await press(page.locator('#defense-picker-close'));
+  await expect(picker).toBeHidden();
+  await page.clock.runFor(500);
+  await expect(shortcut).toHaveAttribute('aria-pressed', 'true');
+  await expect(confirm).toHaveText('施放斷路斬');
+  await expect(targets.first()).toHaveAttribute('style', position);
+  expect(await page.evaluate(() => game.enemies[0].hp)).toBe(30);
+
+  await press(page.locator('#command-cancel'));
+  await expect(targets).toHaveCount(0);
+  await expect(shortcut).toHaveAttribute('data-state', 'ready');
+  await page.clock.runFor(500);
+  expect(await page.evaluate(() => game.enemies[0].hp)).toBe(30);
+  expect(await page.evaluate(() => game.enemies[0].progress)).toBeGreaterThan(frozenProgress);
 });

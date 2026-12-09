@@ -603,8 +603,8 @@ function endTurn(){
 }
 function useTowerPad(position){
  if(!pads.has(position))return;
- game.skillPreview=false;
  if(game.towers.has(position)){
+  game.skillPreview=false;
   game.selectedTower=position;
   game.previewPad=null;
   render();
