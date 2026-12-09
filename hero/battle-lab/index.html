@@ -5,9 +5,9 @@
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <meta name="robots" content="noindex,nofollow">
  <title>英雄演義・戰場試玩</title>
- <link rel="stylesheet" href="./lab.css?v=mountain-terrain-1">
- <script defer src="./tactics-motion.js?v=mountain-terrain-1"></script>
- <script defer src="./lab.js?v=mountain-terrain-1"></script>
+ <link rel="stylesheet" href="./lab.css?v=mountain-cover-1">
+ <script defer src="./tactics-motion.js?v=mountain-cover-1"></script>
+ <script defer src="./lab.js?v=mountain-cover-1"></script>
 </head>
 <body>
  <main>
@@ -31,6 +31,7 @@
    </header>
    <div class="battle-status">
     <div class="stats" id="stats"></div>
+    <button id="tactics-weather" class="tactics-weather" type="button" aria-haspopup="dialog" aria-controls="tactics-help" hidden></button>
     <p id="tactics-intel" class="tactics-intel" hidden></p>
    </div>
    <div class="command" id="defense-command" hidden>
@@ -43,6 +44,7 @@
     <div id="board" aria-label="戰場地圖"></div>
     <div id="enemies" aria-hidden="true"></div>
     <div id="tactics-motion" aria-hidden="true"></div>
+    <p id="tactics-cover-cue" class="tactics-cover-cue" aria-hidden="true" hidden>夏侯惇守住山口，夏侯淵補上一箭！</p>
    </div>
    <div class="legend" id="legend"></div>
    <div class="battle-dock">
@@ -61,6 +63,9 @@
       <div class="order-buttons">
        <button id="tactics-attack" type="button"><b>攻擊</b><small></small></button>
        <button id="tactics-skill" type="button"><b>絕招</b><small></small></button>
+       <button id="tactics-strategy" type="button" hidden><b>計策</b><small></small></button>
+       <button id="tactics-douse" type="button" hidden>滅火</button>
+       <button id="tactics-duel-open" type="button" aria-haspopup="dialog" hidden>單挑</button>
        <button id="tactics-cancel" type="button" hidden>取消</button>
       </div>
       <p class="order-hint" id="tactics-hint" aria-live="polite"></p>
@@ -69,12 +74,24 @@
     <div class="tools" id="tools"></div>
    </div>
    <p class="message" id="message" role="status"></p>
+   <dialog id="tactics-duel" class="tactics-help tactics-duel" aria-labelledby="tactics-duel-title">
+    <header><h3 id="tactics-duel-title">糧倉前的單挑</h3></header>
+    <div id="tactics-duel-fighters" class="duel-fighters"></div>
+    <p id="tactics-duel-summary" role="status"></p>
+    <p id="tactics-duel-cue" role="status"></p>
+    <div class="order-buttons">
+     <button id="tactics-duel-strike" type="button"><b>揮擊</b><small></small></button>
+     <button id="tactics-duel-block" type="button"><b>架招反擊</b><small></small></button>
+     <button id="tactics-duel-close" type="button" autofocus>回戰場</button>
+    </div>
+   </dialog>
    <dialog id="tactics-help" class="tactics-help" aria-labelledby="tactics-help-title">
     <header>
      <h3 id="tactics-help-title">山道奪糧 · 玩法</h3>
      <form method="dialog"><button type="submit">關閉</button></form>
     </header>
     <p id="tactics-help-objective"></p>
+    <p id="tactics-weather-forecast"></p>
     <div id="tactics-help-rules" class="legend"></div>
     <h4>最新戰報</h4>
     <p id="tactics-help-report"></p>

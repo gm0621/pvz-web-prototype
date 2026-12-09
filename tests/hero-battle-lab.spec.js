@@ -665,3 +665,285 @@ test('enemies face the nearest ally and turn to the actual opponent during an at
   await expect(scout).toHaveCSS('--facing', '1');
   await expect(page.locator('.motion-actor[data-cue=counter] .token')).toHaveCSS('--facing', '1');
 });
+
+test('Cao Cao previews the fire area and spends MP only when confirming', async ({ page }, info) => {
+  const press = target => info.project.use.hasTouch ? target.tap() : target.click();
+  const cell = index => page.locator('.cell').nth(index);
+  const plan = page.locator('#tactics-strategy');
+  const hint = page.locator('#tactics-hint');
+
+  await expect(cell(23)).toHaveAccessibleName(/山寨主將 石魁生命 10\/10/);
+  await press(cell(19));
+  await expect(plan).toBeEnabled();
+  await press(plan);
+  await press(cell(21));
+  await expect(page.locator('.fire-zone')).toHaveCount(5);
+  await expect(cell(21)).toHaveClass(/fire-center/);
+  await expect(hint).toContainText('山道弓手 −4 生命、山道斥候 −4 生命');
+  await expect(page.locator('#tactics-mp')).toHaveText('10/10');
+  await press(page.getByRole('button', { name: '取消', exact: true }));
+  await expect(page.locator('.fire-zone')).toHaveCount(0);
+  await expect(cell(20)).toHaveAccessibleName(/生命 8\/8/);
+
+  await press(plan);
+  await press(cell(18));
+  await expect(plan).toBeDisabled();
+  await expect(hint).toContainText('火勢內沒有敵軍');
+  await press(cell(21));
+  await press(plan);
+  await expect(page.locator('#tactics-mp')).toHaveText('5/10');
+  await expect(cell(13)).toHaveAccessibleName(/生命 3\/7/);
+  await expect(cell(20)).toHaveAccessibleName(/生命 4\/8/);
+  await expect(cell(19)).toHaveAccessibleName(/曹操生命 15\/15/);
+  await expect(page.locator('#tactics-cancel')).toBeHidden();
+  await press(cell(24));
+  await expect(plan).toBeHidden();
+});
+
+test('the depot commander can be challenged without changing the level objective', async ({ page }, info) => {
+  const press = target => info.project.use.hasTouch ? target.tap() : target.click();
+  const cell = index => page.locator('.cell').nth(index);
+  const end = page.getByRole('button', { name: '結束回合' });
+  const skill = page.locator('#tactics-skill');
+  const attack = page.locator('#tactics-attack');
+  const challenge = page.locator('#tactics-duel-open');
+  const duel = page.getByRole('dialog', { name: '糧倉前的單挑' });
+  const next = page.getByRole('button', { name: /前往雙路守城/ });
+  const march = async (from, to) => {
+    await press(cell(from));
+    await press(cell(to));
+  };
+
+  await march(33, 42);
+  await press(skill);
+  await press(cell(20));
+  await march(24, 27);
+  await march(17, 19);
+  await press(cell(20));
+  await press(attack);
+  await press(end);
+
+  await march(42, 44);
+  await march(27, 20);
+  await press(skill);
+  await press(cell(12));
+  await march(19, 29);
+  await press(end);
+
+  await march(20, 22);
+  await press(cell(23));
+  await expect(challenge).toBeVisible();
+  await press(challenge);
+  await expect(duel).toBeVisible();
+  await expect(duel).toContainText('準備重擊');
+  await page.keyboard.press('Escape');
+  await expect(duel).toBeHidden();
+  await expect(attack).toBeEnabled();
+  await press(challenge);
+  await press(duel.getByRole('button', { name: /架招反擊/ }));
+  await expect(duel).toContainText('血量 6/10');
+  await expect(duel).toContainText('試探，可以趁機出擊');
+  await press(duel.getByRole('button', { name: /揮擊/ }));
+  await expect(duel).toContainText('單挑勝利');
+  await press(duel.getByRole('button', { name: '回戰場' }));
+  await expect(cell(23)).not.toHaveAccessibleName(/石魁/);
+  await expect(cell(22)).toHaveAccessibleName(/夏侯惇/);
+  await expect(attack).toBeDisabled();
+  await expect(next).toBeHidden();
+
+  await march(29, 31);
+  await press(end);
+  await march(22, 23);
+  await expect(next).toBeHidden();
+  await press(end);
+  await expect(page.getByRole('status')).toContainText('過關');
+});
+
+test('fire leaves visible hazards and an ally can put one out for an action', async ({ page }, info) => {
+  const press = target => info.project.use.hasTouch ? target.tap() : target.click();
+  const cell = index => page.locator('.cell').nth(index);
+  const weather = page.locator('#tactics-weather');
+  const plan = page.locator('#tactics-strategy');
+  const douse = page.getByRole('button', { name: '滅火', exact: true });
+
+  await expect(weather).toHaveText(/^(晴|多雲) · (風往|無風)/);
+  await press(cell(19));
+  await press(plan);
+  await press(cell(20));
+  await press(plan);
+  await expect(cell(28)).toHaveAccessibleName(/著火/);
+  await expect(weather).toContainText('火 5');
+  await expect(cell(19)).toHaveAccessibleName(/曹操生命 15\/15/);
+
+  await press(cell(24));
+  await press(cell(27));
+  await press(douse);
+  await expect(cell(28)).toHaveClass(/douse-target/);
+  await expect(cell(20)).not.toHaveClass(/douse-target/);
+  await page.keyboard.press('Escape');
+  await expect(cell(28)).toHaveAccessibleName(/著火/);
+  await expect(cell(28)).not.toHaveClass(/douse-target/);
+  await press(douse);
+  await press(cell(28));
+  await expect(weather).toContainText('火 4');
+  await expect(cell(28)).not.toHaveAccessibleName(/著火/);
+  await expect(cell(27)).toHaveAccessibleName(/夏侯惇生命 17\/17.*MP 10\/10/);
+  await expect(page.locator('#tactics-attack')).toBeDisabled();
+
+  await press(page.getByRole('button', { name: '重玩' }));
+  await expect(page.locator('.fire-active')).toHaveCount(0);
+  await expect(weather).toHaveText(/^(晴|多雲) · (風往|無風)/);
+  await expect(douse).toBeHidden();
+});
+
+test('wind spreads fire to forest, flames can die out, and rain clears the map', async ({ page }, info) => {
+  const press = target => info.project.use.hasTouch ? target.tap() : target.click();
+  const cell = index => page.locator('.cell').nth(index);
+  const weather = page.locator('#tactics-weather');
+  const end = page.getByRole('button', { name: '結束回合' });
+  const plan = page.locator('#tactics-strategy');
+  await page.evaluate(() => {
+    Math.random = () => 0.5;
+    game.weather.splice(0, 4, ['晴', winds.east], ['多雲', winds.east], ['晴', winds.south], ['下雨', winds.calm]);
+    game.fires = new Map([[8, 2], [17, 2], [25, 2], [22, 2], [39, 2]]);
+    game.units[3].position = 39;
+    game.units.filter(unit => unit.side === 'enemy').forEach(unit => unit.walk = 0);
+    render();
+  });
+  await press(end);
+  await expect(weather).toContainText('多雲 · 風往東 →');
+  await expect(cell(9)).toHaveAccessibleName(/樹林.*著火/);
+  for (const index of [18, 23, 26, 40]) {
+    await expect(cell(index)).not.toHaveClass(/fire-active/);
+  }
+  await expect(cell(17)).toHaveAccessibleName(/曹操生命 13\/15/);
+  await expect(cell(39)).toHaveAccessibleName(/山道斥候生命 6\/8/);
+
+  await page.evaluate(() => { Math.random = () => 0.05; });
+  await press(end);
+  await expect(weather).toContainText('晴 · 風往南 ↓');
+  await expect(page.locator('.fire-active')).toHaveCount(0);
+  await expect(page.getByRole('status')).toContainText('自行熄滅');
+  await page.evaluate(() => { game.fires.set(17, 3); render(); });
+  await press(end);
+  await expect(weather).toHaveText('下雨 · 無風');
+  await expect(page.locator('.fire-active')).toHaveCount(0);
+  await expect(page.getByRole('status')).toContainText('雨水澆熄所有火格');
+
+  await press(cell(19));
+  await press(plan);
+  await press(cell(21));
+  await expect(page.locator('#tactics-hint')).toContainText('山道弓手 −2 生命');
+  await expect(page.locator('#tactics-hint')).toContainText('雨天傷害少 2');
+  await press(plan);
+  await expect(cell(13)).toHaveAccessibleName(/山道弓手生命 5\/7/);
+  await expect(page.locator('.fire-active')).toHaveCount(0);
+});
+
+test('each replay draws new weather and the visible forecast matches the next turn', async ({ page }, info) => {
+  const press = target => info.project.use.hasTouch ? target.tap() : target.click();
+  const weather = page.locator('#tactics-weather');
+  const replay = page.getByRole('button', { name: '重玩' });
+  const help = page.getByRole('dialog', { name: /玩法/ });
+  const forecast = page.locator('#tactics-weather-forecast');
+  const end = page.getByRole('button', { name: '結束回合' });
+
+  await page.evaluate(() => { Math.random = () => 0.05; });
+  await press(replay);
+  await expect(weather).toHaveText('晴 · 風往東 →');
+  await press(weather);
+  await expect(forecast).toHaveText('現在 晴 · 風往東 →。下回合 下雨 · 無風。');
+  await press(help.getByRole('button', { name: '關閉', exact: true }));
+
+  await page.evaluate(() => { Math.random = () => 0.78; });
+  await press(page.locator('.cell').nth(19));
+  await press(page.getByRole('button', { name: '撤回移動' }));
+  await expect(weather).toHaveText('晴 · 風往東 →');
+  await press(end);
+  await expect(weather).toHaveText('下雨 · 無風');
+  await expect(page.locator('body')).toHaveClass(/tactics-rain/);
+  await press(weather);
+  await expect(forecast).toHaveText('現在 下雨 · 無風。下回合 晴 · 風往東 →。');
+  await press(help.getByRole('button', { name: '關閉', exact: true }));
+
+  await press(replay);
+  await expect(weather).toHaveText('多雲 · 風往北 ↑');
+  await expect(page.locator('body')).not.toHaveClass(/tactics-rain/);
+  await press(weather);
+  await expect(forecast).toHaveText('現在 多雲 · 風往北 ↑。下回合 多雲 · 風往北 ↑。');
+  await press(help.getByRole('button', { name: '關閉', exact: true }));
+
+  const rainTurns = await page.evaluate(() => game.weather.flatMap(([sky], index) => sky === '下雨' ? [index+1] : []));
+  expect(rainTurns).toEqual([4,8]);
+  await press(page.getByRole('button', { name: '雙路守城' }));
+  await expect(weather).toBeHidden();
+  await expect(page.locator('body')).not.toHaveClass(/tactics-rain/);
+});
+
+test('placing Xiahou Dun at a marked pass triggers Xiahou Yuan’s animated cover shot', async ({ page }, info) => {
+  const press = target => info.project.use.hasTouch ? target.tap() : target.click();
+  const cell = index => page.locator('.cell').nth(index);
+  const hint = page.locator('#tactics-hint');
+  const cue = page.locator('#tactics-cover-cue');
+  const arrow = page.locator('#tactics-motion .motion-cover-arrow');
+  const end = page.getByRole('button', { name: '結束回合' });
+
+  await expect(page.locator('.cover-post')).toHaveCount(0);
+  await press(cell(24));
+  await expect(page.locator('.cover-post')).toHaveCount(2);
+  await expect(cell(27)).toHaveAccessibleName(/山口守位.*可移動/);
+  await press(cell(27));
+  await expect(hint).not.toContainText('掩護就緒');
+  await press(cell(33));
+  await press(cell(26));
+  await expect(hint).toContainText('掩護就緒');
+
+  await press(end);
+  await expect(cue).toHaveText('夏侯惇守住山口，夏侯淵補上一箭！');
+  await expect(cue).toBeVisible();
+  await expect(arrow).toBeVisible();
+  await expect(end).toBeEnabled();
+  await expect(page.getByRole('status')).toContainText('掩護射擊！夏侯淵打中山道斥候');
+  await expect(cell(26)).toHaveAccessibleName(/夏侯淵.*MP 10\/10/);
+  await expect(cue).toBeHidden();
+});
+
+test('cover shoots once per enemy turn, stops a defeated enemy, and only introduces itself once', async ({ page }, info) => {
+  const press = target => info.project.use.hasTouch ? target.tap() : target.click();
+  const cell = index => page.locator('.cell').nth(index);
+  const cue = page.locator('#tactics-cover-cue');
+  const end = page.getByRole('button', { name: '結束回合' });
+  const report = page.getByRole('status');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+
+  await page.evaluate(() => {
+    game.units[1].position = 27;
+    game.units[2].position = 26;
+    game.units[2].mp = 4;
+    game.units[2].spent = true;
+    game.units[3].position = 28;
+    game.units[3].hp = 3;
+    game.units[4].position = 19;
+    game.units[4].walk = 0;
+    render();
+  });
+  await press(end);
+  await expect(end).toBeEnabled();
+  await expect(cue).toBeVisible();
+  await expect(cell(28)).not.toHaveAccessibleName(/山道斥候/);
+  await expect(report).not.toContainText('山道斥候打中');
+  await expect(cell(19)).toHaveAccessibleName(/山道弓手生命 7\/7/);
+  await expect(cell(26)).toHaveAccessibleName(/夏侯淵.*MP 6\/10/);
+  await expect(cue).toBeHidden();
+
+  await press(end);
+  await expect(end).toBeEnabled();
+  await expect(report).toContainText('掩護射擊！夏侯淵打中山道弓手');
+  await expect(cell(19)).toHaveAccessibleName(/山道弓手生命 4\/7/);
+  await expect(cue).toBeHidden();
+
+  await press(page.getByRole('button', { name: '重玩' }));
+  await expect(cue).toBeHidden();
+  await expect(page.locator('.cover-post')).toHaveCount(0);
+  await expect(page.locator('#stats')).toContainText('回合 1/9');
+});

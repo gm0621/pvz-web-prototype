@@ -103,7 +103,7 @@ button:disabled{cursor:default;opacity:.55}
 .motion-actor .battle-sprite{inset:-13% -9% -5%;width:118%;height:118%}
 .tactics-intel[data-phase=enemy]{border-color:#ffb49c;background:#522f2d;color:#ffe2d9}
 .motion-effect{z-index:2}
-.motion-arrow::before,.motion-skill-arrow::before{content:"";position:absolute;top:calc(50% - 4px);left:15%;width:75%;height:8px;background:linear-gradient(90deg,transparent,#ffdc90 36%,#fffae4);clip-path:polygon(0 38%,77% 38%,77% 0,100% 50%,77% 100%,77% 62%,0 62%)}
+.motion-arrow::before,.motion-skill-arrow::before,.motion-cover-arrow::before{content:"";position:absolute;top:calc(50% - 4px);left:15%;width:75%;height:8px;background:linear-gradient(90deg,transparent,#ffdc90 36%,#fffae4);clip-path:polygon(0 38%,77% 38%,77% 0,100% 50%,77% 100%,77% 62%,0 62%)}
 .motion-skill-arrow::before{background:linear-gradient(90deg,transparent,#d1acff 35%,#fff9ff)}
 .motion-slash::before,.motion-skill-slash::before{content:"";position:absolute;inset:11% 19% 15% 6%;border-radius:50%;border-right:5px solid #ffe3a1;box-shadow:5px 0 9px #ffb55b;transform:rotate(25deg)}
 .motion-skill-slash::before{border-color:#ead0ff;box-shadow:5px 0 11px #ba77ff}
@@ -163,8 +163,8 @@ body[data-battle=tactics] .tactics-intel[data-phase=enemy]{background:#522f2d}
 body[data-battle=tactics] .arena{max-width:none}
 body[data-battle=tactics] #board{height:clamp(280px,calc(100svh - 250px),760px);aspect-ratio:auto;grid-template-rows:repeat(6,minmax(0,1fr));gap:2px;background:linear-gradient(#233e2f6b,#172c226e),url("../assets/scenes/ambush-valley.jpg") center/cover}
 body[data-battle=tactics] .cell{aspect-ratio:auto;container-type:size}
-body[data-battle=tactics] .cell[data-terrain=grass]:not(.attack-range,.skill-range){background:#415542aa}
-body[data-battle=tactics] .cell.alt[data-terrain=grass]:not(.attack-range,.skill-range){background:#526046a6}
+body[data-battle=tactics] .cell[data-terrain=grass]:not(.attack-range,.skill-range,.fire-zone){background:#415542aa}
+body[data-battle=tactics] .cell.alt[data-terrain=grass]:not(.attack-range,.skill-range,.fire-zone){background:#526046a6}
 body[data-battle=tactics] .cell[data-terrain=high]{background-color:#7266459c}
 body[data-battle=tactics] .cell[data-terrain=rock]{background-color:#4a514fa8}
 body[data-battle=tactics] .cell[data-terrain=forest]{background-color:#385640a8}
@@ -230,3 +230,89 @@ body[data-battle=tactics] .cell.attack::after{border-color:#ff9585;background:#8
 .camp-tent i{position:absolute;left:47%;top:10%;width:2px;height:20%;background:#f6e1b1}
 .camp-tent i::after{content:"";position:absolute;left:1px;width:7px;height:5px;background:#8ee4c3;clip-path:polygon(0 0,100% 0,75% 48%,100% 100%,0 100%)}
 .camp-tent:has(+ .token){width:clamp(12px,35cqw,21px);left:2px;top:auto;bottom:8px;transform:none;z-index:1}
+
+body[data-battle=tactics] .cell.tactics-boss{box-shadow:inset 0 0 0 2px #ffc477}
+.tactics-boss .unit-mark{background:#70301c;color:#fff0bb;border:1px solid #edb369}
+#tactics-strategy{background:#f1b782;color:#452419;border-color:#ffd1a7}
+#tactics-duel-open{background:#f2cd86;color:#482b19;border-color:#ffdf9e}
+.cell.fire-range{box-shadow:inset 0 0 0 1px #f3a974}
+body[data-battle=tactics] .cell.fire-zone{background-color:#8b452bcc}
+.cell.fire-zone::after{content:"";position:absolute;inset:0;border:2px solid #ffa05e;pointer-events:none}
+.cell.fire-center::after{border-color:#ffe0a0;border-width:3px}
+.motion-fire{
+ border-radius:50%;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 67%,#fff7b9 0 13%,#ffc644 24%,#f77325bd 44%,#f04b2344 60%,transparent 71%);
+}
+
+.tactics-duel{width:min(440px,calc(100vw - 28px));box-sizing:border-box}
+.duel-fighters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.duel-fighter{display:grid;justify-items:center;padding:6px;gap:2px;border:1px solid #758176;border-radius:8px;background:#22373a}
+.duel-fighter:last-child{border-color:#b98160;background:#4b302b}
+.duel-figure{position:relative;width:100%;height:min(21dvh,104px)}
+.duel-figure .token{
+ inset:50% auto auto 50%;width:min(100%,110px);height:100%;
+ transform:translate(-50%,-50%) scaleX(var(--facing,1));
+}
+.duel-fighter span{font-size:.78rem}
+.duel-fighter progress{width:90%;max-width:130px;height:8px;accent-color:#a6e5b3}
+.duel-fighter:last-child progress{accent-color:#ffb481}
+#tactics-duel-cue{color:#ffdda0;font-weight:700}
+#tactics-duel-strike{background:#fadcaa;color:#352018}
+#tactics-duel-block{background:#c6e6f8;color:#183140}
+
+.tactics-weather{
+ flex:none;min-height:24px;white-space:nowrap;margin:0;padding:3px 5px;border-radius:5px;
+ border:1px solid #847951;background:#3e3b2b;color:#ffeab3;font-size:.69rem;line-height:1.1;
+}
+.tactics-weather::after{content:"›";margin-left:4px}
+.tactics-weather[data-sky="下雨"]{background:#2a4352;border-color:#6e9aac;color:#d0edff}
+body[data-battle=tactics] .tactics-intel{text-align:right}
+body[data-battle=tactics] .cell.fire-active{background-image:linear-gradient(0deg,#ae3b2670 0%,transparent 55%)}
+.fire-badge{
+ position:absolute;z-index:1;left:3px;bottom:8px;width:clamp(14px,31cqw,23px);aspect-ratio:1;
+ background:radial-gradient(ellipse at 54% 76%,#fff1ab 0 22%,#ffd45f 24% 34%,#ff882c 45%,#ff5828 75%);
+ clip-path:polygon(48% 0,68% 30%,72% 13%,92% 45%,100% 71%,88% 94%,51% 100%,16% 95%,0 74%,7% 49%,24% 32%,23% 55%);
+ pointer-events:none;
+}
+body[data-battle=tactics] .cell.douse-target::after{
+ content:"";position:absolute;inset:0;border:2px solid #aeeaff;background:#3495ba43;pointer-events:none;
+}
+#tactics-douse{background:#bde8f4;color:#183847;border-color:#d6f7ff}
+@media(max-width:350px){
+ .tactics-weather{padding-inline:3px;font-size:.65rem}
+ body[data-battle=tactics] .tactics-intel{font-size:.65rem;padding-inline:1px}
+}
+
+body[data-battle=tactics].tactics-rain .arena::after{
+ content:"";position:absolute;inset:0;z-index:3;border-radius:8px;pointer-events:none;
+ box-shadow:inset 0 0 1.4rem #729fb75e;
+ background:
+  linear-gradient(112deg,transparent 48%,#b5dcff43 49% 50%,transparent 51%) 0 0/48px 63px,
+  linear-gradient(111deg,transparent 46%,#c3e3ff30 47% 48%,transparent 49%) 18px 13px/51px 47px;
+ animation:tactics-rainfall .9s linear infinite;
+}
+@keyframes tactics-rainfall{to{background-position:-48px 63px,-33px 60px}}
+@media(prefers-reduced-motion:reduce){
+ body[data-battle=tactics].tactics-rain .arena::after{animation:none}
+}
+
+.cover-post{
+ position:absolute;top:3px;left:50%;transform:translateX(-50%);z-index:1;padding:1px 3px;border-radius:3px;
+ color:#cafff6;background:#163e43;border:1px solid #81d1c5;font-size:clamp(.56rem,1.7cqw,.67rem);
+ line-height:1.15;white-space:nowrap;pointer-events:none;
+}
+.cell:has(.unit-guard) .cover-post{top:16px}
+.tactics-cover-cue{
+ position:absolute;z-index:5;top:8px;left:50%;transform:translateX(-50%);
+ width:max-content;max-width:calc(100% - 16px);margin:0;padding:7px 12px;
+ color:#d9fff8;background:#173a43f2;border:1px solid #91ded0;border-radius:7px;
+ box-shadow:0 3px 12px #102629a8;font-size:clamp(.72rem,2.9vw,.94rem);font-weight:700;pointer-events:none;
+}
+@media(prefers-reduced-motion:no-preference){
+ .tactics-cover-cue{animation:cover-cue-in .18s ease-out both}
+}
+@keyframes cover-cue-in{
+ from{opacity:0;transform:translate(-50%,-5px)}
+ to{opacity:1;transform:translate(-50%,0)}
+}
+.motion-cover-arrow::before{background:linear-gradient(90deg,transparent,#74dfcb 35%,#edfff9)}
