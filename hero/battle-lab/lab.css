@@ -586,3 +586,41 @@ body[data-battle=defense] .tower .defense-portrait{
 .gate-meter.danger{color:#ffb6a0}
 .gate-meter.danger progress{accent-color:#f18465}
 #defense-tools button[data-action=repair]:enabled{background:#f7d484;border-color:#ffdf9d;color:#2f2b1d;font-weight:800}
+
+body[data-battle=tactics] .cell.escort-road{
+ background-color:#79552dba;
+}
+.escort-direction{position:absolute;inset:auto 0 12%;color:#f4d99b;pointer-events:none}
+.escort-cart{
+ position:absolute;z-index:4;right:11%;bottom:19%;display:grid;place-items:center;
+ width:78%;aspect-ratio:1.12;border:1px solid #f7da93;border-radius:30% 30% 18% 18%;
+ background:linear-gradient(#f0cb85 68%,#865432 69%);color:#322011;
+ font-size:clamp(.76rem,3.5vw,1.15rem);line-height:1;text-shadow:none;
+ box-shadow:0 2px 4px #21160a;padding-bottom:12%;pointer-events:none;
+}
+.escort-cart.cart-with-unit{width:56%;right:4%;bottom:6%;font-size:.72rem}
+
+.escort-cart::before,.escort-cart::after{
+ position:absolute;bottom:-12%;width:23%;aspect-ratio:1;content:"";
+ border:1px solid #ecc580;border-radius:50%;background:#614527;
+}
+.escort-cart::before{left:9%}
+.escort-cart::after{right:9%}
+.cell.ambush-tile{outline:2px solid #ffd172;outline-offset:-3px;background-color:#6d4c31d1}
+.ambush-marker{
+ position:absolute;left:50%;bottom:4%;z-index:3;transform:translateX(-50%);
+ white-space:nowrap;font-size:clamp(.55rem,2vw,.72rem);background:#442e1e;color:#ffe49e;
+ padding:1px 3px;border:1px solid #d49f4b;border-radius:3px;pointer-events:none;
+}
+.defense-axe-tip{
+ flex:1 0 100%;margin:0;padding:5px 7px;border-radius:5px;border-left:3px solid #f28b6f;
+ background:#4c282a;color:#ffe5d7;font-size:.8rem;font-weight:700;
+}
+.defense-axe-tip[data-phase=open]{border-color:#efcc86;background:#3c3421;color:#ffe8b7}
+.cell.axe-risk{
+ outline:2px solid #ffae87;outline-offset:-3px;
+ background-image:repeating-linear-gradient(135deg,#a93231aa 0 5px,#55222091 5px 10px);
+}
+.cell.defense-relocate{border:2px dashed #8af0c2}
+#defense-shortcuts[hidden]{display:none}
+#command-relocate{color:#163d30;background:#c4ebd7;font-weight:800}

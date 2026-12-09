@@ -11,11 +11,19 @@ const tacticsMotion = (() => {
   dun:{src:blueArmy,row:1,rows:3,frames:[0,1,2],faces:1},
   yuan:{src:'../assets/factions/archer-identity.png',row:0,rows:3,frames:[0,1,2],faces:1},
   'guard-bow':{src:'../assets/factions/archer-identity.png',row:2,rows:3,frames:[0,1,2],faces:1},
+  liubei:{src:'../assets/attacks/liubei.png',row:0,rows:2,frames:[0,1,2],faces:1},
+  guanyu:{src:'../assets/attacks/guanyu.png',row:0,rows:2,frames:[0,1,2],faces:1},
+  zhangfei:{src:'../assets/attacks/zhangfei.png',row:0,rows:2,frames:[0,1,2],faces:1},
+  leilie:{src:'../assets/attacks/lei-lie.png',row:0,rows:1,frames:[0,1,2],faces:1},
+  sunjian:{src:'../assets/factions/sun.png',row:0,rows:3,frames:[0,1,2],faces:1},
+  chengpu:{src:'../assets/factions/sun.png',row:1,rows:3,frames:[0,1,2],faces:1},
+  huanggai:{src:'../assets/factions/sun.png',row:2,rows:3,frames:[0,1,2],faces:1},
+  huaxiong:{src:'../assets/factions/dong.png',row:1,rows:3,frames:[0,1,2],faces:1},
   raider:{src:raiders,row:0,rows:2,frames:[2,0,1],faces:-1},
   shield:{src:raiders,row:1,rows:2,frames:[2,0,1],faces:-1},
   boss:{src:'../assets/attacks/shi-kui.png',row:0,rows:1,frames:[0,1,2],faces:1}
  };
- const artwork = unit => sheets[unit.skill || (unit.boss?'boss':unit.reach===1?'raider':'')];
+ const artwork = unit => sheets[unit.artwork || unit.skill || (unit.boss?'boss':unit.reach===1?'raider':'')];
  function sprite(unit){
   const sheet=artwork(unit), flip=unit.facing/(sheet?.faces??1);
   return sheet?`<span class="token battle-sprite" style="--facing:${flip};--sheet:url('${sheet.src}');--sheet-rows:${sheet.rows*100}%;--sprite-row:${sheet.rows===1?0:sheet.row*100/(sheet.rows-1)}%;--sprite-col:${sheet.frames[0]*50}%"></span>`:

@@ -5,9 +5,9 @@
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <meta name="robots" content="noindex,nofollow">
  <title>英雄演義・戰場試玩</title>
- <link rel="stylesheet" href="./lab.css?v=xingshi-luoyang-1">
- <script defer src="./tactics-motion.js?v=xingshi-luoyang-1"></script>
- <script defer src="./lab.js?v=xingshi-luoyang-1"></script>
+ <link rel="stylesheet" href="./lab.css?v=early-battle-choices-1">
+ <script defer src="./tactics-motion.js?v=early-battle-choices-1"></script>
+ <script defer src="./lab.js?v=early-battle-choices-1"></script>
 </head>
 <body>
  <main>
@@ -44,6 +44,7 @@
     <span id="defense-wave-enemies"></span>
     <ul id="defense-routes" class="defense-routes" aria-label="進攻路線" hidden></ul>
     <p id="defense-wave-tip" hidden></p>
+    <p id="defense-axe-tip" class="defense-axe-tip" role="status" hidden></p>
     <div class="commander-meter" id="defense-commander" hidden>
      <b id="defense-commander-label">攻城主將</b>
      <progress id="defense-commander-hp" aria-labelledby="defense-commander-label"></progress>
@@ -64,6 +65,7 @@
      <p id="defense-skill-detail" hidden></p>
      <div class="command-buttons">
       <button type="button" id="command-change" aria-haspopup="dialog" hidden>換選</button>
+      <button type="button" id="command-relocate" hidden>調位</button>
       <button type="button" id="command-cancel">取消</button>
       <button type="button" id="command-action" aria-describedby="command-detail"></button>
       <button type="button" id="defense-skill" aria-describedby="defense-skill-detail" hidden></button>

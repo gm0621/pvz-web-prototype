@@ -489,3 +489,246 @@ for (const stage of [
     expect(await savedProgress(page)).toEqual(migrated);
   });
 }
+
+test('Early escort tactics brings the cart home with Liu Bei, Guan Yu and Zhang Fei', async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openCampaign(page, 2);
+  const frame = await openVariant(page, '戰棋護糧', '糧道遇襲');
+  const press = target => tapOrClick(info, target);
+  const cell = index => frame.locator('.cell').nth(index);
+  const end = action(frame, 'end');
+  const at = (x, y) => cell(y * 8 + x);
+  const select = name => press(frame.locator('#roster').getByRole('button', { name, exact: true }));
+  const slash = async position => {
+    await press(frame.locator('#tactics-skill'));
+    await press(position);
+  };
+
+  await expect(frame.locator('#stats')).toContainText('糧車 0/6');
+  await expect(at(1, 3)).toHaveAccessibleName(/糧車/);
+  await select('關羽');
+  await press(at(3, 2));
+  await slash(at(4, 2));
+  await select('張飛');
+  await press(at(3, 4));
+  await slash(at(5, 4));
+  await press(end);
+  await expect(frame.locator('#stats')).toContainText('糧車 1/6');
+  await select('張飛');
+  await slash(at(5, 4));
+  await expect(frame.locator('#stats')).toContainText('敵軍 0');
+
+  await press(end);
+  await expect(frame.locator('#tactics-intel')).toContainText('糧車等護衛');
+  await expect(frame.locator('#stats')).toContainText('糧車 1/6');
+  for (let step = 2; step <= 6; step++) {
+    await select('劉備');
+    await press(at(step, 3));
+    await expect(at(step, 3)).toHaveAccessibleName(/劉備/);
+    await press(end);
+    await expect(frame.locator('#stats')).toContainText(`糧車 ${step}/6`);
+    if (step < 6) await expect(action(frame, 'report')).toBeHidden();
+  }
+  await press(action(frame, 'report'));
+  await expect(page.locator('#result')).toHaveAttribute('data-outcome', 'victory');
+  await expect(page.locator('#resultEarned')).toHaveText('+80');
+  expect(await savedProgress(page)).toMatchObject({ completed: 2, coins: 480 });
+  await assertNextStory(page, '大興山迎敵');
+});
+
+test('Early ambush tactics lures Lei Lie and enables both flanks to strike', async ({ page }, info) => {
+  await openCampaign(page, 6);
+  const frame = await openVariant(page, '戰棋山口伏擊', '三路破黃巾');
+  const press = target => tapOrClick(info, target);
+  const cell = index => frame.locator('.cell').nth(index);
+  const horn = action(frame, 'ambush');
+  const end = action(frame, 'end');
+  await expect(frame.locator('.ambush-tile')).toHaveCount(1);
+  await expect(horn).toBeDisabled();
+  await press(end);
+  await expect(cell(29)).toHaveAccessibleName(/雷烈/);
+  await expect(horn).toBeDisabled();
+  await press(end);
+  await expect(cell(28)).toHaveAccessibleName(/雷烈生命 22\/22/);
+  await expect(horn).toBeEnabled();
+  await press(horn);
+  await expect(frame.locator('#tactics-motion .motion-actor').first()).toBeVisible();
+  await expect(cell(28)).toHaveAccessibleName(/雷烈生命 8\/22/);
+  await expect(horn).toBeHidden();
+  await expect(action(frame, 'report')).toBeHidden();
+
+  await press(end);
+  await press(frame.locator('#roster').getByRole('button', { name: '關羽', exact: true }));
+  await press(frame.locator('#tactics-skill'));
+  await press(cell(20));
+  await press(action(frame, 'report'));
+  await expect(page.locator('#result')).toHaveAttribute('data-outcome', 'victory');
+  expect(await savedProgress(page)).toMatchObject({ completed: 6, coins: 480 });
+  await assertNextStory(page, '廣宗拜師');
+});
+
+test('Early tower defense unlocks one new tool per wave at the Yellow Banner pass', async ({ page }, info) => {
+  test.setTimeout(75_000);
+  await openCampaign(page, 14);
+  const time = new Date('2026-12-09T14:00:00Z');
+  await page.clock.install({ time });
+  await page.clock.pauseAt(new Date(time.getTime() + 1000));
+  const frame = await openVariant(page, '塔防守狹口', '黃旗再起');
+  const press = target => tapOrClick(info, target);
+  const wave = action(frame, 'wave');
+  const picker = frame.getByRole('dialog', { name: '在這格佈防' });
+  const orders = [
+    [[19, '箭塔 45'], [35, '箭塔 45']],
+    [[20, '張飛 50']],
+    [[21, '破甲弩 60']],
+  ];
+  for (const [index, order] of orders.entries()) {
+    await expect(wave).toHaveText(`迎接第 ${index+1} 波`);
+    for (const [position, name] of order) {
+      await press(frame.locator('.cell').nth(position));
+      await expect(picker.locator('[data-defense-type]')).toHaveCount(index+1);
+      await press(picker.getByRole('button', { name, exact: true }));
+      await press(frame.locator('#command-action'));
+      await press(frame.locator('#command-cancel'));
+    }
+    await press(wave);
+    await finishDefenseWave(page, wave, '三波已守住');
+  }
+  await expect(wave).toHaveText('三波已守住');
+  await expect(frame.locator('#stats')).toContainText('擊退 18');
+  await press(action(frame, 'report'));
+  await expect(page.locator('#result')).toHaveAttribute('data-outcome', 'victory');
+  expect(await savedProgress(page)).toMatchObject({ completed: 14, coins: 480, heroGrowth: { zhangfei: { xp: 20 } } });
+  await assertNextStory(page, '燕人震黃旗');
+});
+
+test('Early Yangren tower defense warns once and lets Sun Jian move before Hua Xiong strikes', async ({ page }, info) => {
+  test.setTimeout(125_000);
+  await openCampaign(page, 21);
+  const time = new Date('2026-12-09T14:00:00Z');
+  await page.clock.install({ time });
+  await page.clock.pauseAt(new Date(time.getTime() + 1000));
+  const frame = await openVariant(page, '塔防守陽人', '陽人破敵');
+  const press = target => tapOrClick(info, target);
+  const cell = index => frame.locator('.cell').nth(index);
+  const wave = action(frame, 'wave'), pause = action(frame, 'pause');
+  const warning = frame.locator('#defense-axe-tip');
+  const orders = [
+    [[19, '孫堅 50'], [20, '程普 55'], [35, '黃蓋 50']],
+    [[21, '箭塔 45']],
+    [[37, '破甲弩 60']],
+    [[19], [20]],
+  ];
+  for (const [index, order] of orders.entries()) {
+    await expect(wave).toHaveText(`迎接第 ${index+1} 波`);
+    for (const [position, name] of order) await placeDefense(frame, press, position, name);
+    await press(wave);
+    if (index === 3) {
+      await page.clock.runFor(3200);
+      await expect(warning).toContainText('華雄舉起重斧');
+      await expect(pause).toHaveText('繼續');
+      await expect(frame.locator('#defense-shortcuts')).toBeHidden();
+      await expect(cell(19)).toHaveClass(/axe-risk/);
+      const commander = frame.locator('#defense-commander-value');
+      const hp = await commander.textContent();
+      await page.clock.runFor(500);
+      await expect(commander).toHaveText(hp);
+      await press(cell(19));
+      await press(frame.locator('#command-relocate'));
+      await expect(frame.locator('#defense-command')).toBeHidden();
+      await press(cell(22));
+      await expect(cell(22)).toHaveAccessibleName(/孫堅 2 級/);
+      await expect(cell(22)).not.toHaveClass(/axe-risk/);
+      await press(pause);
+      await page.clock.runFor(1800);
+      await expect(warning).toContainText('華雄露出破綻');
+      await expect(pause).toHaveText('暫停');
+      await expect(frame.locator('.defense-shortcut[data-position="19"]')).toHaveCount(0);
+      await expect(frame.locator('.defense-shortcut[data-position="22"]')).toBeVisible();
+      const skill = frame.locator('.defense-shortcut[data-position="20"]');
+      await press(skill);
+      await expect(frame.locator('.defense-targeted').first()).toBeVisible();
+      await press(frame.locator('#defense-skill'));
+      await expect(skill).toHaveAccessibleName(/鐵脊橫掃.*秒/);
+    }
+    await finishDefenseWave(page, wave, '四波已守住');
+  }
+  await expect(wave).toHaveText('四波已守住');
+  await press(action(frame, 'report'));
+  await expect(page.locator('#result')).toHaveAttribute('data-outcome', 'victory');
+  expect(await savedProgress(page)).toMatchObject({ completed: 21, coins: 480,
+    heroGrowth: { sunjian: { xp: 20 }, chengpu: { xp: 20 }, huanggai: { xp: 20 } } });
+  await assertNextStory(page, '洛陽餘燼');
+});
+
+for (const stage of [
+  { level: 2, chapter: 1, title: '糧道遇襲', variant: '戰棋護糧', next: '大興山迎敵' },
+  { level: 6, chapter: 1, title: '三路破黃巾', variant: '戰棋山口伏擊', next: '廣宗拜師' },
+  { level: 14, chapter: 3, title: '黃旗再起', variant: '塔防守狹口', next: '燕人震黃旗' },
+  { level: 21, chapter: 4, title: '陽人破敵', variant: '塔防守陽人', next: '洛陽餘燼' },
+]) {
+  test(`Early replay of ${stage.title} keeps the original mode, camp and old save`, async ({ page }, info) => {
+    const old = { ...save(stage.level), weapons: { liubei: 2 }, battleRecords: { [stage.level]: 25 } };
+    await page.goto('hero/battle-lab/');
+    await page.evaluate(([key, old]) => localStorage.setItem(key, JSON.stringify(old)), [campaignKey, old]);
+    await page.goto('hero/');
+    const press = target => tapOrClick(info, target);
+    const select = async () => {
+      await page.locator('#chapterPicker').evaluate(node => { node.open = true; });
+      await press(page.locator(`#chapterTabs [data-chapter="${stage.chapter}"]`));
+      await press(page.locator(`#chapterDots [data-level="${stage.level}"]`));
+    };
+    await select();
+    await openVariant(page, stage.variant, stage.title);
+    await press(page.locator('#variantBack'));
+    await expect(page.locator('#storyVariant')).toBeFocused();
+    await expect(page.locator('#storySkip')).toHaveText('原版列陣');
+    await press(page.locator('#storySkip'));
+    await expect(page.locator('#battle')).toBeVisible();
+    await expect(page.locator('#variantBattle')).toBeHidden();
+
+    await page.reload();
+    await select();
+    const frame = await openVariant(page, stage.variant, stage.title);
+    const child = page.frames().find(frame => frame.url().includes(`campaign=${stage.level}`));
+    // Drive only the outcome boundary; each full battle is exercised separately.
+    if (stage.level === 21) {
+      await child.evaluate(() => {
+        game.wave = 4;
+        game.active = true;
+        game.spawnIn = 30;
+        game.axe = { phase: 'done' };
+        game.enemies = [{
+          kind: 'commander', route: 0, progress: roads[0].length - 1.01, hp: 9, maxHp: 9, slows: [],
+        }];
+        stepDefense(0.05);
+      });
+      await expect(action(frame, 'wave')).toHaveText('營地失守');
+      await expect(frame.locator('#stats')).toContainText('營地 0/10');
+      await press(frame.getByRole('button', { name: '重玩' }));
+      await expect(frame.locator('#stats')).toContainText('營地 10/10');
+    }
+    await child.evaluate(() => {
+      if (game.mode === 'defense') {
+        const waves = defenseWaves();
+        game.wave = waves.length;
+        game.spawned = waves.at(-1).units.length;
+        game.active = true;
+        stepDefense(0.016);
+      } else {
+        if (tacticsMission() === 'escort') game.cart = escortRoad.length - 1;
+        else {
+          game.units.find(unit => unit.boss).hp = 0;
+          game.ambushDone = true;
+        }
+        checkTactics(true);
+        render();
+      }
+    });
+    await press(action(frame, 'report'));
+    await expect(page.locator('#resultEarned')).toHaveText('+0');
+    await assertNextStory(page, stage.next);
+    await page.reload();
+    expect(await savedProgress(page)).toMatchObject(old);
+  });
+}

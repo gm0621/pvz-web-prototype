@@ -1,4 +1,89 @@
+const peachHeroes = { liubei: 'liubei', guanyu: 'guanyu', zhangfei: 'zhangfei' };
+
 export const CAMPAIGN_BATTLES = {
+  2: {
+    mode: 'tactics',
+    label: '戰棋護糧',
+    title: '糧道遇襲',
+    scene: 'supply-road.jpg',
+    heroes: peachHeroes,
+    tactics: {
+      mission: 'escort',
+      objective: '護衛靠近糧車，前路安全時，糧車會在回合結束時向營地走一格。',
+    },
+  },
+  6: {
+    mode: 'tactics',
+    label: '戰棋山口伏擊',
+    title: '三路破黃巾',
+    scene: 'ambush-valley.jpg',
+    heroes: peachHeroes,
+    tactics: {
+      mission: 'ambush',
+      objective: '劉備靠近金色山口引雷烈過來。關羽、張飛各守一側，等雷烈進金格再按「鳴金伏擊」。',
+    },
+  },
+  14: {
+    mode: 'defense',
+    label: '塔防守狹口',
+    title: '黃旗再起',
+    scene: 'ambush-valley.jpg',
+    heroes: { dun: 'zhangfei' },
+    defense: {
+      fort: '狹口',
+      maxHp: 7,
+      supply: 105,
+      objective: '點「＋」建箭塔，守住三波。每波結束都能整備。',
+      lead: { name: '張飛', artwork: 'zhangfei' },
+      meleeSkill: { name: '燕人怒吼', icon: '吼' },
+      loadout: ['arrow', 'dun', 'bolt'],
+      waves: [
+        { name: '步兵探路', tip: '先建箭塔。綠色亮格是射程，放在兩路會合的地方能照應兩邊。', available: 1, interval: 1.0, units: [
+          ['foot', 0], ['foot', 1], ['foot', 0], ['foot', 1],
+        ] },
+        { name: '快兵衝鋒', tip: '可以部署張飛了！把他放在路口砍慢快兵，再用「燕人怒吼」拖住一群。', available: 2, interval: 0.76, units: [
+          ['scout', 1], ['foot', 0], ['scout', 0], ['scout', 1], ['foot', 1], ['scout', 0],
+        ] },
+        { name: '盾兵壓陣', tip: '破甲弩已開放。盾兵怕破甲弩，張飛吼住他們時，附近的箭塔也會補射。', available: 3, interval: 0.62, units: [
+          ['shield', 0, 0], ['foot', 1], ['shield', 1], ['scout', 0], ['shield', 0, 0], ['shield', 1], ['foot', 0], ['scout', 1],
+        ] },
+      ],
+    },
+  },
+  21: {
+    mode: 'defense',
+    label: '塔防守陽人',
+    title: '陽人破敵',
+    scene: 'ambush-valley.jpg',
+    heroes: { dun: 'sunjian', chengpu: 'chengpu', huanggai: 'huanggai' },
+    defense: {
+      fort: '營地',
+      maxHp: 10,
+      supply: 175,
+      commander: '華雄',
+      commanderArtwork: 'huaxiong',
+      axeWarning: true,
+      objective: '部署孫堅、程普、黃蓋和塔臺，守四波。華雄蓄力時會停一下，可把武將調離紅格。',
+      lead: { name: '孫堅', artwork: 'sunjian' },
+      meleeSkill: { name: '虎威奮擊', icon: '斬' },
+      loadout: ['dun', 'chengpu', 'huanggai', 'arrow', 'slow', 'stone', 'bolt'],
+      waves: [
+        { name: '董軍探營', tip: '孫堅守路口；程普的長矛能打到遠一點的敵人。', interval: 0.86, units: [
+          ['foot', 0], ['foot', 1], ['scout', 0], ['foot', 1], ['foot', 0],
+        ] },
+        { name: '盾兵跟進', tip: '盾兵走上方，快兵走下方。黃蓋能拖慢跑得快的敵人。', interval: 0.7, units: [
+          ['shield', 0, 0], ['scout', 1], ['foot', 0], ['shield', 0], ['scout', 1], ['shield', 0], ['foot', 1],
+        ] },
+        { name: '繞側突襲', tip: '快兵會沿金色箭頭從下方繞行。留一處能打到小路的塔臺。', interval: 0.58, units: [
+          ['scout', 3, 0], ['shield', 0], ['scout', 3], ['foot', 1], ['siege', 0], ['scout', 3, 0], ['shield', 1], ['foot', 0], ['scout', 3],
+        ] },
+        { name: '華雄壓陣', tip: '華雄從上路來。看到紅格可按「調位」，準備好再繼續。華雄闖進營地就失守。', interval: 0.54, units: [
+          ['foot', 0, 0], ['shield', 1], ['commander', 0], ['shield', 0], ['scout', 3], ['siege', 1, 0],
+          ['shield', 0], ['foot', 1], ['scout', 3], ['foot', 0], ['shield', 0], ['foot', 1],
+        ] },
+      ],
+    },
+  },
   62: {
     mode: 'defense',
     label: '塔防守潼關',

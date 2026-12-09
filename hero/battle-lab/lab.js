@@ -17,7 +17,11 @@ const coverPower = 3;
 const turnLimit = 9;
 const reinforcementTurn = 3;
 const startingMp = 10, mpRecovery = 2;
-const roles = {cao:'指揮',dun:'前衛',yuan:'弓手'};
+const roles = {cao:'指揮',dun:'前衛',yuan:'弓手',liubei:'護衛',guanyu:'刀將',zhangfei:'矛將'};
+const escortRoad=Array.from({length:7},(_,index)=>cellAt(index+1,3));
+const ambushTile=cellAt(4,3);
+const tacticsMission=()=>campaign?.tactics?.mission;
+const tacticsTurnLimit=()=>tacticsMission()==='escort'?10:turnLimit;
 const rocks = new Set([cellAt(3, 0), cellAt(3, 1), cellAt(4, 4)]);
 const gateRow=3;
 const gate = cellAt(columns-1,gateRow);
@@ -34,7 +38,10 @@ const mountainChoke = new Set([cellAt(2,2),cellAt(2,3),cellAt(2,4)]);
 const skills = {
  cao:{name:'護隊令', detail:'護住 2 格內友軍，首擊少 2 點。', guard:2, reach:2, cost:6},
  dun:{name:'破陣斬', detail:'近身 1 格，傷害 7。', power:7, reach:1, cost:5},
- yuan:{name:'穿雲箭', detail:'射程 5 格，傷害 5。', power:5, reach:5, cost:6}
+ yuan:{name:'穿雲箭', detail:'射程 5 格，傷害 5。', power:5, reach:5, cost:6},
+ liubei:{name:'仁德護隊',detail:'護住 2 格內友軍，首擊少 3 點。',guard:3,reach:2,cost:5},
+ guanyu:{name:'青龍斬',detail:'近身 1 格，傷害 8。',power:8,reach:1,cost:5},
+ zhangfei:{name:'燕人突刺',detail:'相距 2 格內，傷害 6。',power:6,reach:2,cost:4}
 };
 const firePlan = {reach:4, cost:5, power:4, forestBonus:2};
 const winds = {
@@ -50,7 +57,7 @@ function drawWeather(){
  // A dry start and two spaced rain turns leave time to act on the forecast.
  const earlyRain=2+Math.floor(Math.random()*3);
  const lateRain=6+Math.floor(Math.random()*3);
- return Array.from({length:turnLimit},(_,index)=>{
+ return Array.from({length:tacticsTurnLimit()},(_,index)=>{
   const turn=index+1;
   if(turn===earlyRain||turn===lateRain)return ['下雨',winds.calm];
   return [Math.random()<.5?'晴':'多雲',dryWinds[Math.floor(Math.random()*dryWinds.length)]];
@@ -68,17 +75,26 @@ const towers = {
   levels:[{range:2.6,power:5,splash:1.05,interval:.90},{range:3,power:7,splash:1.3,interval:.82}]},
  bolt:{name:'破甲弩',icon:'弩',cost:60,upgradeCost:40,tip:'射得遠，打盾兵和攻城兵特別痛。',upgrade:'射得更遠，破甲傷害更高',
   levels:[{range:2.9,power:6,heavy:3,interval:.85},{range:3.3,power:9,heavy:4,interval:.78}]},
- dun:{name:'夏侯惇',icon:'惇',general:true,portrait:pictures+'066.webp',cost:50,upgradeCost:30,
+ dun:{name:'夏侯惇',melee:true,icon:'惇',general:true,portrait:pictures+'066.webp',cost:50,upgradeCost:30,
   tip:'守住路口，砍擊並拖慢靠近的敵人。',upgrade:'砍得更重，能把敵人拖得更慢',
   levels:[{range:1.65,power:5,interval:.46,duration:.65,speedFactor:.72,slowSlot:2},
    {range:1.9,power:8,interval:.42,duration:.82,speedFactor:.60,slowSlot:3}]},
  yuan:{name:'夏侯淵',icon:'淵',general:true,portrait:pictures+'061.webp',cost:55,upgradeCost:35,
   tip:'遠距放箭，優先攔跑得快的敵兵。',upgrade:'射程更長，箭傷更高',
-  levels:[{range:2.95,power:5,interval:.48},{range:3.35,power:8,interval:.44}]}
+  levels:[{range:2.95,power:5,interval:.48},{range:3.35,power:8,interval:.44}]},
+ chengpu:{name:'程普',icon:'普',general:true,melee:true,artwork:'chengpu',cost:55,upgradeCost:35,
+  tip:'長矛打得遠。絕招橫掃附近三名敵兵。',upgrade:'長矛刺得更遠、更痛',
+  levels:[{range:2.45,power:5,interval:.55},{range:2.85,power:8,interval:.52}]},
+ huanggai:{name:'黃蓋',icon:'蓋',general:true,melee:true,artwork:'huanggai',cost:50,upgradeCost:30,
+  tip:'用鐵鞭截住敵兵。絕招拖慢近處敵人。',upgrade:'鞭打更重，敵人走得更慢',
+  levels:[{range:1.9,power:4,interval:.5,duration:1.0,speedFactor:.72,slowSlot:2},
+   {range:2.2,power:7,interval:.47,duration:1.2,speedFactor:.60,slowSlot:3}]}
 };
 const defenseSkills = {
  dun:{name:'斷路斬',icon:'斬',tip:'掃斬並拖慢敵兵，兩格內的箭塔能補一箭。',range:2.15,power:6,cooldown:8,duration:2,speedFactor:.48,slowSlot:4},
- yuan:{name:'穿雲連射',icon:'箭',tip:'朝亮格內最靠近城門的三名敵兵射箭。',range:3.6,power:7,cooldown:9,limit:3}
+ yuan:{name:'穿雲連射',icon:'箭',tip:'朝亮格內最靠近城門的三名敵兵射箭。',range:3.6,power:7,cooldown:9,limit:3},
+ chengpu:{name:'鐵脊橫掃',icon:'掃',tip:'用長矛橫掃亮格內最多三名敵兵。',range:3.0,power:10,cooldown:8,limit:3},
+ huanggai:{name:'堅陣護軍',icon:'盾',tip:'打中並拖慢亮格內靠近營地的敵兵。',range:2.4,power:5,cooldown:7,duration:2.7,slowSlot:4}
 };
 const slowEffects = [...towers.slow.levels,...towers.dun.levels,defenseSkills.dun];
 const defenseReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -116,7 +132,7 @@ const defenseCommander=()=>campaign?.defense?.commander??'攻城主將';
 const defenseReserve=25;
 let game, cells = [], actions = {}, pickerOpener=null;
 let campaign=null;
-const tacticsGoal=()=>campaign?.goal??'糧倉';
+const tacticsGoal=()=>campaign?.goal??(tacticsMission()==='escort'?'營地':'糧倉');
 const tacticsGuard=()=>campaign?.guard??'石魁';
 
 function tacticsUnit(name, mark, art, x, y, hp, power, reach, walk, skill=null){
@@ -126,7 +142,8 @@ function tacticsUnit(name, mark, art, x, y, hp, power, reach, walk, skill=null){
  };
 }
 function createTactics(){
- return {
+ const mission=tacticsMission();
+ const battle={
   mode:'tactics', turn:1, weather:drawWeather(), selected:0, order:'move', target:null, fireTarget:null, fires:new Map(), coverIntroSeen:false, duel:null, undoNotice:'', pendingMove:null, menuOpen:true, ended:false, busy:false, enemyTurn:false,
   message:`點武將選人。沿上坡或繞南路，在${tacticsGoal()}守過敵軍回合。`,
   units:[
@@ -138,6 +155,21 @@ function createTactics(){
    {...tacticsUnit(tacticsGuard(),'將','../assets/shi-kui.png',7,2,10,3,1,0),boss:true}
   ]
  };
+ if(!mission)return battle;
+ const escort=mission==='escort';
+ battle.cart=escort?0:null;
+ battle.ambushDone=false;
+ battle.message=escort?'讓武將靠近糧車，再按「結束回合」。先看一下前方有沒有敵兵。':
+  '劉備靠近金色山口，引雷烈過來。關羽和張飛已在南北兩側準備。';
+ battle.units=[
+  tacticsUnit('劉備','備','../assets/liubei.png',escort?1:2,escort?2:3,18,4,1,3,'liubei'),
+  tacticsUnit('關羽','關','../assets/guanyu.webp',escort?2:3,2,20,6,1,3,'guanyu'),
+  tacticsUnit('張飛','張','../assets/zhangfei.png',escort?1:3,4,22,5,1,3,'zhangfei'),
+  tacticsUnit('黃巾步兵','敵',enemyArt,escort?4:6,escort?2:1,8,2,1,2),
+  tacticsUnit('黃巾步兵','敵',enemyArt,escort?5:6,escort?4:5,8,2,1,2),
+ ];
+ if(!escort)battle.units.push({...tacticsUnit('雷烈','將','../assets/lei-lie.png',6,3,22,4,1,2),boss:true,artwork:'leilie'});
+ return battle;
 }
 function createDefense(){
  const rules=campaign?.defense;
@@ -146,7 +178,7 @@ function createDefense(){
   mode:'defense', wave:0, supplies:rules?.supply??130, gateHp:maxGateHp, maxGateHp,
   repairs:rules?.repairs??0, killed:0, spawned:0, active:false,
   paused:false, ended:false, spawnIn:0, towerType:null, selectedTower:null, pickPad:null,
-  previewPad:null, skillPreview:false, enemies:[], towers:new Map(), shots:[], supportCue:null,
+  previewPad:null, skillPreview:false, relocating:false, axe:null, enemies:[], towers:new Map(), shots:[], supportCue:null,
   message:''
  };
 }
@@ -212,8 +244,10 @@ function inRange(unit, position, reach=unit.reach){
 function attackEffect(attacker,target,power){
  const height=attacker.reach>1&&highGround.has(attacker.position)?1:0;
  const cover=forest.has(target.position)?1:0;
- const guard=Math.min(target.guard,power+height-cover);
- return {damage:power+height-cover-guard,height,cover,guard};
+ const guard=Math.min(target.guard,power+height-cover), impact=power+height-cover-guard;
+ const guarded=target.boss&&tacticsMission()==='ambush'&&!game.ambushDone;
+ const damage=guarded?Math.min(impact,target.hp-1):impact;
+ return {damage,height,cover,guard};
 }
 function attack(attacker, target, power=attacker.power){
  const {damage,height,cover,guard}=attackEffect(attacker,target,power);
@@ -404,7 +438,7 @@ function advanceFires(){
  return reports;
 }
 function canDuel(unit,foe){
- return !!foe?.boss&&foe.hp>0&&unit.hp>0&&!unit.spent&&!game.busy&&!game.ended&&inRange(unit,foe.position,1);
+ return !tacticsMission()&&!!foe?.boss&&foe.hp>0&&unit.hp>0&&!unit.spent&&!game.busy&&!game.ended&&inRange(unit,foe.position,1);
 }
 function openDuel(){
  const unit=game.units[game.selected], foe=game.target;
@@ -503,11 +537,51 @@ function reportCampaignResult(){
   won:game.won,participants},location.origin);
 }
 function checkTactics(afterEnemyTurn=false){
- const allies=game.units.filter(unit=>unit.side==='ally'&&unit.hp>0);
+ const mission=tacticsMission(), allies=game.units.filter(unit=>unit.side==='ally'&&unit.hp>0);
+ const ambush=mission==='ambush';
  if(!allies.length)finish(false,'友軍已全部退場。');
- else if(afterEnemyTurn&&allies.some(unit=>unit.position===depot))finish(true,campaign?`守過敵軍回合，拿下${tacticsGoal()}。`:'守過敵軍回合，糧倉到手。');
- else if(afterEnemyTurn&&game.turn>=turnLimit)finish(false,campaign?'援軍已到，攻關時間用完了。':'糧隊已出發。重玩時可試走另一條路。');
+ else if(ambush&&!game.ambushDone&&allies.length<3)finish(false,'伏擊前要保住劉備、關羽和張飛。');
+ else if(ambush&&game.ambushDone&&game.units.find(unit=>unit.boss).hp===0)finish(true,'夾擊成功，雷烈已敗退。');
+ else if(afterEnemyTurn&&mission==='escort'&&game.cart===escortRoad.length-1)finish(true,'糧車安全回營。');
+ else if(afterEnemyTurn&&!mission&&allies.some(unit=>unit.position===depot))finish(true,campaign?`守過敵軍回合，拿下${tacticsGoal()}。`:'守過敵軍回合，糧倉到手。');
+ else if(afterEnemyTurn&&game.turn>=tacticsTurnLimit())finish(false,mission==='escort'?'糧車未能及時回營。試著讓一人跟車，另外兩人清路。':
+  ambush?'時間到了。讓劉備靠近山口，等雷烈踏進金格再鳴金。':campaign?'援軍已到，攻關時間用完了。':'糧隊已出發。重玩時可試走另一條路。');
  if(game.units[game.selected]?.hp===0&&allies.length)game.selected=game.units.indexOf(allies[0]);
+}
+
+function escortStatus(){
+ const position=escortRoad[game.cart], next=escortRoad[game.cart+1];
+ if(next===undefined)return {text:'糧車已到營地'};
+ if(!game.units.some(unit=>unit.side==='ally'&&unit.hp>0&&distance(unit.position,position)<=1))return {text:'糧車等護衛 · 請把武將移到旁邊'};
+ if(game.units.some(unit=>unit.side==='enemy'&&unit.hp>0&&distance(unit.position,next)<=1))return {text:'糧車前方有敵軍 · 先打通路'};
+ return {text:'糧車就緒 · 結束回合會前進',ready:true};
+}
+
+function ambushReady(){
+ const [,guan,zhang]=game.units;
+ const foe=game.units.find(unit=>unit.boss);
+ return !game.ambushDone&&foe.position===ambushTile&&guan.hp>0&&zhang.hp>0&&
+  Math.floor(guan.position/columns)<3&&Math.floor(zhang.position/columns)>3&&
+  distance(guan.position,ambushTile)<=2&&distance(zhang.position,ambushTile)<=2;
+}
+
+function springAmbush(){
+ if(!ambushReady())return;
+ resetTacticsOrder();
+ return runTactics(async battle=>{
+  const [,guan,zhang]=battle.units, foe=battle.units.find(unit=>unit.boss);
+  battle.ambushDone=true;
+  battle.message='金聲響起！關羽從上方、張飛從下方夾擊雷烈！';
+  renderStatus();
+  for(const warrior of [guan,zhang]){
+   warrior.spent=true;
+   await animatedAttack(warrior,foe,{skill:{power:7}});
+   if(game!==battle)return;
+   if(foe.hp<=0)break;
+  }
+  checkTactics();
+  if(!battle.ended)battle.message='兩路伏兵合擊！趁雷烈受傷，繼續進攻。';
+ });
 }
 function tacticsHint(unit){
  if(unit.spent)return `${unit.name}這回合已出手。可以換人或結束回合。`;
@@ -557,7 +631,7 @@ function playTactics(position){
    return;
   }
   selected.movePath=path;
-  battle.message=position===depot?`已到${tacticsGoal()}！結束回合，守住就能過關。`:tacticsHint(selected);
+  battle.message=!tacticsMission()&&position===depot?`已到${tacticsGoal()}！結束回合，守住就能過關。`:tacticsHint(selected);
  });
 }
 function coverPair(){
@@ -589,11 +663,26 @@ function endTurn(){
  return runTactics(async battle=>{
   const reports=[];
   let coverUsed=false;
+  if(tacticsMission()==='escort'){
+   const status=escortStatus();
+   if(status.ready){
+    battle.cart++;
+    reports.push(battle.cart===escortRoad.length-1?'糧車已到營地。':`糧車往前走了，還有 ${escortRoad.length-1-battle.cart} 格。`);
+    renderBoard();
+   }else reports.push(status.text+'。');
+  }
   for(const enemy of battle.units.filter(unit=>unit.side==='enemy'&&unit.hp>0)){
    const targets=battle.units.filter(unit=>unit.side==='ally'&&unit.hp>0);
    if(!targets.length)break;
    const closest=position=>Math.min(...targets.map(target=>distance(position,target.position)));
-   if(closest(enemy.position)>enemy.reach){
+   if(tacticsMission()==='ambush'&&enemy.boss&&!battle.ambushDone){
+    const lead=battle.units[0], next=enemy.position-1;
+    if(enemy.position>ambushTile&&distance(lead.position,ambushTile)<=2&&!actorAt(next)){
+     await march(enemy,[enemy.position,next]);
+     if(game!==battle)return;
+     if(enemy.position===ambushTile)reports.push('雷烈進了金格！讓關羽在上方、張飛在下方，按「鳴金伏擊」。');
+    }
+   }else if(closest(enemy.position)>enemy.reach){
     const routes=[...movementRoutes(enemy).values()].sort((a,b)=>closest(a.position)-closest(b.position));
     const route=routes[0];
     if(route&&closest(route.position)<closest(enemy.position)){
@@ -631,7 +720,7 @@ function endTurn(){
     reports.push(`${unit.name}在補給營帳回復 ${healed} 點生命。`);
    }
   }
-  if(battle.turn===reinforcementTurn){
+  if(!tacticsMission()&&battle.turn===reinforcementTurn){
    const entry=[cellAt(7,0),cellAt(7,5),cellAt(6,0),cellAt(6,5)].find(position=>!actorAt(position));
    if(entry!==undefined){
     battle.units.push(tacticsUnit(`${campaign?.enemyArmy??'山寨'}援軍`,'援',enemyArt,entry%columns,Math.floor(entry/columns),8,3,1,2));
@@ -643,6 +732,27 @@ function endTurn(){
 }
 function useTowerPad(position,keyboard){
  if(!pads.has(position))return;
+ if(game.relocating&&!game.towers.has(position)){
+  const tower=game.towers.get(game.selectedTower);
+  game.towers.delete(game.selectedTower);
+  game.towers.set(position,tower);
+  $('defense-shortcuts').querySelector(`[data-position="${game.selectedTower}"]`)?.remove();
+  game.shots=game.shots.filter(shot=>shot.position!==game.selectedTower);
+  game.selectedTower=position;
+  game.relocating=false;
+  render();
+  cells[position].focus({preventScroll:true});
+  return;
+ }
+ if(game.paused){
+  if(game.axe?.phase==='aiming'&&towers[game.towers.get(position)?.type]?.general){
+   game.selectedTower=position;
+   game.relocating=false;
+   render();
+   if(keyboard)$('command-relocate').focus({preventScroll:true});
+  }
+  return;
+ }
  if(game.towers.has(position)){
   game.skillPreview=false;
   game.selectedTower=position;
@@ -665,7 +775,10 @@ function openDefensePicker(position,opener=cells[position]){
  pickerOpener=opener;
  game.pickPad=position;
  $('defense-picker-info').textContent=`軍資 ${game.supplies}${game.active?' · 選擇時暫停戰鬥':''}`;
- $('defense-picker-options').replaceChildren(...Object.entries(towers).map(([type,data])=>{
+ const loadout=campaign?.defense?.loadout??['arrow','slow','stone','bolt','dun','yuan'];
+ const available=defenseWaves()[defenseWaveIndex()].available??loadout.length;
+ $('defense-picker-options').replaceChildren(...loadout.slice(0,available).map(type=>{
+  const data=towers[type];
   const button=document.createElement('button');
   button.type='button';
   button.dataset.defenseType=type;
@@ -767,6 +880,9 @@ function enemyPoint(enemy){
  const ratio=enemy.progress-index;
  return {x:a%columns+(b%columns-a%columns)*ratio+.5,y:Math.floor(a/columns)+(Math.floor(b/columns)-Math.floor(a/columns))*ratio+.5};
 }
+function defenseDamage(enemy,damage){
+ return damage+(enemy.kind==='commander'&&game.axe?.phase==='open'?2:0);
+}
 function hitInvader(enemy,damage){
  enemy.hp=Math.max(0,enemy.hp-damage);
  if(enemy.hp===0){game.killed++;game.supplies+=5}
@@ -783,7 +899,7 @@ function showDefenseShot(position,tower,point,damage,effect='normal'){
  const x=position%columns+.5,y=Math.floor(position/columns)+.5;
  tower.facing=Math.sign(point.x-x)||tower.facing||1;
  const duration=effect==='support' ? 0.55 : effect==='skill' ? 0.44 : towers[tower.type].general ? 0.36 : 0.32;
- game.shots.push({position,type:tower.type,x,y,to:point,damage,effect,duration,left:duration});
+ game.shots.push({position,type:tower.type,melee:!!towers[tower.type].melee,x,y,to:point,damage,effect,duration,left:duration});
 }
 function defenseSkillTargets(position,skill){
  return defenseTargets(position,skill.range).slice(0,skill.limit??Infinity);
@@ -829,8 +945,8 @@ function useDefenseSkill(){
  tower.skillWait=skill.cooldown;
  game.skillPreview=false;
  for(const enemy of targets){
-  const damage=Math.min(enemy.hp,skill.power);
-  hitInvader(enemy,skill.power);
+  const damage=Math.min(enemy.hp,defenseDamage(enemy,skill.power));
+  hitInvader(enemy,defenseDamage(enemy,skill.power));
   if(skill.duration)enemy.slows[skill.slowSlot]=skill.duration;
   showDefenseShot(position,tower,enemyPoint(enemy),damage,'skill');
  }
@@ -848,7 +964,7 @@ function fireTower(position,tower,target,effect='normal'){
  const kind=invaderTypes[target.kind],point=enemyPoint(target);
  const armor=tower.type==='arrow'?(kind.armor||0):0;
  const heavyBonus=kind.heavy?(data.heavy||0):0;
- const damage=data.power+heavyBonus-armor;
+ const damage=defenseDamage(target,data.power+heavyBonus-armor);
  const shownDamage=Math.min(target.hp,damage);
  hitInvader(target,damage);
  if(data.duration)target.slows[data.slowSlot]=data.duration;
@@ -856,14 +972,14 @@ function fireTower(position,tower,target,effect='normal'){
   for(const enemy of game.enemies){
    if(enemy===target||enemy.hp<=0)continue;
    const other=enemyPoint(enemy);
-   if(Math.hypot(other.x-point.x,other.y-point.y)<=data.splash)hitInvader(enemy,data.power-2);
+   if(Math.hypot(other.x-point.x,other.y-point.y)<=data.splash)hitInvader(enemy,defenseDamage(enemy,data.power-2));
   }
  }
  if(effect!=='support')tower.wait=data.interval;
  showDefenseShot(position,tower,point,shownDamage,effect);
 }
 function commanderRushing(enemy){
- return enemy.kind==='commander'&&enemy.progress>=roads[enemy.route].length-4;
+ return enemy.kind==='commander'&&game.axe?.phase!=='aiming'&&enemy.progress>=roads[enemy.route].length-4;
 }
 function spawnDefenseEnemies(wave,dt){
  game.spawnIn-=dt;
@@ -877,6 +993,38 @@ function spawnDefenseEnemies(wave,dt){
    break;
   }
  }
+}
+function stepAxe(dt){
+ if(!campaign?.defense?.axeWarning)return false;
+ const axe=game.axe, commander=game.enemies.find(enemy=>enemy.kind==='commander'&&enemy.hp>0);
+ if(!axe&&commander&&(commander.progress>=2||commander.hp<=commander.maxHp/2)){
+  const path=roads[commander.route].slice(2,5);
+  const targets=new Set(positions.filter(position=>path.some(tile=>distance(tile,position)<=1)));
+  game.axe={phase:'aiming',time:1.7,targets};
+  game.paused=true;
+  game.selectedTower=game.previewPad=null;
+  render();
+  return true;
+ }
+ if(!axe||axe.phase==='done')return false;
+ if(!commander){
+  axe.phase='done';
+  render();
+  return false;
+ }
+ axe.time-=dt;
+ if(axe.time>0)return false;
+ if(axe.phase==='aiming'){
+  for(const [position,tower] of game.towers){
+   if(!axe.targets.has(position))continue;
+   tower.wait=Math.max(tower.wait,3);
+   tower.skillWait=Math.max(tower.skillWait,3);
+  }
+  axe.phase='open';
+  axe.time=3;
+ }else axe.phase='done';
+ render();
+ return false;
 }
 function stepDefense(dt){
  if(game.mode!=='defense'||game.paused||game.pickPad!==null||game.skillPreview)return;
@@ -892,6 +1040,7 @@ function stepDefense(dt){
  const wave=defenseWaves()[game.wave-1], amount=wave.units.length;
  const suppliesBefore=game.supplies;
  spawnDefenseEnemies(wave,dt);
+ if(stepAxe(dt))return;
  for(const [position,tower] of game.towers){
   tower.wait-=dt;
   if(tower.skillWait>0)tower.skillWait=Math.max(0,tower.skillWait-dt);
@@ -909,11 +1058,13 @@ function stepDefense(dt){
    enemy.slows[level]=Math.max(0,remaining-dt);
   }
   const data=invaderTypes[enemy.kind];
+  if(enemy.kind==='commander'&&game.axe?.phase==='aiming')continue;
   enemy.progress+=data.speed*speedFactor*dt*(commanderRushing(enemy)?1.55:1);
   if(enemy.progress>=roads[enemy.route].length-1){
    enemy.hp=0;
-   game.gateHp=Math.max(0,game.gateHp-data.gateDamage);
-   commanderBreached ||= enemy.kind==='commander';
+   const commander=enemy.kind==='commander';
+   game.gateHp=commander&&campaign?.defense?.axeWarning?0:Math.max(0,game.gateHp-data.gateDamage);
+   commanderBreached ||= commander;
    if(campaign?.defense?.repairs)game.message=`城門受損 −${data.gateDamage}，還剩 ${game.gateHp} 點耐久。`;
   }
  }
@@ -945,7 +1096,7 @@ function stepDefense(dt){
 const tiles={grass:['平地',''], forest:['樹林',''],rock:['石壁',''],high:['高地',''],camp:['補給營帳',''],goal:['糧倉','糧'],road:['敵軍路線','›'],pad:['佈防空位','＋']};
 function terrain(position,flank){
  if(game.mode==='tactics'){
-  if(position===depot)return 'goal';
+  if(position===(tacticsMission()==='escort'?escortRoad.at(-1):depot)&&tacticsMission()!=='ambush')return 'goal';
   if(rocks.has(position))return 'rock';
   if(forest.has(position))return 'forest';
   if(highGround.has(position))return 'high';
@@ -1001,7 +1152,7 @@ function renderBoard(){
   const approach=approaches?.[flank?.route];
   const type=terrain(position,flank),actor=tactics?actorAt(position):null,tower=tactics?null:game.towers.get(position);
   const [label,icon]=type==='goal'
-   ?tactics?[tacticsGoal(),campaign?'關':'糧']:[defenseFort(),campaign?.defense?.choke?'關':'門']
+   ?tactics?[tacticsGoal(),tacticsMission()==='escort'?'營':campaign?'關':'糧']:[defenseFort(),campaign?.defense?.choke?'關':'門']
    :flank?[approach?`${approach.label}進軍路線`:'敵軍繞行路線',flank.direction]:tiles[type];
   const direction=!flank&&type==='road'&&position%columns===2&&position!==cellAt(2,3)?(position<cellAt(2,3)?'↓':'↑'):icon;
   button.dataset.terrain=type;
@@ -1012,6 +1163,10 @@ function renderBoard(){
   const inTowerRange=rangeOrigin!==null&&Math.hypot(position%columns-rangeOrigin%columns,Math.floor(position/columns)-Math.floor(rangeOrigin/columns))<=range;
   button.classList.toggle('tower-range',inTowerRange);
   button.classList.toggle('defense-skill-range',!!skillPreview&&inTowerRange);
+  const axeRisk=!tactics&&game.axe?.phase==='aiming'&&game.axe.targets.has(position);
+  const moveTo=!tactics&&game.relocating&&pads.has(position)&&!tower;
+  button.classList.toggle('axe-risk',axeRisk);
+  button.classList.toggle('defense-relocate',moveTo);
   button.classList.toggle('preview-pad',position===preview);
   button.classList.toggle('tower-merged',!tactics&&position===cellAt(2,3));
   button.classList.toggle('selected',tactics?!!actor&&actor===unit:position===game.selectedTower);
@@ -1045,7 +1200,7 @@ function renderBoard(){
   button.classList.toggle('douse-target',douseTarget);
   button.classList.toggle('move',moves.has(position));
   button.disabled=game.ended;
-  button.setAttribute('aria-disabled',String(game.ended||(tactics?game.busy:game.paused||!pads.has(position))));
+  button.setAttribute('aria-disabled',String(game.ended||(tactics?game.busy:(!game.relocating&&game.paused&&!(game.axe?.phase==='aiming'&&towers[tower?.type]?.general))||!pads.has(position))));
   if(!tactics&&pads.has(position)&&!tower&&(preview===null||preview===position))button.setAttribute('aria-haspopup','dialog');
   else button.removeAttribute('aria-haspopup');
   let groundArt='';
@@ -1054,14 +1209,23 @@ function renderBoard(){
   const tileContent=actor?`${groundArt}${tacticsMotion.sprite(actor)}<span class="unit-mark">${actor.mark}</span>${actor.guard?'<span class="unit-guard">盾</span>':''}${type==='goal'?`<span class="depot-mark">${icon}</span>`:''}${health(actor)}`:
    tower?defenseToken(tower.type,tower.level):position===preview?defenseToken(game.towerType):groundArt||direction;
   const isCoverPost=showPosts&&coverPosts.has(position);
+  const escort=tactics&&tacticsMission()==='escort';
+  const cart=escort&&position===escortRoad[game.cart];
+  const supplyRoad=escort&&escortRoad.includes(position);
+  const ambush=tactics&&tacticsMission()==='ambush'&&position===ambushTile;
+  button.classList.toggle('escort-road',supplyRoad);
+  button.classList.toggle('ambush-tile',ambush&&!game.ambushDone);
   const content=tileContent+
+   (supplyRoad&&type!=='goal'&&!cart&&!actor&&!groundArt?'<span class="escort-direction" aria-hidden="true">→</span>':'')+
+   (cart?`<span class="escort-cart${actor?' cart-with-unit':''}" aria-hidden="true"><b>糧</b></span>`:'')+
+   (ambush&&!game.ambushDone?'<span class="ambush-marker" aria-hidden="true">伏擊</span>':'')+
    (fireActive?'<span class="fire-badge" aria-hidden="true"></span>':'')+
    (isCoverPost?'<span class="cover-post" aria-hidden="true">守位</span>':'');
   if(button.renderedContent!==content){
    button.innerHTML=content;
    button.renderedContent=content;
   }
-  const options=[position===preview?'預覽位置':inTowerRange?'射程內':'',isCoverPost?'山口守位':'',douseTarget?'可滅火':fireActive?'著火，回合末扣 2 點生命':'',ready&&burning.includes(position)?'火攻預覽':fireRange?'可選為火攻中心':'',moveOrigin?(actor?'原本位置，已有友軍':'原本位置，可撤回'):'',actor&&actor===game.target?'已選為攻擊目標':'',canAttack?'可攻擊':canUseSkill?'可用絕招':skillRange?'絕招範圍':normalRange?'普攻範圍':'',moves.has(position)?'可移動':''];
+  const options=[axeRisk?'重斧危險格':'',moveTo?'可調位':'',cart?'糧車':ambush&&!game.ambushDone?'金色山口伏擊格':'',position===preview?'預覽位置':inTowerRange?'射程內':'',isCoverPost?'山口守位':'',douseTarget?'可滅火':fireActive?'著火，回合末扣 2 點生命':'',ready&&burning.includes(position)?'火攻預覽':fireRange?'可選為火攻中心':'',moveOrigin?(actor?'原本位置，已有友軍':'原本位置，可撤回'):'',actor&&actor===game.target?'已選為攻擊目標':'',canAttack?'可攻擊':canUseSkill?'可用絕招':skillRange?'絕招範圍':normalRange?'普攻範圍':'',moves.has(position)?'可移動':''];
   const playerMp=actor?.side==='ally'?`，MP ${actor.mp}/${startingMp}`:'';
   const occupant=actor?`${actor.boss?(campaign?'敵軍主將 ':'山寨主將 '):''}${actor.name}生命 ${actor.hp}/${actor.maxHp}${actor.guard?'，有護盾':''}${playerMp}`:tower?`${towers[tower.type].name} ${tower.level} 級`:'';
   button.setAttribute('aria-label',[`第 ${Math.floor(position/columns)+1} 列第 ${position%columns+1} 格`,label,occupant,...options].filter(Boolean).join('，'));
@@ -1104,7 +1268,8 @@ function renderInvaders(){
  enemies.innerHTML=game.enemies.filter(enemy=>enemy.hp>0).map(enemy=>{
   const {x,y}=enemyPoint(enemy), data=invaderTypes[enemy.kind];
   const stride=reduced?0:Math.sin(enemy.progress*14)*5;
-  const art=tacticsMotion.sprite({skill:data.art,facing:1});
+  const artwork=enemy.kind==='commander'?campaign?.defense?.commanderArtwork:null;
+  const art=tacticsMotion.sprite({skill:data.art,artwork,facing:1});
   return `<span class="invader${targets?.has(enemy)?' defense-targeted':''}${commanderRushing(enemy)?' invader-rushing':''}" data-kind="${enemy.kind}" data-route="${enemy.route}" style="left:${100*x/columns}%;top:${100*y/rows}%;--stride:${stride}%">${art}<span class="enemy-mark">${data.mark}</span>${health(enemy)}</span>`;
  }).join('');
  const attacks=new Map(game.shots.map(shot=>[shot.position,shot]));
@@ -1119,14 +1284,14 @@ function renderInvaders(){
   if(!figure)continue;
   const frame=shot&&!reduced?(progress<.22?1:progress<.78?2:0):0;
   tacticsMotion.poseSprite(figure,{skill:towers[tower.type].artwork??tower.type},frame,tower.facing||1);
-  const reach=shot&&!reduced?Math.sin(Math.PI*progress)*(tower.type==='dun'?20:-8):0;
+  const reach=shot&&!reduced?Math.sin(Math.PI*progress)*(towers[tower.type].melee?20:-8):0;
   figure.style.setProperty('--stride-x',`${reach*(tower.facing||1)}%`);
  }
  effects.innerHTML=game.shots.map(shot=>{
   const progress=1-shot.left/shot.duration;
   const dx=shot.to.x-shot.x,dy=shot.to.y-shot.y;
   const x=shot.x+dx*progress,y=shot.y+dy*progress;
-  const thrust=reduced?'':shot.type==='dun'?
+  const thrust=reduced?'':shot.melee?
    `<i class="defense-cut" style="left:${100*(shot.x+dx*.43)/columns}%;top:${100*(shot.y+dy*.43)/rows}%;--angle:${Math.atan2(dy,dx)}rad;opacity:${1-progress}"></i>`:
    `<i class="defense-projectile" data-type="${shot.type}" data-effect="${shot.effect}" style="left:${100*x/columns}%;top:${100*y/rows}%;--angle:${Math.atan2(dy,dx)}rad"></i>`;
   const impact=`<i class="defense-impact" data-effect="${shot.effect}" style="left:${100*shot.to.x/columns}%;top:${100*shot.to.y/rows}%;--impact-rise:${reduced?0:progress*22}px;opacity:${1-progress*.8}">−${shot.damage}</i>`;
@@ -1136,7 +1301,8 @@ function renderInvaders(){
 function renderStats(){
  const tactics=game.mode==='tactics';
  const stats=tactics?
-  [['回合',`${game.turn}/${turnLimit}`],['敵軍',game.units.filter(unit=>unit.side==='enemy'&&unit.hp>0).length]]:
+  [['回合',`${game.turn}/${tacticsTurnLimit()}`],['敵軍',game.units.filter(unit=>unit.side==='enemy'&&unit.hp>0).length],
+   ...(tacticsMission()==='escort'?[['糧車',`${game.cart}/${escortRoad.length-1}`]]:[])]:
   [['波次',`${game.wave}/${defenseWaves().length}`],['軍資',game.supplies],[defenseFort(),`${game.gateHp}/${game.maxGateHp}`],['擊退',game.killed]];
  const html=stats.map(([label,value])=>`<span>${label} <b>${value}</b></span>`).join('');
  if($('stats').innerHTML!==html)$('stats').innerHTML=html;
@@ -1155,26 +1321,40 @@ function renderStats(){
 }
 function renderStatus(){
  const status=$('message');
+ const tip=$('defense-axe-tip'), axe=game.axe;
+ tip.hidden=game.ended||!axe||axe.phase==='done';
+ if(!tip.hidden){
+  const warning=axe.phase==='aiming';
+  const cue=game.relocating?'點一個綠框空位完成調位，再點原本的武將可取消。':
+   warning?(game.paused?'華雄舉起重斧！點紅格上的武將，再按「調位」。準備好就按「繼續」。':'華雄的重斧就要落下。'):
+   '重斧落地！紅格上的守軍暫停攻擊，華雄露出破綻，這時打他多扣 2 點。';
+  if(tip.textContent!==cue)tip.textContent=cue;
+  tip.dataset.phase=axe.phase;
+ }
  const message=game.paused?'已暫停。點「繼續」讓這波敵軍接著走。':game.skillPreview?'瞄準中，敵軍暫停。':game.message;
  if(status.textContent!==message)status.textContent=message;
  if(game.mode==='tactics')$('tactics-help-report').textContent=message;
 }
 function renderTacticsRoster(){
  const roster=$('roster'), intel=$('tactics-intel'), weather=$('tactics-weather');
- roster.hidden=intel.hidden=weather.hidden=game.mode!=='tactics';
+ roster.hidden=intel.hidden=game.mode!=='tactics';
+ weather.hidden=roster.hidden||!!tacticsMission();
  if(roster.hidden)return;
  const [sky,wind]=weatherAt(game.turn);
  const upcoming=game.ended?null:weatherAt(game.turn+1);
  const forecast=upcoming?`下回合 ${weatherLabel(upcoming)}。`:'';
  const now=weatherLabel([sky,wind]);
  weather.dataset.sky=sky;
- document.body.classList.toggle('tactics-rain',sky==='下雨');
+ document.body.classList.toggle('tactics-rain',!tacticsMission()&&sky==='下雨');
  weather.textContent=now+(game.fires.size?` · 火 ${game.fires.size}`:'');
  weather.title=forecast||'查看天氣';
  weather.setAttribute('aria-label',`${weather.textContent}。查看天氣預報`);
  $('tactics-weather-forecast').textContent=`現在 ${now}。${forecast}`;
  intel.dataset.phase=game.enemyTurn?'enemy':'player';
- intel.textContent=game.ended?(game.won?`過關 · 拿下${tacticsGoal()}`:'戰敗 · 查看戰報'):
+ if(tacticsMission())intel.textContent=game.ended?(game.won?'過關 · 查看戰報':'戰敗 · 查看戰報'):
+  game.enemyTurn?'敵軍行動中':tacticsMission()==='escort'?escortStatus().text:
+   game.ambushDone?'夾擊成功 · 擊退雷烈':ambushReady()?'伏擊就緒 · 按「鳴金伏擊」':'劉備靠近金格 · 關羽守上方，張飛守下方';
+ else intel.textContent=game.ended?(game.won?`過關 · 拿下${tacticsGoal()}`:'戰敗 · 查看戰報'):
   game.enemyTurn?'敵軍行動中':
   actorAt(depot)?.side==='ally'?`守住${tacticsGoal()} · 結束回合結算`:
   game.turn===reinforcementTurn?'援兵已到':actorAt(depot)?.boss?`${tacticsGuard()}守著${tacticsGoal()}`:`進駐右側${tacticsGoal()}`;
@@ -1211,7 +1391,7 @@ function renderTacticsCommand(){
  attackButton.querySelector('small').textContent=`射程 ${unit.reach} 格`;
  attackButton.setAttribute('aria-pressed',String(attackArmed||!!game.target));
  attackButton.disabled=game.busy||unit.spent;
- skillButton.querySelector('b').textContent=skillArmed&&skill.guard?'施放護隊令':'絕招';
+ skillButton.querySelector('b').textContent=skillArmed&&skill.guard?`施放${skill.name}`:'絕招';
  skillButton.querySelector('small').textContent=`${skill.name} · ${skill.cost} MP`;
  skillButton.setAttribute('aria-pressed',String(skillArmed));
  skillButton.disabled=game.busy||!canUseSkill(unit);
@@ -1267,19 +1447,23 @@ function renderCommand(){
  const panel=$('defense-command');
  const placed=game.mode==='defense'?game.towers.get(game.selectedTower):null;
  const preview=game.mode==='defense'&&game.previewPad!==null;
- panel.hidden=!placed&&!preview;
+ panel.hidden=game.relocating||(!placed&&!preview);
  if(panel.hidden)return;
  const title=$('command-title'), detail=$('command-detail'), button=$('command-action'), cancel=$('command-cancel');
- const change=$('command-change'),type=towers[placed?.type??game.towerType];
+ const change=$('command-change'),relocate=$('command-relocate'),type=towers[placed?.type??game.towerType];
+ relocate.hidden=!(placed&&type.general&&game.paused&&game.axe?.phase==='aiming');
  panel.classList.toggle('command-general',!!placed&&!!type.general&&!game.skillPreview);
  change.hidden=!preview;
  change.disabled=game.paused||game.ended;
  cancel.disabled=game.paused||game.ended;
- button.hidden=detail.hidden=game.skillPreview;
+ cancel.hidden=!relocate.hidden;
+ button.hidden=game.skillPreview||!relocate.hidden;
+ detail.hidden=game.skillPreview;
  if(placed){
   const poor=game.supplies<type.upgradeCost;
   title.textContent=`${type.name} · ${placed.level} 級`;
   detail.textContent=placed.level===2?`已滿級，${type.upgrade}。`:`升級後${type.upgrade}。${poor?'軍資還不夠。':''}`;
+  if(!relocate.hidden)detail.textContent='重斧快來了，可以免費調位。';
   button.textContent=placed.level===2?'已滿級':`升級 ${type.upgradeCost} 軍資`;
   button.disabled=game.ended||game.paused||placed.level===2||poor;
   return;
@@ -1294,7 +1478,7 @@ function renderDefenseSkill(){
  const button=$('defense-skill'), detail=$('defense-skill-detail');
  const tower=game.mode==='defense'?game.towers.get(game.selectedTower):null;
  const skill=defenseSkills[tower?.type];
- button.hidden=!skill||game.ended;
+ button.hidden=!skill||game.ended||(game.paused&&game.axe?.phase==='aiming');
  if(button.hidden){
   detail.hidden=true;
   return;
@@ -1314,6 +1498,8 @@ function renderDefenseSkill(){
 function renderDefenseShortcuts(){
  if(game.mode!=='defense')return;
  const layer=$('defense-shortcuts');
+ layer.hidden=game.paused&&game.axe?.phase==='aiming';
+ if(layer.hidden)return;
  for(const [position,tower] of game.towers){
   const skill=defenseSkills[tower.type];
   if(!skill)continue;
@@ -1357,8 +1543,10 @@ function renderDefenseWave(){
   `<span class="wave-enemy" data-kind="${kind}">${kind==='commander'?defenseCommander():invaderTypes[kind].name} ×${count}</span>`).join('');
 }
 function positionDefenseCommand(){
- const panel=$('defense-command'), position=game.previewPad??game.selectedTower;
- if(panel.hidden||position===null)return;
+ const panel=$('defense-command');
+ if(panel.hidden||game?.mode!=='defense')return;
+ const position=game.previewPad??game.selectedTower;
+ if(position===null)return;
  const board=panel.parentElement.getBoundingClientRect();
  const anchor=cells[position].getBoundingClientRect();
  const width=panel.offsetWidth,height=panel.offsetHeight,gap=8,padding=4;
@@ -1434,6 +1622,10 @@ function render(){
   actions.end.disabled=game.ended||game.busy;
   actions.end.hidden=game.ended;
   actions.next.hidden=!!campaign||!game.won;
+  if(actions.ambush){
+   actions.ambush.hidden=game.ended||game.ambushDone;
+   actions.ambush.disabled=game.busy||!ambushReady();
+  }
   return;
  }
  actions.wave.disabled=game.active||game.ended;
@@ -1486,26 +1678,33 @@ function setMode(mode){
  }
  for(const button of document.querySelectorAll('[data-mode]'))button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
  $('mission-title').textContent=campaign?.title??(tactics?'山道奪糧':'雙路守城');
- $('objective').textContent=tactics?`在 ${turnLimit} 回合內站上右側${tacticsGoal()}，守過一次敵軍回合。`:
+ $('objective').textContent=tactics?campaign?.tactics?.objective??`在 ${turnLimit} 回合內站上右側${tacticsGoal()}，守過一次敵軍回合。`:
   campaign?.defense?.objective??`點＋佈防，守住${defenseCount()}波。`;
  if(tactics){
   $('tactics-help-objective').textContent=$('objective').textContent;
   $('tactics-help-title').textContent=`${$('mission-title').textContent} · 玩法`;
+  $('tactics-weather-forecast').hidden=!!tacticsMission();
   $('tactics-duel-title').textContent=`${tacticsGoal()}前的單挑`;
-  $('tactics-help-rules').innerHTML='<span>綠色虛線 可移動</span><span class="key-attack">紅色準星 普攻射程 · 紅框敵人可攻擊。格子有兩種標記時，既可走也在射程內。</span><span class="key-skill">紫格 絕招 · 紫框可選</span><span>山丘 · 遠攻傷害 +1</span><span>巨石 · 無法通行</span><span>樹林 · 移動耗 2，受到的傷害 −1</span><span>營帳 · 新回合回復 3 點生命</span><span>出手或結束回合前，可用「撤回移動」、右鍵、Esc 或藍框原位撤回。</span><span>近戰部隊每回合可反擊一次。絕招消耗 MP，每回合回復 2 MP。</span><span>靠近守將後點他，可攻擊或邀他單挑。單挑用掉該回合行動。</span><span>曹操可用計策「火攻」。命中只傷敵軍，留下的火格在回合末會讓上方的友軍和敵軍都少 2 點生命。</span><span>火可能順風蔓延，樹林較容易燒起來；火也可能自行熄滅。雨天熄滅所有火，火攻傷害少 2 且不留火。</span><span>選武將，靠近火格時點「滅火」再點藍框，可選自身或相鄰一格，花一次行動。</span><span>掩護射擊 · 夏侯惇站在「守位」，夏侯淵留在他兩格內。敵軍靠近夏侯惇時，夏侯淵會對射程內、未貼身的敵軍補一箭。每個敵軍回合一次，不耗 MP。</span><span>第 3 回合敵軍援兵到場。</span>';
+  $('tactics-help-rules').innerHTML='<span>綠色虛線 可移動</span><span class="key-attack">紅色準星 普攻射程 · 紅框敵人可攻擊。格子有兩種標記時，既可走也在射程內。</span><span class="key-skill">紫格 絕招 · 紫框可選</span><span>山丘 · 遠攻傷害 +1</span><span>巨石 · 無法通行</span><span>樹林 · 移動耗 2，受到的傷害 −1</span><span>營帳 · 新回合回復 3 點生命</span><span>出手或結束回合前，可用「撤回移動」、右鍵、Esc 或藍框原位撤回。</span><span>近戰部隊每回合可反擊一次。絕招消耗 MP，每回合回復 2 MP。</span>' + (tacticsMission()?'':'<span>靠近守將後點他，可攻擊或邀他單挑。單挑用掉該回合行動。</span><span>曹操可用計策「火攻」。命中只傷敵軍，留下的火格在回合末會讓上方的友軍和敵軍都少 2 點生命。</span><span>火可能順風蔓延，樹林較容易燒起來；火也可能自行熄滅。雨天熄滅所有火，火攻傷害少 2 且不留火。</span><span>選武將，靠近火格時點「滅火」再點藍框，可選自身或相鄰一格，花一次行動。</span><span>掩護射擊 · 夏侯惇站在「守位」，夏侯淵留在他兩格內。敵軍靠近夏侯惇時，夏侯淵會對射程內、未貼身的敵軍補一箭。每個敵軍回合一次，不耗 MP。</span><span>第 3 回合敵軍援兵到場。</span>');
  }else{
- const fort=defenseFort(), threat=campaign?.defense?.repairs?'攻城先鋒扣 8 點。':'先鋒突破就失守。';
- $('legend').textContent=`普通敵兵扣${fort} 1 點，攻城兵扣 2 點，${threat}`;
+  const fort=defenseFort(), threat=campaign?.defense?.repairs?'攻城先鋒扣 8 點。':`${defenseCommander()}突破就失守。`;
+  $('legend').textContent=campaign?.defense?.loadout?.length===3?`敵兵闖過${fort}會扣 1 點。守完一波再整備。`:
+   `普通敵兵扣${fort} 1 點，攻城兵扣 2 點，${threat}`;
  }
  $('tools').replaceChildren();
  $('defense-tools').replaceChildren();
  actions={};
  if(tactics){
+  if(tacticsMission()==='ambush')addAction('ambush','鳴金伏擊',springAmbush,true);
   addAction('end','結束回合',endTurn,true);
   addAction('next','前往雙路守城 →',()=>switchTrial('defense'),true);
  }else{
   addAction('wave','迎接第 1 波',startWave,true,$('defense-tools'));
-  addAction('pause','暫停',()=>{game.paused=!game.paused;render()},false,$('defense-tools'));
+  addAction('pause','暫停',()=>{
+   game.paused=!game.paused;
+   game.relocating=false;
+   render();
+  },false,$('defense-tools'));
   if(campaign?.defense?.repairs)addAction('repair','修補城門',repairDefenseGate,false,$('defense-tools'));
  }
  if(campaign)addAction('report','回營查看戰報 →',reportCampaignResult,true,tactics?$('tools'):$('defense-tools'));
@@ -1526,6 +1725,11 @@ function switchTrial(mode){
 $('tactics-defense').onclick=()=>switchTrial('defense');
 $('defense-tactics').onclick=()=>switchTrial('tactics');
 $('command-action').onclick=confirmDefenseOrder;
+$('command-relocate').onclick=event=>{
+ game.relocating=true;
+ render();
+ if(event.detail===0)document.querySelector('.cell.defense-relocate')?.focus({preventScroll:true});
+};
 $('command-cancel').onclick=cancelDefenseOrder;
 $('defense-skill').onclick=useDefenseSkill;
 $('command-change').onclick=event=>openDefensePicker(game.previewPad,event.currentTarget);
@@ -1587,6 +1791,13 @@ $('tactics-open').onclick=()=>{
 };
 document.addEventListener('keydown',event=>{
  if(event.key==='Escape'&&!event.repeat&&!$('defense-picker').open){
+  if(game.relocating){
+   game.relocating=false;
+   render();
+   $('command-relocate').focus({preventScroll:true});
+   event.preventDefault();
+   return;
+  }
   const canceled=game.mode==='defense'?!game.paused&&cancelDefenseOrder():cancelTacticsInput(true,true);
   if(canceled)event.preventDefault();
  }
@@ -1600,7 +1811,7 @@ cells=positions.map(position=>{
  button.type='button';
  button.className='cell'+((position+Math.floor(position/columns))%2?' alt':'');
  button.onclick=event=>{
-  if(game.ended||game.paused||game.busy)return;
+  if(game.ended||game.busy)return;
   if(game.mode==='tactics')playTactics(position);
   else useTowerPad(position,event.detail===0);
  };
@@ -1617,7 +1828,7 @@ const launch=new URLSearchParams(location.search);
 const launchMode=launch.get('mode')==='defense'?'defense':'tactics';
 const campaignLevel=Number(launch.get('campaign')),attempt=launch.get('attempt');
 if(parent!==window&&campaignLevel&&attempt){
- import('./campaign-variants.mjs?v=xingshi-luoyang-1').then(({CAMPAIGN_BATTLES})=>{
+ import('./campaign-variants.mjs?v=early-battle-choices-1').then(({CAMPAIGN_BATTLES})=>{
   const variant=CAMPAIGN_BATTLES[campaignLevel];
   if(variant?.mode===launchMode){
    campaign={...variant,level:campaignLevel,attempt};
@@ -1625,8 +1836,8 @@ if(parent!==window&&campaignLevel&&attempt){
    document.body.style.setProperty('--campaign-scene',`url("../assets/scenes/${variant.scene}")`);
    if(variant.defense){
     const {lead,bow,meleeSkill}=variant.defense;
-    towers.dun={...towers.dun,name:lead.name,portrait:`.${lead.asset}`,portraitUnit:true};
-    towers.yuan={...towers.yuan,name:bow,artwork:'guard-bow'};
+    towers.dun={...towers.dun,name:lead.name,artwork:lead.artwork,portraitUnit:!!lead.asset,portrait:lead.asset?`.${lead.asset}`:null};
+    if(bow)towers.yuan={...towers.yuan,name:bow,artwork:'guard-bow'};
     towers.arrow.tip=`射得快。放在${lead.name}兩格內，可接${meleeSkill.name}補一箭。`;
     defenseSkills.dun={...defenseSkills.dun,...meleeSkill};
     defenseSkills.yuan={...defenseSkills.yuan,name:'三箭齊射'};
