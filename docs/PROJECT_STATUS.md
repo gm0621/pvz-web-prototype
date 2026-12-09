@@ -56,6 +56,40 @@ npx playwright test --config=playwright.hero-input.config.js
 - 同一瀏覽器分頁同時開啟正式版與試玩，使用技能、升級並重整，正式測試存檔字串完整一致，涵蓋進度、軍資、兵器和道具。線上正式版入口、程式與關卡資料和本機原版相符。正式版引擎 467 項通過，未使用手機或平板實機。
 - 可執行 `npm test -- tests/hero-battle-lab.spec.js --retries=0` 檢查瞄準提示、技能、暫停、升級和減速重疊。Obsidian 交接檔無法讀取，本條待同步。
 
+### 2026-12-09 雙路守城棋盤技能與命中預覽
+
+- 交戰中點夏侯惇旁的「斬」或夏侯淵旁的「箭」，棋盤立即標出射程，金框標出這次會被打中的敵兵。瞄準期間敵軍行進、攻擊和冷卻暫停，玩家可取消或按「施放」。沒有目標時無法施放。夏侯惇掃斬範圍內敵軍並減速；夏侯淵優先命中最靠近城門的最多三名敵軍。
+- 技能施放不花軍資，出招後旁邊的圖示顯示各自的秒數和冷卻圓環。夏侯惇 8 秒，夏侯淵 9 秒。暫停期間冷卻凍結，重玩重新計算。
+- 試玩功能提交 `c7e0548` 已發布，資源版 `tower-shortcuts-1`。一併上線的有六項佈防同一彈窗、四種塔臺的獨立圖像、武將全身圖和揮斬／射箭動畫。[獨立試玩](https://gm0621.github.io/pvz-web-prototype/hero/battle-lab/?mode=defense&v=tower-shortcuts-1) · [Pages 部署](https://github.com/gm0621/pvz-web-prototype/actions/runs/48258448320)
+- 本機在 320×568 Chromium、390×844 與 820×1180 WebKit 進行 78 項回歸，初跑 75 項通過。將三項受敵兵移動和攻擊時序影響的測試改為固定戰局後，針對上線版本複測 12 項全過。另核對 844×390 手機橫向的棋盤、圖示、命中預覽和暫停。
+- 正式上線後以相同三種瀏覽器配置通過 21 項回歸，包含三波守城、武將單獨守三波、塔臺升級、佈防彈窗、預覽與實際命中、冷卻、重玩，以及山道奪糧通關。另在手機和平板 WebKit 操作最新網址，複核快捷圖示、金框、暫停和正式測試存檔。未使用實機。
+- 線上六個試玩檔案與發布提交逐位元一致，正式入口、主程式、關卡資料、引擎、跳關頁和樣式與發布前逐位元一致。手機、平板瀏覽器模擬用同一瀏覽器開啟正式版和試玩；點技能、重玩並重整後正式版仍讀到原樣的測試存檔。
+
+### 2026-12-09 雙路守城佈防彈窗與全身演出
+
+- 本機資源版 `tower-picker-1`。點棋盤的「＋」開啟單一「在這格佈防」彈窗，六個圖卡同時顯示，包括四種塔臺與夏侯惇、夏侯淵。圖卡有名稱、軍資和用途；軍資不足或武將已出戰時在彈窗說明。
+- 選圖卡後關閉彈窗，棋盤顯示射程，棋盤上方可換選、取消、確認建造或出戰。預覽時點其他空格可移動落點。選單開著時敵兵與冷卻暫停，返回棋盤後繼續；取消或 Esc 回到點選位置。
+- 棋盤上的全身武將加大，供手機小格辨別。揮刀會向敵人出手，搭弓會轉向再射箭。塔臺圖和武將全身圖也用於佈防彈窗。 [本機試玩](http://127.0.0.1:4472/hero/battle-lab/?mode=defense&v=tower-picker-1)
+
+- 手機與平板的三種瀏覽器配置共 75 項本機回歸通過；校正冷卻快照在按下暫停後擷取，重跑彈窗和招式共 6 項通過。另驗 320×568、390×844、820×1180、844×390 四尺寸可見全部彈窗選項、棋盤、射程及技能按鈕，並核對動畫中重玩與正式測試存檔隔離。
+
+### 2026-12-09 雙路守城全身武將與手動招式
+
+- 本機資源版 `tower-heroes-1`。武將以戰棋的全身動作圖登場，會朝敵人轉向，夏侯惇揮刀、夏侯淵搭弓。敵兵沿兩路行進，塔臺用圖像顯示，戰場會顯示飛箭、投石、刀光及傷害。暫停凍結演出，減少動態效果時保留傷害提示。
+- 部署武將後，交戰中可點武將卡位手動放招。夏侯惇「斷路斬」掃斬範圍內的敵人並減速，夏侯淵「穿雲連射」攻擊範圍內最近城門的最多三名敵人。點招式先預覽，可再取消；範圍內有敵軍時才能確認。確定施放才進入 8／9 秒冷卻，不消耗軍資；暫停期間冷卻不走。
+- 四塔使用 ImageGen 透明模式生成的 [塔臺圖集](../hero/battle-lab/defense-towers.webp)。 [本機試玩](http://127.0.0.1:4472/hero/battle-lab/?mode=defense&v=tower-heroes-1) · 佈防彈窗、全身演出和手動招式皆已隨 `tower-shortcuts-1` 上線。
+
+- 三種手機和平板瀏覽器配置共 72 項本機回歸通過。另核對四種尺寸的全身角色、技能預覽、刀光、箭矢、暫停凍結冷卻、重玩清除演出、減少動態效果與正式測試存檔隔離。
+
+<details>
+<summary>雙路守城塔臺圖的原始生成提示</summary>
+
+```text
+Use case: stylized-concept. Asset type: one transparent square 2×2 sprite sheet for an original Three Kingdoms mobile tower defense game. Draw four distinct structure miniatures with a late-Han Chinese timber-and-stone look, readable as tiny 45-pixel game sprites. Top left: tall timber archery watchtower, open platform, ochre tiled roof and a short pale flag. Top right: squat teal-roofed slowing pavilion, with a blue drum and a short cyan flag. Bottom left: broad stone-throwing platform with a short raised wooden throwing arm, a visible round stone and warm copper trim. Bottom right: compact heavy crossbow platform with a prominent wide bow silhouette on a timber lookout, dark purple cloth trim. Same slightly elevated three-quarter camera, same rendered scale, painted chibi strategy game art, crisp silhouettes, restrained colors, softly lit top-left. Each structure must be independent and centered entirely inside its own equal quadrant, with ample transparent margins and nothing crossing the quadrant boundaries. Include only the four miniatures on a genuine transparent background, no scenery, people, text, logos, grids, checkered patterns, or extra objects.
+```
+
+</details>
+
 ### 2026-12-09 雙路守城塔臺、武將與波次
 
 - 提交 `5a4f751` 已發布，試玩資源版 `tower-command-1`。網址加 `mode=defense` 直接進入守城，試玩內的「山道奪糧」按鈕可切回戰棋。 [雙路守城](https://gm0621.github.io/pvz-web-prototype/hero/battle-lab/?mode=defense&v=tower-command-1) · [Pages 部署紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/48248127999)
