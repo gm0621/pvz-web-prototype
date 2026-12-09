@@ -10,7 +10,13 @@ const pictures = '../assets/portraits/expressions/';
 const enemyArt = '../assets/yellow-turban-raider.png';
 const depot = cellAt(7, 2);
 const forest = new Set([cellAt(1, 1), cellAt(2, 1), cellAt(2, 4), cellAt(5, 4), cellAt(6, 2)]);
-const rocks = new Set([cellAt(3, 0), cellAt(3, 1), cellAt(4, 4), cellAt(4, 5)]);
+const highGround = new Set([cellAt(2,0),cellAt(5,1),cellAt(4,3),cellAt(5,5)]);
+const camps = new Set([cellAt(2,3),cellAt(6,4)]);
+const turnLimit = 9;
+const reinforcementTurn = 3;
+const startingMp = 10, mpRecovery = 2;
+const roles = {cao:'指揮',dun:'前衛',yuan:'弓手'};
+const rocks = new Set([cellAt(3, 0), cellAt(3, 1), cellAt(4, 4)]);
 const gate = cellAt(7, 3);
 const roads = [
  [0, 1, 2].map(x => cellAt(x, 1)).concat([cellAt(2, 2), cellAt(2, 3)]),
@@ -19,9 +25,9 @@ const roads = [
 const roadCells = new Set(roads.flat());
 const pads = new Set([[1,0],[1,2],[1,4],[3,2],[3,4],[4,2],[4,4],[5,2],[5,4],[6,2],[6,4]].map(([x, y])=>cellAt(x,y)));
 const skills = {
- cao:{name:'護隊令', detail:'自己和 2 格內隊友，下一次受傷少 2 點。', guard:2, reach:2},
- dun:{name:'破陣斬', detail:'砍身旁 1 格的敵人，打 7 點。', power:7, reach:1},
- yuan:{name:'穿雲箭', detail:'射 5 格內的一名敵人，打 5 點。', power:5, reach:5}
+ cao:{name:'護隊令', detail:'護住 2 格內友軍，首擊少 2 點。', guard:2, reach:2, cost:6},
+ dun:{name:'破陣斬', detail:'近身 1 格，傷害 7。', power:7, reach:1, cost:5},
+ yuan:{name:'穿雲箭', detail:'射程 5 格，傷害 5。', power:5, reach:5, cost:6}
 };
 const towers = {
  arrow:{name:'箭塔', icon:'弓', cost:45, upgradeCost:35, upgrade:'射得更遠，每箭更痛',
@@ -42,21 +48,23 @@ const waves = [
 ];
 let game, cells = [], actions = {};
 
-function createTactics(){
- const unit = (name, mark, art, x, y, hp, power, reach, walk, skill=null)=>({
-  name, mark, art, position:cellAt(x,y), hp, maxHp:hp, power, reach, walk,
-  side:skill?'ally':'enemy', skill, moved:false, spent:false, skillUsed:false, guard:0
- });
+function tacticsUnit(name, mark, art, x, y, hp, power, reach, walk, skill=null){
  return {
-  mode:'tactics', turn:1, selected:0, aiming:false, ended:false,
-  message:'點武將選人。點綠框移動，點紅框裡的敵人攻擊。',
+  name, mark, art, position:cellAt(x,y), hp, maxHp:hp, power, reach, walk,
+  side:skill?'ally':'enemy', facing:skill?1:-1, skill, mp:skill?startingMp:0, movePath:null, spent:false, countered:false, guard:0
+ };
+}
+function createTactics(){
+ return {
+  mode:'tactics', turn:1, selected:0, order:'move', target:null, undoNotice:'', pendingMove:null, menuOpen:true, ended:false, busy:false, enemyTurn:false,
+  message:'點武將選人。沿上坡或繞南路，在糧倉守過敵軍回合。',
   units:[
-   unit('曹操','曹',pictures+'065.webp',1,2,15,5,1,3,'cao'),
-   unit('夏侯惇','惇',pictures+'066.webp',0,3,17,4,1,3,'dun'),
-   unit('夏侯淵','淵',pictures+'061.webp',1,4,12,4,3,2,'yuan'),
-   unit('山道斥候','敵',enemyArt,4,2,8,2,1,2),
-   unit('山道弓手','弓',enemyArt,5,1,7,2,2,1),
-   unit('糧倉守兵','守',enemyArt,7,2,10,3,1,0)
+   tacticsUnit('曹操','曹',pictures+'065.webp',1,2,15,5,1,3,'cao'),
+   tacticsUnit('夏侯惇','惇',pictures+'066.webp',0,3,17,4,1,3,'dun'),
+   tacticsUnit('夏侯淵','淵',pictures+'061.webp',1,4,12,4,3,2,'yuan'),
+   tacticsUnit('山道斥候','敵',enemyArt,4,2,8,2,1,2),
+   tacticsUnit('山道弓手','弓','../../assets/characters/shu-archer.webp',5,1,7,2,2,1),
+   tacticsUnit('糧倉守兵','守','../assets/yellow-turban-shield.png',7,2,10,3,1,0)
   ]
  };
 }
@@ -71,129 +79,292 @@ function createDefense(){
 function actorAt(position){
  return game.units.find(unit=>unit.hp>0&&unit.position===position);
 }
-function reachable(unit){
- const visited=new Set([unit.position]), queue=[{position:unit.position, steps:0}];
- for(const {position, steps} of queue){
-  if(steps===unit.walk)continue;
-  for(const next of neighbors[position]){
-   if(visited.has(next)||rocks.has(next)||actorAt(next))continue;
-   visited.add(next);
-   queue.push({position:next,steps:steps+1});
+function movementRoutes(unit){
+ const routes=new Map([[unit.position,{position:unit.position,cost:0,previous:null}]]);
+ const queue=[routes.get(unit.position)];
+ for(const step of queue){
+  if(routes.get(step.position)!==step)continue;
+  for(const next of neighbors[step.position]){
+   if(rocks.has(next)||actorAt(next))continue;
+   const cost=step.cost+(forest.has(next)?2:1);
+   if(cost>unit.walk||cost>=(routes.get(next)?.cost??Infinity))continue;
+   const path={position:next,cost,previous:step};
+   routes.set(next,path);
+   queue.push(path);
   }
  }
- visited.delete(unit.position);
- return visited;
+ routes.delete(unit.position);
+ return routes;
+}
+function routePath(route){
+ const path=[];
+ for(let step=route;step;step=step.previous)path.unshift(step.position);
+ return path;
+}
+async function march(unit,path,move=null){
+ const battle=game;
+ await tacticsMotion.move(unit,cells[path[0]],path.slice(1).map(position=>cells[position]));
+ if(game!==battle||move?.cancelled)return false;
+ for(let index=1;index<path.length;index++){
+  unit.facing=Math.sign(path[index]%columns-path[index-1]%columns)||unit.facing;
+ }
+ unit.position=path[path.length-1];
+ renderBoard();
+ return true;
+}
+async function runTactics(action,enemyTurn=false){
+ if(game.busy||game.ended)return;
+ const battle=game;
+ battle.busy=true;
+ battle.enemyTurn=enemyTurn;
+ render();
+ try{await action(battle)}
+ finally{
+  if(game===battle){
+   battle.busy=false;
+   battle.enemyTurn=false;
+   render();
+  }
+ }
+}
+function faceToward(unit,position){
+ unit.facing=Math.sign(position%columns-unit.position%columns)||unit.facing;
 }
 function inRange(unit, position, reach=unit.reach){
  const steps=distance(unit.position,position);
  return steps>0&&steps<=reach;
 }
+function attackEffect(attacker,target,power){
+ const height=attacker.reach>1&&highGround.has(attacker.position)?1:0;
+ const cover=forest.has(target.position)?1:0;
+ const guard=Math.min(target.guard,power+height-cover);
+ return {damage:power+height-cover-guard,height,cover,guard};
+}
 function attack(attacker, target, power=attacker.power){
- const terrainBlock=forest.has(target.position)?1:0;
- const guardBlock=Math.min(target.guard,power-terrainBlock);
- const damage=power-terrainBlock-guardBlock;
+ const {damage,height,cover,guard}=attackEffect(attacker,target,power);
  target.guard=0;
  target.hp=Math.max(0,target.hp-damage);
- return `${attacker.name}打中${target.name}，扣 ${damage} 點生命${terrainBlock?'，林地擋下 1 點':''}${guardBlock?`，護隊令擋下 ${guardBlock} 點`:''}。`;
+ return `${attacker.name}打中${target.name}，扣 ${damage} 點生命${height?'，高地加 1 點':''}${cover?'，林地擋下 1 點':''}${guard?`，護隊令擋下 ${guard} 點`:''}。`;
 }
-function finishSkill(unit){
- unit.skillUsed=true;
- unit.spent=true;
- game.aiming=false;
- checkTactics();
- render();
+function counterDamage(attacker,target){
+ if(target.reach!==1||target.countered||!inRange(target,attacker.position))return null;
+ if(attackEffect(attacker,target,attacker.power).damage>=target.hp)return null;
+ return attackEffect(target,attacker,target.power).damage;
 }
-function aimHint(unit){
- const skill=skills[unit.skill];
- const hasTarget=game.units.some(enemy=>enemy.side==='enemy'&&enemy.hp>0&&inRange(unit,enemy.position,skill.reach));
- return hasTarget?'點紫框裡的敵人出招。':'射程內沒有可打的敵人。';
+async function animatedAttack(attacker,target,{skill,counter=false}={}){
+ const battle=game, power=skill?.power??attacker.power;
+ let report;
+ faceToward(attacker,target.position);
+ faceToward(target,attacker.position);
+ renderBoard();
+ await tacticsMotion.strike(attacker,cells[attacker.position],cells[target.position],{ranged:attacker.reach>1,skill,counter},()=>{
+  if(game!==battle)return;
+  const {damage}=attackEffect(attacker,target,power);
+  report=attack(attacker,target,power);
+  renderBoard();
+  renderStats();
+  return damage;
+ });
+ return report;
 }
-function chooseSkill(){
- const unit=game.units[game.selected];
- if(game.ended||!unit||unit.hp<=0||unit.spent||unit.skillUsed)return;
- const skill=skills[unit.skill];
- if(skill.guard){
-  const allies=game.units.filter(friend=>friend.side==='ally'&&friend.hp>0&&distance(unit.position,friend.position)<=skill.reach);
-  for(const friend of allies)friend.guard=skill.guard;
-  game.message=`${unit.name}用了「${skill.name}」，${allies.map(friend=>friend.name).join('、')}有了護盾。下個敵軍回合首次受傷少 ${skill.guard} 點。`;
-  finishSkill(unit);
-  return;
+async function normalAttack(attacker,target){
+ const battle=game, counter=counterDamage(attacker,target);
+ const hit=await animatedAttack(attacker,target);
+ if(game!==battle||counter===null)return hit;
+ target.countered=true;
+ const reply=await animatedAttack(target,attacker,{counter:true});
+ return hit+`反擊！${reply||''}`;
+}
+function resetTacticsOrder(){
+ game.order='move';
+ game.target=null;
+ game.undoNotice='';
+}
+function undoTacticsMove(unit,keyboard=false){
+ if(!unit.movePath||unit.hp<=0||unit.spent||game.busy||game.ended)return;
+ const origin=unit.movePath[0];
+ let path=[...unit.movePath].reverse();
+ if(path.slice(1).some(actorAt)){
+  const route=movementRoutes(unit).get(origin);
+  if(!route){
+   game.undoNotice=actorAt(origin)?'原位有人。請先撤回占住原位的武將。':'回程被擋住。請先撤回擋路的武將。';
+   renderCommand();
+   return;
+  }
+  path=routePath(route);
  }
- game.aiming=!game.aiming;
- game.message=game.aiming?aimHint(unit):tacticsHint(unit);
+ return runTactics(async battle=>{
+  await march(unit,path);
+  if(game!==battle)return;
+  unit.movePath=null;
+  resetTacticsOrder();
+  battle.message=`${unit.name}已撤回，可以重新選位置。`;
+  if(keyboard)cells[unit.position].focus({preventScroll:true});
+ });
+}
+function selectTacticsUnit(unit){
+ if(!unit||unit.hp<=0||game.ended||game.busy)return;
+ game.selected=game.units.indexOf(unit);
+ game.menuOpen=true;
+ resetTacticsOrder();
+ game.message=tacticsHint(unit);
  render();
+}
+function confirmAttack(target){
+ const unit=game.units[game.selected];
+ if(!target||target.side!=='enemy'||game.ended||game.busy||unit.hp<=0||unit.spent||target.hp<=0||!inRange(unit,target.position))return;
+ return runTactics(async battle=>{
+  const report=await normalAttack(unit,target);
+  if(game!==battle)return;
+  battle.message=report;
+  resetTacticsOrder();
+  unit.spent=true;
+  unit.movePath=null;
+  checkTactics();
+ });
+}
+function receivers(unit){
+ return game.units.filter(friend=>friend.side==='ally'&&friend.hp>0&&distance(unit.position,friend.position)<=skills[unit.skill].reach);
+}
+function canUseSkill(unit){
+ return unit.hp>0&&!unit.spent&&unit.mp>=skills[unit.skill].cost;
+}
+function castSkill(unit,target){
+ if(!canUseSkill(unit)||game.busy||game.ended)return;
+ const skill=skills[unit.skill];
+ if(!skill.guard&&(!target||target.side!=='enemy'||target.hp<=0||!inRange(unit,target.position,skill.reach)))return;
+ return runTactics(async battle=>{
+  if(skill.guard){
+   const allies=receivers(unit);
+   await tacticsMotion.guard(allies.map(friend=>cells[friend.position]));
+   if(game!==battle)return;
+   for(const friend of allies)friend.guard=skill.guard;
+   battle.message=`「${skill.name}」！${allies.map(friend=>friend.name).join('、')}獲得護盾。`;
+  }else{
+   const report=await animatedAttack(unit,target,{skill});
+   if(game!==battle)return;
+   battle.message=`「${skill.name}」！${report}`;
+  }
+  unit.mp-=skill.cost;
+  unit.spent=true;
+  unit.movePath=null;
+  resetTacticsOrder();
+  checkTactics();
+ });
+}
+function openOrder(order,keyboard=false){
+ const unit=game.units[game.selected];
+ if(!unit||unit.hp<=0||unit.spent||game.ended||game.busy)return;
+ if(order==='skill'&&!canUseSkill(unit))return;
+ resetTacticsOrder();
+ game.order=order;
+ render();
+ const firstTarget=document.querySelector(order==='attack'?'.cell.attack':'.cell.skill-target');
+ if(keyboard)firstTarget?.focus();
+ else if(order!=='skill'||!skills[unit.skill].guard)firstTarget?.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 function finish(won, text){
  game.ended=true;
  game.won=won;
  game.message=(won?'過關！':'這一戰失利。')+text;
 }
-function checkTactics(){
+function checkTactics(afterEnemyTurn=false){
  const allies=game.units.filter(unit=>unit.side==='ally'&&unit.hp>0);
- if(!allies.length){finish(false,'友軍已全部退場。');return}
- if(allies.some(unit=>unit.position===depot)||!game.units.some(unit=>unit.side==='enemy'&&unit.hp>0)){
-  finish(true,'山道與糧倉已控制。');
- }
+ if(!allies.length)finish(false,'友軍已全部退場。');
+ else if(afterEnemyTurn&&allies.some(unit=>unit.position===depot))finish(true,'守過敵軍回合，糧倉到手。');
+ else if(afterEnemyTurn&&game.turn>=turnLimit)finish(false,'糧隊已出發。重玩時可試走另一條路。');
+ if(game.units[game.selected]?.hp===0&&allies.length)game.selected=game.units.indexOf(allies[0]);
 }
 function tacticsHint(unit){
- if(unit.spent)return `${unit.name}本回合已攻擊。選另一位武將，或結束回合。`;
- if(unit.moved)return `${unit.name}本回合已移動。可攻擊紅框內的敵軍，或選另一位武將。`;
- return `已選${unit.name}。可點綠框移動，或點紅框攻擊。`;
+ if(unit.spent)return `${unit.name}這回合已出手。可以換人或結束回合。`;
+ return unit.movePath?`${unit.name}已移動。出手前可以撤回。`:
+  `已選${unit.name}。綠色虛線可走，紅色準星是普攻射程。`;
 }
 function playTactics(position){
  const clicked=actorAt(position), selected=game.units[game.selected];
- if(clicked?.side==='ally'){
-  game.selected=game.units.indexOf(clicked);
-  game.aiming=false;
-  game.message=tacticsHint(clicked);
- }else if(game.aiming){
+ if(game.order==='skill'){
   const skill=skills[selected.skill];
-  if(clicked?.side==='enemy'&&inRange(selected,position,skill.reach)){
-   game.message=`「${skill.name}」！${attack(selected,clicked,skill.power)}`;
-   finishSkill(selected);
+  if(skill.guard&&clicked&&receivers(selected).includes(clicked))return castSkill(selected);
+  if(!skill.guard&&clicked?.side==='enemy')return castSkill(selected,clicked);
+ }
+ if(clicked?.side==='ally'){
+  selectTacticsUnit(clicked);
+  return;
+ }
+ if(selected.hp<=0||selected.spent)return;
+ if(game.order==='attack')return confirmAttack(clicked);
+ if(game.order==='skill')return;
+ if(clicked?.side==='enemy'&&inRange(selected,position)){
+  game.target=clicked;
+  game.undoNotice='';
+  game.menuOpen=true;
+  render();
+  return;
+ }
+ if(game.target)return;
+ if(!clicked&&selected.movePath?.[0]===position)return undoTacticsMove(selected);
+ const route=!clicked&&!selected.movePath?movementRoutes(selected).get(position):null;
+ if(route)return runTactics(async battle=>{
+  const path=routePath(route), move={cancelled:false};
+  battle.pendingMove=move;
+  const arrived=await march(selected,path,move);
+  if(game!==battle)return;
+  battle.pendingMove=null;
+  if(!arrived){
+   battle.message=`${selected.name}已取消移動，可以重新選位置。`;
    return;
   }
-  game.message=aimHint(selected);
- }else if(selected?.hp>0&&!selected.spent){
-  if(clicked?.side==='enemy'&&inRange(selected,position)){
-   game.message=attack(selected,clicked);
-   selected.spent=true;
-  }else if(!clicked&&!selected.moved&&reachable(selected).has(position)){
-   selected.position=position;
-   selected.moved=true;
-   game.message=tacticsHint(selected);
-  }else{
-   game.message=clicked&&!selected.moved?'敵軍在射程外，可以先點綠框靠近。':tacticsHint(selected);
-  }
- }else if(selected?.hp>0){
-  game.message=tacticsHint(selected);
- }
- checkTactics();
- render();
+  selected.movePath=path;
+  battle.message=position===depot?'已到糧倉！結束回合，守住就能過關。':tacticsHint(selected);
+ });
 }
 function endTurn(){
- if(game.ended)return;
- const reports=[];
- for(const enemy of game.units.filter(unit=>unit.side==='enemy'&&unit.hp>0)){
-  const targets=game.units.filter(unit=>unit.side==='ally'&&unit.hp>0);
-  if(!targets.length)break;
-  const closest=position=>Math.min(...targets.map(target=>distance(position,target.position)));
-  if(closest(enemy.position)>enemy.reach){
-   const options=[...reachable(enemy)].sort((a,b)=>closest(a)-closest(b));
-   if(options.length&&closest(options[0])<closest(enemy.position))enemy.position=options[0];
+ if(game.busy||game.ended)return;
+ resetTacticsOrder();
+ return runTactics(async battle=>{
+  const reports=[];
+  for(const enemy of battle.units.filter(unit=>unit.side==='enemy'&&unit.hp>0)){
+   const targets=battle.units.filter(unit=>unit.side==='ally'&&unit.hp>0);
+   if(!targets.length)break;
+   const closest=position=>Math.min(...targets.map(target=>distance(position,target.position)));
+   if(closest(enemy.position)>enemy.reach){
+    const routes=[...movementRoutes(enemy).values()].sort((a,b)=>closest(a.position)-closest(b.position));
+    const route=routes[0];
+    if(route&&closest(route.position)<closest(enemy.position)){
+     await march(enemy,routePath(route));
+     if(game!==battle)return;
+    }
+   }
+   const target=targets.filter(unit=>inRange(enemy,unit.position)).sort((a,b)=>a.hp-b.hp)[0];
+   if(target){
+    reports.push(await normalAttack(enemy,target));
+    if(game!==battle)return;
+   }
   }
-  const target=targets.filter(unit=>distance(enemy.position,unit.position)<=enemy.reach).sort((a,b)=>a.hp-b.hp)[0];
-  if(target)reports.push(attack(enemy,target));
- }
- game.aiming=false;
- checkTactics();
- if(!game.ended){
-  game.turn++;
-  for(const unit of game.units){unit.moved=false;unit.spent=false;unit.guard=0}
-  if(game.units[game.selected]?.hp===0)game.selected=game.units.findIndex(unit=>unit.side==='ally'&&unit.hp>0);
-  game.message=(reports.length?reports.join(' '):'敵軍正在靠近。')+' 輪到你了。';
- }
- render();
+  checkTactics(true);
+  if(battle.ended)return;
+  battle.turn++;
+  for(const unit of battle.units){
+   unit.movePath=null;
+   unit.spent=false;
+   unit.countered=false;
+   unit.guard=0;
+   if(unit.side==='ally'&&unit.hp>0)unit.mp=Math.min(startingMp,unit.mp+mpRecovery);
+   if(unit.side==='ally'&&unit.hp>0&&unit.hp<unit.maxHp&&camps.has(unit.position)){
+    const healed=Math.min(3,unit.maxHp-unit.hp);
+    unit.hp+=healed;
+    reports.push(`${unit.name}在補給營帳回復 ${healed} 點生命。`);
+   }
+  }
+  if(battle.turn===reinforcementTurn){
+   const entry=[cellAt(7,0),cellAt(7,5),cellAt(6,0),cellAt(6,5)].find(position=>!actorAt(position));
+   if(entry!==undefined){
+    battle.units.push(tacticsUnit('山寨援軍','援',enemyArt,entry%columns,Math.floor(entry/columns),8,3,1,2));
+    reports.push('山寨援軍到了！留意地圖邊緣。');
+   }
+  }
+  battle.message=(reports.length?reports.join(' '):'敵軍正在靠近。')+' 輪到你了。';
+ },true);
 }
 function useTowerPad(position){
  if(!pads.has(position)){game.message='請點有「建」字的格子。';renderStatus();return}
@@ -293,9 +464,15 @@ function stepDefense(dt){
  if(game.supplies!==suppliesBefore)renderCommand();
 }
 
-const tiles={grass:['平地',''], forest:['樹林','林'],rock:['石壁','石'],goal:['糧倉','糧'],road:['敵軍路線','›'],pad:['建造位置','建']};
+const tiles={grass:['平地',''], forest:['樹林',''],rock:['石壁',''],high:['高地',''],camp:['補給營帳',''],goal:['糧倉','糧'],road:['敵軍路線','›'],pad:['建造位置','建']};
 function terrain(position){
- if(game.mode==='tactics')return position===depot?'goal':rocks.has(position)?'rock':forest.has(position)?'forest':'grass';
+ if(game.mode==='tactics'){
+  if(position===depot)return 'goal';
+  if(rocks.has(position))return 'rock';
+  if(forest.has(position))return 'forest';
+  if(highGround.has(position))return 'high';
+  return camps.has(position)?'camp':'grass';
+ }
  return position===gate?'goal':roadCells.has(position)?'road':pads.has(position)?'pad':'grass';
 }
 function health(unit){
@@ -303,9 +480,11 @@ function health(unit){
 }
 function renderBoard(){
  const tactics=game.mode==='tactics', unit=tactics?game.units[game.selected]:null;
- const ready=unit?.hp>0&&!unit.spent&&!game.ended;
- const moves=ready&&!unit.moved&&!game.aiming?reachable(unit):new Set();
- const reach=game.aiming?skills[unit.skill].reach:unit?.reach;
+ const ready=unit?.hp>0&&!unit.spent&&!game.ended&&!game.busy;
+ const moves=ready&&!unit.movePath&&game.order==='move'&&!game.target?movementRoutes(unit):new Map();
+ const aiming=game.order==='skill';
+ const skill=aiming?skills[unit.skill]:null;
+ const allies=tactics&&!game.busy?game.units.filter(friend=>friend.side==='ally'&&friend.hp>0):[];
  for(const [position,button] of cells.entries()){
   const type=terrain(position),actor=tactics?actorAt(position):null,tower=tactics?null:game.towers.get(position);
   const [label,icon]=position===gate&&!tactics?['城門','門']:tiles[type];
@@ -313,21 +492,39 @@ function renderBoard(){
   button.dataset.terrain=type;
   button.classList.toggle('selected',tactics?!!actor&&actor===unit:position===game.selectedTower);
   button.classList.toggle('hostile',actor?.side==='enemy');
+  button.classList.toggle('targeted',!!actor&&actor===game.target);
   button.classList.toggle('spent',!!actor?.spent);
-  const inside=ready&&type!=='rock'&&inRange(unit,position,reach);
   const enemy=actor?.side==='enemy';
-  const canAttack=inside&&enemy&&!game.aiming;
-  const canUseSkill=inside&&enemy&&game.aiming;
+  if(enemy&&allies.length){
+   const nearest=allies.reduce((best,friend)=>distance(position,friend.position)<distance(position,best.position)?friend:best);
+   faceToward(actor,nearest.position);
+  }
+  const normalRange=ready&&!aiming&&type!=='rock'&&inRange(unit,position);
+  const skillRange=ready&&aiming&&type!=='rock'&&(skill.guard?
+   distance(unit.position,position)<=skill.reach:inRange(unit,position,skill.reach));
+  const canAttack=normalRange&&enemy;
+  const canUseSkill=skillRange&&(skill.guard?actor?.side==='ally':enemy);
   button.classList.toggle('attack',canAttack);
-  button.classList.toggle('range',inside&&!actor&&!game.aiming);
-  button.classList.toggle('skill-range',inside&&!actor&&game.aiming);
+  const moveOrigin=ready&&game.order==='move'&&!game.target&&unit.movePath?.[0]===position;
+  button.classList.toggle('move-origin',moveOrigin&&!actor);
+  button.classList.toggle('attack-range',normalRange);
+  button.classList.toggle('skill-range',skillRange);
   button.classList.toggle('skill-target',canUseSkill);
   button.classList.toggle('move',moves.has(position));
   button.disabled=game.ended;
-  button.innerHTML=actor?`<img class="token" src="${actor.art}" alt=""><span class="unit-mark">${actor.mark}</span>${actor.guard?'<span class="unit-guard">盾</span>':''}${health(actor)}`:
-   tower?`<span class="tower" data-level="${tower.level}">${towers[tower.type].icon}<small>${tower.level}</small></span>`:direction;
-  const options=[canAttack?'可攻擊':canUseSkill?'可用技能':inside&&!actor?(game.aiming?'技能範圍':'普攻範圍'):'',moves.has(position)?'可移動':''];
-  const occupant=actor?`${actor.name}生命 ${actor.hp}/${actor.maxHp}${actor.guard?'，有護盾':''}`:tower?`${towers[tower.type].name} ${tower.level} 級`:'';
+  button.setAttribute('aria-disabled',String(game.ended||(tactics&&game.busy)));
+  let groundArt='';
+  if(type==='camp') groundArt='<span class="camp-tent" aria-hidden="true"><i></i></span>';
+  if(type==='high'||type==='rock'||type==='forest') groundArt='<span class="terrain-art" aria-hidden="true"></span>';
+  const content=actor?`${groundArt}${tacticsMotion.sprite(actor)}<span class="unit-mark">${actor.mark}</span>${actor.guard?'<span class="unit-guard">盾</span>':''}${type==='goal'?'<span class="depot-mark">糧</span>':''}${health(actor)}`:
+   tower?`<span class="tower" data-level="${tower.level}">${towers[tower.type].icon}<small>${tower.level}</small></span>`:groundArt||direction;
+  if(button.renderedContent!==content){
+   button.innerHTML=content;
+   button.renderedContent=content;
+  }
+  const options=[moveOrigin?(actor?'原本位置，已有友軍':'原本位置，可撤回'):'',actor&&actor===game.target?'已選為攻擊目標':'',canAttack?'可攻擊':canUseSkill?'可用絕招':skillRange?'絕招範圍':normalRange?'普攻範圍':'',moves.has(position)?'可移動':''];
+  const playerMp=actor?.side==='ally'?`，MP ${actor.mp}/${startingMp}`:'';
+  const occupant=actor?`${actor.name}生命 ${actor.hp}/${actor.maxHp}${actor.guard?'，有護盾':''}${playerMp}`:tower?`${towers[tower.type].name} ${tower.level} 級`:'';
   button.setAttribute('aria-label',[`第 ${Math.floor(position/columns)+1} 列第 ${position%columns+1} 格`,label,occupant,...options].filter(Boolean).join('，'));
  }
 }
@@ -341,7 +538,7 @@ function renderInvaders(){
 function renderStats(){
  const tactics=game.mode==='tactics';
  const stats=tactics?
-  [['回合',game.turn],['友軍',game.units.filter(unit=>unit.side==='ally'&&unit.hp>0).length],['敵軍',game.units.filter(unit=>unit.side==='enemy'&&unit.hp>0).length]]:
+  [['回合',`${game.turn}/${turnLimit}`],['敵軍',game.units.filter(unit=>unit.side==='enemy'&&unit.hp>0).length]]:
   [['波次',`${game.wave}/${waves.length}`],['軍資',game.supplies],['城門',`${game.gateHp}/8`],['擊退',game.killed]];
  const html=stats.map(([label,value])=>`<span>${label} <b>${value}</b></span>`).join('');
  if($('stats').innerHTML!==html)$('stats').innerHTML=html;
@@ -350,28 +547,85 @@ function renderStatus(){
  const status=$('message');
  const message=game.paused?'已暫停。點「繼續」讓這波敵軍接著走。':game.message;
  if(status.textContent!==message)status.textContent=message;
+ if(game.mode==='tactics')$('tactics-help-report').textContent=message;
 }
-function renderCommand(){
- const title=$('command-title'), detail=$('command-detail'), button=$('command-action');
- if(game.mode==='tactics'){
-  const unit=game.units[game.selected];
-  if(game.ended||!unit||unit.hp<=0){
-   button.hidden=true;
-   title.textContent=game.won?'糧倉到手':'山道戰報';
-   detail.textContent=game.won?'可以前往雙路守城。':'點「重玩」重新布陣。';
-   return;
-  }
-  const skill=skills[unit.skill];
-  title.textContent=game.aiming?`${skill.name} · 射程 ${skill.reach} 格`:`${unit.name} · 普攻 ${unit.reach} 格`;
-  detail.textContent=game.aiming?game.message:`${skill.name} · ${skill.detail}`;
-  button.textContent=game.aiming?'取消瞄準':unit.skillUsed?'本場已用完':unit.spent?'下回合可用':`用${skill.name}`;
-  if(skill.guard)button.removeAttribute('aria-pressed');
-  else button.setAttribute('aria-pressed',String(game.aiming));
-  button.disabled=unit.spent||unit.skillUsed;
-  button.hidden=false;
+function renderTacticsRoster(){
+ const roster=$('roster'), intel=$('tactics-intel');
+ roster.hidden=intel.hidden=game.mode!=='tactics';
+ if(roster.hidden)return;
+ intel.dataset.phase=game.enemyTurn?'enemy':'player';
+ intel.textContent=game.ended?(game.won?'過關 · 拿下糧倉':'戰敗 · 查看戰報'):
+  game.enemyTurn?'敵軍行動中':
+  actorAt(depot)?.side==='ally'?'守住糧倉 · 結束回合結算':
+  game.turn===reinforcementTurn?'援兵已到':'進駐右側糧倉';
+ for(const [index,card] of [...roster.children].entries()){
+  const unit=game.units[index];
+  card.setAttribute('aria-pressed',String(game.selected===index));
+  card.disabled=game.ended||game.busy||unit.hp<=0;
+  card.classList.toggle('spent',unit.spent);
+ }
+}
+function renderTacticsCommand(){
+ const wrapper=$('tactics-controls'), dialog=$('tactics-popup'), open=$('tactics-open');
+ wrapper.hidden=game.mode!=='tactics'||game.ended;
+ if(wrapper.hidden){
+  if(dialog.open)dialog.close();
   return;
  }
- button.removeAttribute('aria-pressed');
+ if(game.menuOpen&&!dialog.open)dialog.show();
+ if(!game.menuOpen&&dialog.open)dialog.close();
+ open.hidden=game.menuOpen;
+ open.setAttribute('aria-expanded',String(game.menuOpen));
+ open.disabled=game.busy;
+ const unit=game.units[game.selected], skill=skills[unit.skill];
+ const attackButton=$('tactics-attack'), skillButton=$('tactics-skill'), cancel=$('tactics-cancel');
+ const attackArmed=game.order==='attack', skillArmed=game.order==='skill';
+ $('tactics-name').textContent=`${unit.name} · ${roles[unit.skill]}`;
+ $('tactics-hp').textContent=`${unit.hp}/${unit.maxHp}`;
+ $('tactics-mp').textContent=`${unit.mp}/${startingMp}`;
+ $('tactics-hp-bar').max=unit.maxHp;
+ $('tactics-hp-bar').value=unit.hp;
+ $('tactics-mp-bar').max=startingMp;
+ $('tactics-mp-bar').value=unit.mp;
+ attackButton.querySelector('b').textContent=game.target?'確認攻擊':'攻擊';
+ attackButton.querySelector('small').textContent=`射程 ${unit.reach} 格`;
+ attackButton.setAttribute('aria-pressed',String(attackArmed||!!game.target));
+ attackButton.disabled=game.busy||unit.spent;
+ skillButton.querySelector('b').textContent=skillArmed&&skill.guard?'施放護隊令':'絕招';
+ skillButton.querySelector('small').textContent=`${skill.name} · ${skill.cost} MP`;
+ skillButton.setAttribute('aria-pressed',String(skillArmed));
+ skillButton.disabled=game.busy||!canUseSkill(unit);
+ const choosing=game.order!=='move'||!!game.target;
+ const undoAvailable=!!unit.movePath&&!unit.spent&&!choosing;
+ cancel.hidden=!choosing&&!undoAvailable;
+ cancel.textContent=undoAvailable?'撤回移動':'取消';
+ cancel.dataset.undo=String(undoAvailable);
+ cancel.setAttribute('aria-label',undoAvailable?'撤回移動':'取消');
+ cancel.disabled=game.busy;
+ $('tactics-close').disabled=game.busy;
+ const hint=$('tactics-hint');
+ let text='綠色虛線可走，紅色準星是普攻射程。';
+ if(game.busy)text=game.enemyTurn?'敵軍行動中。':'正在出手或移動。';
+ else if(unit.spent)text='這回合已出手。可換人或結束回合。';
+ else if(game.target){
+  const target=game.target, {damage,height,cover}=attackEffect(unit,target,unit.power), counter=counterDamage(unit,target);
+  text=`${target.name} −${damage} 生命${height?'（高地加成）':cover?'（林地減傷）':''} · ${counter===null?'無反擊':`敵方反擊 −${counter}`}`;
+ }else if(skillArmed){
+  if(skill.guard)text=`${skill.detail}點施放或紫框友軍。`;
+  else text=skill.detail+(document.querySelector('.cell.skill-target')?'點紫框敵人。':'射程內沒有敵人。');
+ }else if(attackArmed){
+  text=document.querySelector('.cell.attack')?'紅色準星是射程。點紅框敵人出手。':'射程內沒有敵人。可取消後先移動。';
+ }else if(game.undoNotice)text=game.undoNotice;
+ else if(unit.mp<skill.cost)text=`MP 不足。每個新回合回復 ${mpRecovery} MP。`;
+ else if(unit.movePath)text='出手前可撤回 · 右鍵或 Esc';
+ if(hint.textContent!==text)hint.textContent=text;
+}
+function renderCommand(){
+ renderTacticsCommand();
+ const panel=$('defense-command');
+ panel.hidden=game.mode!=='defense';
+ if(panel.hidden)return;
+ const title=$('command-title'), detail=$('command-detail'), button=$('command-action');
  const placed=game.towers.get(game.selectedTower);
  if(!placed){
   button.hidden=true;
@@ -390,11 +644,13 @@ function renderCommand(){
 function render(){
  renderBoard();
  renderCommand();
+ renderTacticsRoster();
  renderStats();
  renderStatus();
  renderInvaders();
  if(game.mode==='tactics'){
-  actions.end.disabled=game.ended;
+  actions.end.disabled=game.ended||game.busy;
+  actions.end.hidden=game.ended;
   actions.next.hidden=!game.won;
   return;
  }
@@ -419,13 +675,26 @@ function addAction(id,label,callback,primary=false){
  actions[id]=button;
 }
 function setMode(mode){
+ if($('tactics-help').open)$('tactics-help').close();
+ tacticsMotion.clear();
  const tactics=mode==='tactics';
  game=tactics?createTactics():createDefense();
+ document.body.dataset.battle=mode;
+ if(tactics){
+  $('roster').replaceChildren(...game.units.filter(unit=>unit.side==='ally').map(unit=>{
+   const card=document.createElement('button');
+   card.type='button';
+   card.innerHTML=`<img src="${unit.art}" alt=""><b>${unit.name}</b>`;
+   card.onclick=()=>selectTacticsUnit(unit);
+   return card;
+  }));
+ }
  for(const button of document.querySelectorAll('[data-mode]'))button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
  $('mission-title').textContent=tactics?'山道奪糧':'雙路守城';
- $('objective').textContent=tactics?'占領右側糧倉，或擊退所有守兵。':'在兩條路線旁建塔，守住三波，城門至少剩 1 點耐久。';
+ $('objective').textContent=tactics?`在 ${turnLimit} 回合內站上右側糧倉，守過一次敵軍回合。`:'在兩條路線旁建塔，守住三波，城門至少剩 1 點耐久。';
  if(tactics){
-  $('legend').innerHTML='<span>綠虛線 可走</span><span class="key-attack">紅點 普攻範圍</span><span>紅框 可攻擊</span><span class="key-skill">紫點 技能範圍 · 紫框 可出招</span><span>每人每場一招，出招算一次攻擊。林地少受 1 點傷害。</span>';
+  $('tactics-help-objective').textContent=$('objective').textContent;
+  $('tactics-help-rules').innerHTML='<span>綠色虛線 可移動</span><span class="key-attack">紅色準星 普攻射程 · 紅框敵人可攻擊。格子有兩種標記時，既可走也在射程內。</span><span class="key-skill">紫格 絕招 · 紫框可選</span><span>山丘 · 遠攻傷害 +1</span><span>巨石 · 無法通行</span><span>樹林 · 移動耗 2，受到的傷害 −1</span><span>營帳 · 新回合回復 3 點生命</span><span>出手或結束回合前，可用「撤回移動」、右鍵、Esc 或藍框原位撤回。</span><span>近戰部隊每回合可反擊一次。絕招消耗 MP，每回合回復 2 MP。</span><span>第 3 回合山寨援兵到場。</span>';
  }else{
   $('legend').innerHTML=`<span class="enemy-key">${invaderTypes.foot.mark}｜${invaderTypes.foot.name}</span>
    <span class="enemy-key scout">${invaderTypes.scout.mark}｜${invaderTypes.scout.name}，用緩行臺減速</span>
@@ -448,16 +717,69 @@ function setMode(mode){
   addAction('pause','暫停',()=>{game.paused=!game.paused;render()});
  }
  render();
+ if(tactics)window.scrollTo(0,0);
 }
 
-$('command-action').onclick=()=>game.mode==='tactics'?chooseSkill():upgradeTower();
+$('tactics-help-open').onclick=()=>$('tactics-help').showModal();
+$('tactics-defense').onclick=()=>setMode('defense');
+$('command-action').onclick=upgradeTower;
+$('tactics-attack').onclick=event=>game.target?confirmAttack(game.target):openOrder('attack',event.detail===0);
+$('tactics-skill').onclick=event=>{
+ const unit=game.units[game.selected];
+ if(game.order==='skill'&&skills[unit.skill].guard)castSkill(unit);
+ else openOrder('skill',event.detail===0);
+};
+function cancelTacticsInput(keyboard=false,closeMenu=false){
+ if(game.mode!=='tactics'||game.ended||$('tactics-help').open)return false;
+ if(game.pendingMove){
+  game.pendingMove.cancelled=true;
+  tacticsMotion.clear();
+  return true;
+ }
+ if(game.busy)return false;
+ if(game.order!=='move'||game.target){
+  const control=$(game.order==='skill'?'tactics-skill':'tactics-attack');
+  resetTacticsOrder();
+  render();
+  if(keyboard)control.focus({preventScroll:true});
+  return true;
+ }
+ const unit=game.units[game.selected];
+ if(!unit.spent&&unit.movePath){
+  undoTacticsMove(unit,keyboard);
+  return true;
+ }
+ if(closeMenu&&game.menuOpen){
+  $('tactics-close').click();
+  return true;
+ }
+ return false;
+}
+$('tactics-cancel').onclick=event=>cancelTacticsInput(event.detail===0);
+$('tactics-close').onclick=()=>{
+ game.menuOpen=false;
+ resetTacticsOrder();
+ render();
+ $('tactics-open').focus();
+};
+$('tactics-open').onclick=()=>{
+ game.menuOpen=true;
+ render();
+ $('tactics-attack').focus();
+};
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&!event.repeat&&cancelTacticsInput(true,true))event.preventDefault();
+});
+document.querySelector('.play').addEventListener('contextmenu',event=>{
+ if(cancelTacticsInput())event.preventDefault();
+});
 const board=$('board');
 cells=positions.map(position=>{
  const button=document.createElement('button');
  button.type='button';
  button.className='cell'+((position+Math.floor(position/columns))%2?' alt':'');
  button.onclick=()=>{
-  if(!game.ended&&!game.paused)(game.mode==='tactics'?playTactics:useTowerPad)(position);
+  if(!game.ended&&!game.paused&&!game.busy)(game.mode==='tactics'?playTactics:useTowerPad)(position);
  };
  board.append(button);
  return button;

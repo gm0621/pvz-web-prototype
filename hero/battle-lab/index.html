@@ -5,8 +5,9 @@
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <meta name="robots" content="noindex,nofollow">
  <title>英雄演義・戰場試玩</title>
- <link rel="stylesheet" href="./lab.css?v=battle-variety-1">
- <script defer src="./lab.js?v=battle-variety-3"></script>
+ <link rel="stylesheet" href="./lab.css?v=mountain-terrain-1">
+ <script defer src="./tactics-motion.js?v=mountain-terrain-1"></script>
+ <script defer src="./lab.js?v=mountain-terrain-1"></script>
 </head>
 <body>
  <main>
@@ -22,20 +23,62 @@
   <section class="play" aria-labelledby="mission-title">
    <header class="brief">
     <div><h2 id="mission-title"></h2><p id="objective"></p></div>
-    <button type="button" id="retry">重玩</button>
+    <div class="battle-navigation">
+     <button type="button" id="tactics-help-open" aria-haspopup="dialog">玩法</button>
+     <button type="button" id="tactics-defense">雙路守城</button>
+     <button type="button" id="retry">重玩</button>
+    </div>
    </header>
-   <div class="stats" id="stats"></div>
-   <div class="command">
+   <div class="battle-status">
+    <div class="stats" id="stats"></div>
+    <p id="tactics-intel" class="tactics-intel" hidden></p>
+   </div>
+   <div class="command" id="defense-command" hidden>
     <div><strong id="command-title"></strong><p id="command-detail"></p></div>
-    <button type="button" id="command-action" aria-describedby="command-detail" hidden></button>
+    <div class="command-buttons">
+     <button type="button" id="command-action" aria-describedby="command-detail" hidden></button>
+    </div>
    </div>
    <div class="arena">
     <div id="board" aria-label="戰場地圖"></div>
     <div id="enemies" aria-hidden="true"></div>
+    <div id="tactics-motion" aria-hidden="true"></div>
    </div>
    <div class="legend" id="legend"></div>
-   <div class="tools" id="tools"></div>
+   <div class="battle-dock">
+    <div id="roster" class="roster" aria-label="出戰武將" hidden></div>
+    <div id="tactics-controls" class="tactics-controls" hidden>
+     <button type="button" id="tactics-open" aria-controls="tactics-popup" aria-expanded="false" hidden>武將指令</button>
+     <dialog id="tactics-popup" class="tactics-popup" aria-labelledby="tactics-name">
+      <div class="order-summary">
+       <strong id="tactics-name" tabindex="-1" autofocus></strong>
+       <button id="tactics-close" type="button" aria-label="收起武將指令">收起</button>
+       <div class="unit-vitals">
+        <div class="vital"><span>血量 <b id="tactics-hp"></b></span><progress id="tactics-hp-bar" aria-label="武將血量"></progress></div>
+        <div class="vital"><span>MP <b id="tactics-mp"></b></span><progress id="tactics-mp-bar" aria-label="武將 MP"></progress></div>
+       </div>
+      </div>
+      <div class="order-buttons">
+       <button id="tactics-attack" type="button"><b>攻擊</b><small></small></button>
+       <button id="tactics-skill" type="button"><b>絕招</b><small></small></button>
+       <button id="tactics-cancel" type="button" hidden>取消</button>
+      </div>
+      <p class="order-hint" id="tactics-hint" aria-live="polite"></p>
+     </dialog>
+    </div>
+    <div class="tools" id="tools"></div>
+   </div>
    <p class="message" id="message" role="status"></p>
+   <dialog id="tactics-help" class="tactics-help" aria-labelledby="tactics-help-title">
+    <header>
+     <h3 id="tactics-help-title">山道奪糧 · 玩法</h3>
+     <form method="dialog"><button type="submit">關閉</button></form>
+    </header>
+    <p id="tactics-help-objective"></p>
+    <div id="tactics-help-rules" class="legend"></div>
+    <h4>最新戰報</h4>
+    <p id="tactics-help-report"></p>
+   </dialog>
   </section>
  </main>
 </body>
