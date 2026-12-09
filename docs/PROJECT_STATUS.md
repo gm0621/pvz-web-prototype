@@ -8,7 +8,7 @@
 
 ## Obsidian 尚未同步時，從這裡接手
 
-1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲功能提交為 `33e7999`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=campaign-variants-1) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/48270405973) 人物圖鑑的最新已驗證版本為 `b0a7022`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=b0a7022) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46353462601)
+1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲功能提交為 `7f3a451`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=xingshi-luoyang-1) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/48272733159) 人物圖鑑的最新已驗證版本為 `b0a7022`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=b0a7022) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46353462601)
 2. **安裝並做基本驗證。** 在專案根目錄用 Node.js 20 以上與 npm。執行下列指令可驗證引擎、桌面滑鼠／鍵盤及手機平板觸控。更多測試和本機預覽見 [開發指南](DEVELOPMENT.md)。Playwright 會啟動 4174 埠的測試服務，先關閉佔用該埠的手動預覽。
 3. **開工前看目前進度。** 先讀 [AGENTS.md](../AGENTS.md) 的「重要約束」及下方與任務相關的紀錄。英雄演義是獨立的 `/hero/` 遊戲，關卡上限見 `hero/campaign-config.mjs`。正式存檔 `heroLegendProgress_v1` 與本機、線上跳關測試的存檔分開。跨電腦時瀏覽器存檔和未提交的檔案需另外移轉。保留滑鼠、鍵盤與觸控操作，也要保留首勝軍資、重玩及暫停的既有規則。 [跳關工具和存檔說明](hero-local-testing.md)
 4. **繼續當次工作。** 依使用者的新需求從最新 `main` 開分支，保留原工作區修改。完成後把變更、實際測試結果、版本與注意事項記在本檔。Obsidian 未同步時註明待補，能讀取後再更新。正式發布依當次授權。
@@ -55,6 +55,15 @@ npx playwright test --config=playwright.hero-input.config.js
 - 上線後以 320×568 Chromium、390×844 WebKit、820×1180 WebKit 模擬操作，30 項通過。實際用觸控走完兩關及塔防三波結算，另用可重現的戰局驗證數值。暫停／模擬切至背景會凍結出兵、敵人、塔的冷卻、剩餘減速、軍資和城門耐久。點「繼續」後戰局接續。
 - 同一瀏覽器分頁同時開啟正式版與試玩，使用技能、升級並重整，正式測試存檔字串完整一致，涵蓋進度、軍資、兵器和道具。線上正式版入口、程式與關卡資料和本機原版相符。正式版引擎 467 項通過，未使用手機或平板實機。
 - 可執行 `npm test -- tests/hero-battle-lab.spec.js --retries=0` 檢查瞄準提示、技能、暫停、升級和減速重疊。Obsidian 交接檔無法讀取，本條待同步。
+
+### 2026-12-09 正式興勢守關、兩王攻洛加入塔防
+
+- 第 111 關「興勢守關」戰前可選「塔防攔截興勢」。王平與興勢弓隊守五波，青綠山口格會拖慢敵兵，第四波起有上坡小路繞行。王平「山口攔截」能拖慢敵兵給附近箭塔補射。守過後接第 112 關「援軍解圍」。
+- 第 165 關「兩王攻洛」戰前可選「塔防守洛陽」。司馬乂與洛陽弓隊守六波，陸機從鄴路、張方從長安路進攻，棋盤用兩種色線分開。城門 12 點，普通敵軍扣 1、攻城兵扣 2、攻城先鋒扣 8。城門受損時可修兩次，每次最多回 4 點。滿耐久、暫停、失守或額度用完時無法修補。守過後接第 166 關「洛陽圍城」。
+- 兩關都保留原版列陣、原劇情、行軍圖和營地。塔防用固定出戰配置，首勝 80 軍資與關卡進度沿用正式存檔。第 111 關王平出戰並勝利才有王平經驗；第 165 關司馬乂與弓隊為關卡配置。原版列陣的成績與兵器不因塔防結算改動。
+- 功能提交 `7f3a451` 已發布，資源版 `xingshi-luoyang-1`。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=xingshi-luoyang-1) · [Pages 部署](https://github.com/gm0621/pvz-web-prototype/actions/runs/48272733159)
+- 手機與平板瀏覽器模擬本機及線上各 9 項通過。兩關都正常從第一波打到結算與下一關，洛陽實際用完兩次修補後通關。另以可重現戰局驗證耐久上限、城門失守、重玩重設修補及跳關存檔隔離。獨立試玩回歸 9 項、前批整合回歸 6 項通過。線上五種直橫尺寸確認兩關跳關入口、原版列陣和返回焦點。
+- 八項線上資源符合發布提交；原故事資料、列陣引擎和跳關入口檔案與發布前逐位元一致。裝置驗證使用瀏覽器模擬。
 
 ### 2026-12-09 正式第 62、69 關加入可選塔防與戰棋
 
