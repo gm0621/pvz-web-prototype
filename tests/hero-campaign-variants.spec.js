@@ -378,3 +378,114 @@ test('Luoyang repairs cap at full health and remain spent until replay', async (
   await expect(repair).toHaveText('修補城門 ×2');
   expect((await savedProgress(page, testKey)).completed).toBe(164);
 });
+
+test('Xingshi scouts slow in the pass and bypass it in waves four and five', async ({ page }, info) => {
+  const time = new Date('2026-12-09T14:00:00Z');
+  await page.clock.install({ time });
+  await page.clock.pauseAt(new Date(time.getTime() + 1000));
+  await page.goto('hero/test.html?testStage=111&testLevel=1&testMode=story');
+  const frame = await openVariant(page, '塔防攔截興勢', '興勢守關');
+  const child = page.frames().find(frame => frame.url().includes('campaign=111'));
+  const movement = await child.evaluate(() => {
+    const probes = [
+      { route: 0, progress: 2.4 },
+      { route: 0, progress: 3.4 },
+      { route: 0, progress: 5.4 },
+      { route: 2, progress: 3.4 },
+      { route: 0, progress: 3.4, skillSlow: true },
+    ];
+    game.wave = 1;
+    game.active = true;
+    game.spawnIn = 60;
+    game.enemies = probes.map(({ route, progress, skillSlow }) => {
+      const slows = slowEffects.map(() => 0);
+      if (skillSlow) slows[defenseSkills.dun.slowSlot] = 1;
+      return { route, progress, kind: 'scout', hp: 50, maxHp: 50, slows };
+    });
+    const dt = 0.05;
+    stepDefense(dt);
+    return game.enemies.map((enemy, index) =>
+      (enemy.progress - probes[index].progress) / (invaderTypes.scout.speed * dt));
+  });
+  const expected = [1, 0.73, 1, 1, 0.48];
+  for (const [index, speed] of movement.entries()) expect(speed).toBeCloseTo(expected[index], 5);
+
+  for (const waveNumber of [4, 5]) {
+    await child.evaluate(waveNumber => {
+      setMode('defense');
+      game.wave = waveNumber - 1;
+      render();
+    }, waveNumber);
+    await expect(frame.locator('.defense-flank')).toHaveCount(6);
+    await tapOrClick(info, action(frame, 'wave'));
+    await page.clock.runFor(1800);
+    await expect(frame.locator('.invader[data-route="2"]').first()).toBeVisible();
+  }
+});
+
+for (const stage of [
+  { level: 111, chapter: 19, title: '興勢守關', variant: '塔防攔截興勢', next: '援軍解圍', waves: 5 },
+  { level: 165, chapter: 28, title: '兩王攻洛', variant: '塔防守洛陽', next: '洛陽圍城', waves: 6 },
+]) {
+  test(`${stage.title} returns to original formation and preserves old progress on tower defense replay`, async ({ page }, info) => {
+    const fixture = {
+      ...save(stage.level),
+      battleRecords: stage.level === 165 ? { 111: 6, 165: 74 } : { 111: 6 },
+      heroGrowth: { ...save(stage.level).heroGrowth, wangping: { xp: 35, weapon: 2 } },
+    };
+    const time = new Date('2026-12-09T14:00:00Z');
+    await page.clock.install({ time });
+    await page.clock.pauseAt(new Date(time.getTime() + 1000));
+    await page.goto('hero/battle-lab/');
+    await page.evaluate(([key, progress]) => localStorage.setItem(key, JSON.stringify(progress)), [campaignKey, fixture]);
+    const press = target => tapOrClick(info, target);
+    const selectStage = async () => {
+      await page.locator('#chapterPicker').evaluate(node => { node.open = true; });
+      await press(page.locator(`#chapterTabs [data-chapter="${stage.chapter}"]`));
+      await press(page.locator(`#chapterDots [data-level="${stage.level}"]`));
+    };
+
+    await page.goto('hero/');
+    await selectStage();
+    await openVariant(page, stage.variant, stage.title);
+    await press(page.locator('#variantBack'));
+    await expect(page.locator('#storyVariant')).toBeFocused();
+    await expect(page.locator('#storySkip')).toHaveText('原版列陣');
+    await press(page.locator('#storySkip'));
+    await expect(page.locator('#deployment')).toBeVisible();
+    if (stage.level === 111) await expect(page.locator('#deployment')).toContainText('王平');
+    await press(page.locator('#deploymentStart'));
+    await expect(page.locator('#battle')).toBeVisible();
+    await expect(page.locator('#variantBattle')).toBeHidden();
+    if (stage.level === 165) await expect(page.locator('#lives')).toHaveText('城門 100／100');
+
+    await page.reload();
+    const migrated = await savedProgress(page);
+    expect(migrated).toMatchObject(fixture);
+    await selectStage();
+    const frame = await openVariant(page, stage.variant, stage.title);
+    await expect(frame.locator('#stats')).toContainText(`波次 0/${stage.waves}`);
+    if (stage.level === 165) await expect(action(frame, 'repair')).toHaveText('修補城門 ×2');
+    const child = page.frames().find(frame => frame.url().includes(`campaign=${stage.level}`));
+    // A controlled final wave tests settlement without repeating the full battle above.
+    await child.evaluate(() => {
+      const waves = defenseWaves();
+      game.wave = waves.length;
+      game.spawned = waves.at(-1).units.length;
+      game.active = true;
+      stepDefense(0.016);
+    });
+    await press(action(frame, 'report'));
+    await expect(page.locator('#result')).toHaveAttribute('data-outcome', 'victory');
+    await expect(page.locator('#resultEarned')).toHaveText('+0');
+    await leaveExperience(page);
+    await press(page.locator('#resultNext'));
+    await expect(page.locator('#camp')).toBeVisible();
+    await expect(page.locator('#campCoins')).toHaveText('400');
+    await press(page.locator('#campContinue'));
+    await press(page.locator('#storySkip'));
+    await expect(page.locator('#storyTitle')).toContainText(stage.next);
+    await page.reload();
+    expect(await savedProgress(page)).toEqual(migrated);
+  });
+}
