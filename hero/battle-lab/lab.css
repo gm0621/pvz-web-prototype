@@ -582,6 +582,17 @@ body[data-battle=defense] .cell.defense-choke{
  outline:2px solid #7bdcc3;outline-offset:-3px;color:#d7fff2;
 }
 body[data-battle=defense] .cell.defense-choke:not(.tower-range){background:#276758cc}
+.cell.ridge-position{outline:2px solid #ffe0a0;outline-offset:-3px}
+.ridge-mark{
+ position:absolute;z-index:3;top:2px;left:1px;padding:1px;
+ background:#4b371f;color:#fff1c1;border:1px solid #e4bf76;border-radius:3px;
+ font-size:clamp(.46rem,27cqw,.7rem);font-weight:800;line-height:1.1;pointer-events:none;
+}
+@media (orientation:landscape) and (max-height:555px){
+ body[data-campaign="124"] .defense-wave{grid-column:2;grid-row:2/4}
+ body[data-campaign="124"] .arena{grid-row:3/5;width:min(100%,calc((100svh - 115px)*4/3))}
+ body[data-campaign="124"] .defense-dock{grid-row:4}
+}
 body[data-battle=defense] .tower .defense-portrait{
  height:110%;width:112%;inset:auto auto 0 50%;object-fit:contain;filter:drop-shadow(0 2px 3px #152c2a);
 }

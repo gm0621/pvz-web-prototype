@@ -53,6 +53,196 @@ async function assertNextStory(page, title) {
   await expect(page.locator('#storyTitle')).toContainText(title);
 }
 
+const storyBattleChoices = [
+  { level: 75, chapter: 13, title: '定軍山爭高地', variant: '戰棋搶定軍山高地', lead: '黃忠', next: '漢中歸劉' },
+  { level: 124, chapter: 21, title: '劍閣守關', variant: '塔防守劍閣', lead: '姜維', next: '陰平越險' },
+];
+
+test('Story choice Dingjun waits for Huang Zhong to hold the high ground before the charge', async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const stage = storyBattleChoices[0];
+  await openCampaign(page, stage.level);
+  const frame = await openVariant(page, stage.variant, stage.title);
+  const press = target => tapOrClick(info, target);
+  const cell = index => frame.locator('.cell').nth(index);
+  const end = action(frame, 'end');
+  const stats = frame.locator('#stats');
+  const select = name => press(frame.locator('#roster').getByRole('button', { name, exact: true }));
+  const useSkill = async index => {
+    await press(frame.locator('#tactics-skill'));
+    await press(cell(index));
+    await expect(end).toBeEnabled();
+  };
+
+  await expect(frame.locator('#objective')).toContainText('等法正下令');
+  await expect(cell(28)).toHaveAccessibleName(/金色高地/);
+  await press(cell(28));
+  await expect(cell(28)).toHaveAccessibleName(/黃忠/);
+  await expect(stats).toContainText('法正號令 未到');
+  await press(cell(31));
+  await expect(frame.locator('#tactics-hint')).toContainText('−0 生命（等法正下令）');
+  await press(frame.locator('#tactics-attack'));
+  await expect(cell(31)).toHaveAccessibleName(/夏侯淵生命 19\/19/);
+  await select('法正');
+  await press(cell(19));
+  await useSkill(28);
+  await select('劉備');
+  await press(cell(27));
+  await press(end);
+  await expect(stats).toContainText('法正號令 已到');
+  await expect(frame.locator('#message')).toContainText('法正下令');
+
+  await select('黃忠');
+  await useSkill(31);
+  await expect(cell(31)).toHaveAccessibleName(/夏侯淵生命 10\/19/);
+  await select('法正');
+  await useSkill(28);
+  await press(end);
+  await select('黃忠');
+  await useSkill(31);
+  await expect(cell(31)).toHaveAccessibleName(/夏侯淵生命 1\/19/);
+  await select('劉備');
+  await useSkill(28);
+  await press(end);
+  await select('黃忠');
+  await press(cell(31));
+  await press(frame.locator('#tactics-attack'));
+  await expect(action(frame, 'report')).toBeHidden();
+
+  // Rotate attacks to clear the surviving guards before they wear down the front line.
+  for (let round = 0; round < 4 && await action(frame, 'report').isHidden(); round++) {
+    await press(end);
+    for (const hero of ['黃忠', '法正', '劉備']) {
+      if (await action(frame, 'report').isVisible()) break;
+      await select(hero);
+      const target = frame.locator('.cell.hostile.attack-range').first();
+      if (await target.count()) {
+        await press(target);
+        await press(frame.locator('#tactics-attack'));
+      }
+    }
+  }
+  await expect(action(frame, 'report')).toBeVisible();
+  await expect(frame.locator('#message')).toContainText('過關！');
+  await press(action(frame, 'report'));
+  await expect(page.locator('#resultEarned')).toHaveText('+80');
+  expect(await savedProgress(page)).toMatchObject({ completed: 75, coins: 480, heroGrowth: { huangzhong: { xp: 20 } } });
+  await assertNextStory(page, stage.next);
+});
+
+test('Story choice Jiange uses the ridge range bonus and Jiang Wei to clear all four waves', async ({ page }, info) => {
+  test.setTimeout(125_000);
+  const stage = storyBattleChoices[1];
+  await openCampaign(page, stage.level);
+  const time = new Date('2026-12-10T03:00:00Z');
+  await page.clock.install({ time });
+  await page.clock.pauseAt(new Date(time.getTime() + 1000));
+  const frame = await openVariant(page, stage.variant, stage.title);
+  const press = target => tapOrClick(info, target);
+  const cell = index => frame.locator('.cell').nth(index);
+  const wave = action(frame, 'wave');
+  await expect(frame.locator('.ridge-position')).toHaveCount(2);
+  await expect(frame.locator('.defense-choke')).toHaveCount(3);
+  await press(cell(17));
+  await press(frame.getByRole('dialog').getByRole('button', { name: '箭塔 45', exact: true }));
+  await expect(frame.locator('#command-detail')).toContainText('射程 +1 格');
+  await expect(cell(20)).toHaveClass(/tower-range/);
+  await press(cell(19));
+  await expect(cell(22)).not.toHaveClass(/tower-range/);
+  await press(cell(17));
+  await press(frame.locator('#command-action'));
+  await press(frame.locator('#command-cancel'));
+
+  const orders = [ [[19, '姜維 50']], [[36, '破甲弩 60']], [[17], [19]], [[33, '箭塔 45']] ];
+  for (const [index, placements] of orders.entries()) {
+    const number = index + 1;
+    await expect(wave).toHaveText(`迎接第 ${number} 波`);
+    for (const [position, name] of placements) await placeDefense(frame, press, position, name);
+    await press(wave);
+    if (number === 1) await expect(frame.locator('.defense-shortcut[data-position="19"]')).toHaveAccessibleName(/姜維 擋在關口/);
+    await finishDefenseWave(page, wave, '四波已守住');
+  }
+  await expect(wave).toHaveText('四波已守住');
+  await expect(frame.locator('#stats')).toContainText('擊退 33');
+  await expect(frame.locator('#stats')).toContainText('劍閣 8/8');
+  await press(action(frame, 'report'));
+  await expect(page.locator('#resultEarned')).toHaveText('+80');
+  expect(await savedProgress(page)).toMatchObject({ completed: 124, coins: 480, heroGrowth: { jiangwei: { xp: 20 } } });
+  await assertNextStory(page, stage.next);
+});
+
+test('Story choice Jiange pauses and the ridge arrow tower hits at its previewed extra range', async ({ page }, info) => {
+  const stage = storyBattleChoices[1];
+  await openCampaign(page, stage.level);
+  const time = new Date('2026-12-10T04:00:00Z');
+  await page.clock.install({ time });
+  await page.clock.pauseAt(new Date(time.getTime() + 1000));
+  const frame = await openVariant(page, stage.variant, stage.title);
+  const press = target => tapOrClick(info, target);
+  await placeDefense(frame, press, 17, '箭塔 45');
+  await press(action(frame, 'wave'));
+  await press(action(frame, 'pause'));
+  const child = page.frames().find(candidate => candidate.url().includes('campaign=124'));
+  // Put a real wave enemy at the edge of the extra range and check the shot after resuming.
+  await child.evaluate(() => {
+    game.spawnIn = 100;
+    game.enemies = [{ kind: 'foot', route: 0, progress: 6, hp: 12, maxHp: 12, slows: [] }];
+    renderInvaders();
+  });
+  await page.clock.runFor(400);
+  expect(await child.evaluate(() => game.enemies[0].hp)).toBe(12);
+  await press(action(frame, 'pause'));
+  await page.clock.runFor(100);
+  expect(await child.evaluate(() => game.enemies[0].hp)).toBe(8);
+});
+
+for (const stage of storyBattleChoices) {
+  test(`Story choice ${stage.title} can return to the original formation and replay without a second reward`, async ({ page }, info) => {
+    const old = { ...save(stage.level), weapons: { guanyu: 2 }, battleRecords: { [stage.level]: stage.level === 124 ? 2 : 31 } };
+    await page.goto('hero/battle-lab/');
+    await page.evaluate(([key, progress]) => localStorage.setItem(key, JSON.stringify(progress)), [campaignKey, old]);
+    await page.goto('hero/');
+    const press = target => tapOrClick(info, target);
+    const select = async () => {
+      await page.locator('#chapterPicker').evaluate(node => { node.open = true; });
+      await press(page.locator(`#chapterTabs [data-chapter="${stage.chapter}"]`));
+      await press(page.locator(`#chapterDots [data-level="${stage.level}"]`));
+    };
+    await select();
+    await openVariant(page, stage.variant, stage.title);
+    await press(page.locator('#variantBack'));
+    await expect(page.locator('#storySkip')).toHaveText('原版列陣');
+    await press(page.locator('#storySkip'));
+    await expect(page.locator('#deployment')).toContainText(stage.lead);
+    await press(page.locator('#deploymentStart'));
+    await expect(page.locator('#battle')).toBeVisible();
+    await page.reload();
+    await select();
+    const frame = await openVariant(page, stage.variant, stage.title);
+    const child = page.frames().find(candidate => candidate.url().includes(`campaign=${stage.level}`));
+    // Drive only the outcome boundary. The two full battles are exercised above.
+    await child.evaluate(() => {
+      if (game.mode === 'defense') {
+        const waves = defenseWaves();
+        game.wave = waves.length;
+        game.spawned = waves.at(-1).units.length;
+        game.active = true;
+        stepDefense(0.016);
+      } else {
+        game.ridge.signaled = true;
+        for (const unit of game.units.filter(unit => unit.side === 'enemy')) unit.hp = 0;
+        checkTactics(true);
+        render();
+      }
+    });
+    await press(action(frame, 'report'));
+    await expect(page.locator('#resultEarned')).toHaveText('+0');
+    await assertNextStory(page, stage.next);
+    await page.reload();
+    expect(await savedProgress(page)).toMatchObject(old);
+  });
+}
+
 test('Tong Pass tower defense clears six waves and advances the regular campaign once', async ({ page }, info) => {
   test.setTimeout(125_000);
   await openCampaign(page, 62);

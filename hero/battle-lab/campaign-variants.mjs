@@ -304,6 +304,20 @@ export const CAMPAIGN_BATTLES = {
     enemyArmy: '守關',
     heroes: { cao: 'caocao', dun: 'xiahoudun', yuan: 'xiahouyuan' },
   },
+  75: {
+    mode: 'tactics',
+    label: '戰棋搶定軍山高地',
+    title: '定軍山爭高地',
+    scene: 'mountain-front.jpg',
+    heroes: { huangzhong: 'huangzhong', fazheng: 'fazheng', liubei: 'liubei' },
+    tactics: {
+      mission: 'ridge',
+      objective: '讓黃忠站上金色高地，守過敵軍回合。等法正下令，再打退夏侯淵與守軍。',
+      ridge: [4, 3],
+      squad: [['huangzhong', 1, 3], ['fazheng', 1, 2], ['liubei', 1, 4]],
+      foes: [['xiahouyuan', 7, 3], ['han-guard', 5, 2], ['han-guard', 6, 5]],
+    },
+  },
   111: {
     mode: 'defense',
     label: '塔防攔截興勢',
@@ -337,6 +351,39 @@ export const CAMPAIGN_BATTLES = {
         { name: '魏軍闖關', tip: '魏軍先鋒也走上坡小路。最後三格會加速，闖過山口便失守。', interval: 0.48, units: [
           ['shield', 2, 0], ['shield', 1], ['scout', 2], ['siege', 0], ['shield', 2, 0], ['commander', 2],
           ['scout', 2, 0], ['shield', 1], ['siege', 1], ['scout', 2, 0], ['foot', 0], ['shield', 2], ['scout', 0],
+        ] },
+      ],
+    },
+  },
+  124: {
+    mode: 'defense',
+    label: '塔防守劍閣',
+    title: '劍閣守關',
+    scene: 'mountain-front.jpg',
+    heroes: { dun: 'jiangwei' },
+    defense: {
+      fort: '劍閣',
+      maxHp: 8,
+      supply: 115,
+      choke: true,
+      ridgePads: [[1, 2], [4, 4]],
+      objective: '守完四波，劍閣耐久還有剩就過關。箭塔和破甲弩放在金色崖台，會射得更遠。',
+      commander: '鍾會軍攻關隊',
+      lead: { name: '姜維', asset: './assets/portraits/jiang-wei.webp' },
+      meleeSkill: { name: '擋在關口', icon: '擋' },
+      loadout: ['arrow', 'dun', 'bolt', 'slow'],
+      waves: [
+        { name: '兩路探關', tip: '先點金色崖台試放箭塔，亮格會顯示加長的射程。青色山口會拖慢敵軍。', available: 2, interval: 0.90, units: [
+          ['foot', 0], ['foot', 1], ['scout', 1], ['foot', 0], ['foot', 1], ['scout', 0],
+        ] },
+        { name: '盾軍上山', tip: '破甲弩開放了。把它放到另一處金色崖台，可以從遠處打盾兵。', available: 3, interval: 0.68, units: [
+          ['shield', 1, 0], ['foot', 0], ['shield', 1], ['scout', 0], ['foot', 1], ['shield', 0], ['scout', 1], ['shield', 1],
+        ] },
+        { name: '快兵過棧道', tip: '快兵和盾兵一起來。姜維能拖住路口的敵人，緩行臺也可以幫忙。', interval: 0.55, units: [
+          ['scout', 0, 0], ['scout', 1], ['shield', 0], ['scout', 1], ['shield', 1, 0], ['foot', 0], ['scout', 0], ['scout', 1], ['shield', 1],
+        ] },
+        { name: '鍾會軍闖關', tip: '攻關隊混在盾兵裡。等敵兵進入金框，再點姜維的技能拖住他們。', interval: 0.54, units: [
+          ['shield', 0, 0], ['shield', 1], ['scout', 0], ['siege', 1], ['commander', 1], ['scout', 0, 0], ['shield', 1], ['scout', 1], ['siege', 0], ['shield', 0],
         ] },
       ],
     },
