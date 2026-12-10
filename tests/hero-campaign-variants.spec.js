@@ -1233,18 +1233,19 @@ test('Early Rain Night villagers wait for a guard and a safe path, then all thre
   await expect(m.cell(19)).toHaveAccessibleName(/大雨預警格/);
   await m.select('劉備');
   await m.move(17);
-  await m.select('關羽');
-  await m.move(28);
   await m.turn();
   await expect(m.cell(18)).toHaveAccessibleName(/第 1 隊鄉民/);
   await expect(m.frame.locator('#message')).toContainText('前方有大雨 · 鄉民先等');
   await expect(m.intel).toContainText('敵兵靠近');
 
   await m.select('劉備');
-  await m.move(19);
-  await m.strike(20);
+  await m.move(18);
+  await m.turn();
+  await expect(m.cell(18)).toHaveAccessibleName(/第 1 隊鄉民/);
+  await expect(m.frame.locator('#message')).toContainText('敵兵靠近 · 先清開路');
+  await m.strike(19);
   await m.select('關羽');
-  await m.skill(29);
+  await m.skill(26);
   await m.turn();
   await expect(m.cell(19)).toHaveAccessibleName(/第 1 隊鄉民/);
   await m.select('劉備');
@@ -1362,6 +1363,24 @@ test('Early Oath evacuates around fire and rockfall and waits for all three brot
   await m.turn();
   await expect(m.stats).toContainText('撤回 3/3');
   await m.settle();
+});
+
+test('Early chapter three hazard warnings stay above the board in landscape', async ({ page }, info) => {
+  const { width, height } = page.viewportSize();
+  const landscape = { width: Math.max(width, height), height: Math.min(width, height) };
+  await page.setViewportSize(landscape);
+
+  for (const [level, warning] of [[11, '大雨'], [13, '大雨'], [16, '火勢']]) {
+    const m = await openEarlyTacticalMission(page, info, level);
+    if (level === 11) await m.turn();
+    const banner = m.frame.locator('#tactics-hazard');
+    await expect(banner).toContainText(warning);
+    await expect(banner).toBeVisible();
+    const bannerBox = await banner.boundingBox();
+    const boardBox = await m.frame.locator('#board').boundingBox();
+    expect(bannerBox.y + bannerBox.height).toBeLessThanOrEqual(boardBox.y);
+    expect(bannerBox.y + bannerBox.height).toBeLessThanOrEqual(landscape.height);
+  }
 });
 
 for (const post of [19, 44]) {
