@@ -567,6 +567,7 @@ body[data-battle=tactics] .defense-dock,body[data-battle=defense] .battle-dock{d
 }
 .defense-shortcut[data-state=cooling] span{background:#233b40}
 .defense-shortcut[data-state=waiting]{background:#596b68;border-color:#819f95}
+body[data-campaign="124"] .defense-shortcut:disabled{pointer-events:none}
 .invader.defense-targeted::after{
  content:"";position:absolute;inset:0 6%;z-index:2;border:2px solid #ffe19a;border-radius:35%;
  box-shadow:0 0 0 1px #64371d,0 0 7px #ffd67d;pointer-events:none;
@@ -614,8 +615,12 @@ body[data-battle=defense] .cell.defense-choke:not(.tower-range){background:#2767
  body:is([data-campaign="60"],[data-campaign="124"],[data-campaign="138"]) .defense-wave{grid-column:2;grid-row:2/4}
  body:is([data-campaign="60"],[data-campaign="124"],[data-campaign="138"]) .arena{grid-row:3/5;width:min(100%,calc((100svh - 115px)*4/3))}
  body[data-campaign="60"] .arena{width:min(100%,calc((100svh - 134px)*4/3))}
- body:is([data-campaign="60"],[data-campaign="138"]) .defense-shortcut{
+ body:is([data-campaign="60"],[data-campaign="124"],[data-campaign="138"]) .defense-shortcut{
   justify-self:center;width:30px;transform:translateY(calc(50% + 6cqi));
+ }
+ /* Keep the shortcut between the centers of two deployment rows on short screens. */
+ body[data-campaign="124"] .defense-shortcut{
+  width:min(30px,25cqi);transform:translateY(calc(50% + 6.25cqi + 1.25px));
  }
  body:is([data-campaign="60"],[data-campaign="124"],[data-campaign="138"]) .defense-dock{grid-row:4}
 }

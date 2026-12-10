@@ -284,6 +284,15 @@ test('Story choice Dingjun withholds the order after undo and when another gener
   await expect(stats).toContainText('法正號令 已到');
 });
 
+async function pressJiangeCenter(page, info, target) {
+  await target.scrollIntoViewIfNeeded();
+  const { x, y, width, height } = await target.boundingBox();
+  const centerX = x + width / 2;
+  const centerY = y + height / 2;
+  if (info.project.use.hasTouch) await page.touchscreen.tap(centerX, centerY);
+  else await page.mouse.click(centerX, centerY);
+}
+
 test('Story choice Jiange uses the ridge range bonus and Jiang Wei to clear all four waves', async ({ page }, info) => {
   test.setTimeout(125_000);
   const stage = storyBattleChoices[1];
@@ -295,6 +304,10 @@ test('Story choice Jiange uses the ridge range bonus and Jiang Wei to clear all 
   const press = target => tapOrClick(info, target);
   const cell = index => frame.locator('.cell').nth(index);
   const wave = action(frame, 'wave');
+  const jiangWei = cell(19);
+  const shortcut = frame.locator('.defense-shortcut[data-position="19"]');
+  const commandAction = frame.locator('#command-action');
+  const supplies = frame.locator('#stats span').filter({ hasText: /^軍資 / }).locator('b');
   await expect(frame.locator('.ridge-position')).toHaveCount(2);
   await expect(frame.locator('.defense-choke')).toHaveCount(3);
   await press(cell(17));
@@ -311,13 +324,32 @@ test('Story choice Jiange uses the ridge range bonus and Jiang Wei to clear all 
   for (const [index, placements] of orders.entries()) {
     const number = index + 1;
     await expect(wave).toHaveText(`迎接第 ${number} 波`);
-    for (const [position, name] of placements) await placeDefense(frame, press, position, name);
+    for (const [position, name] of placements) {
+      if (position !== 19 || name) {
+        await placeDefense(frame, press, position, name);
+        continue;
+      }
+      await expect(shortcut).toHaveAttribute('data-state', 'waiting');
+      await expect(shortcut).toBeDisabled();
+      await expect(shortcut).toHaveCSS('pointer-events', 'none');
+      const before = Number(await supplies.textContent());
+      await pressJiangeCenter(page, info, jiangWei);
+      await expect(frame.locator('#command-title')).toHaveText('姜維 · 1 級');
+      await expect(commandAction).toHaveText('升級 30 軍資');
+      await press(commandAction);
+      await expect(supplies).toHaveText(String(before - 30));
+      await expect(commandAction).toBeDisabled();
+      await expect(jiangWei).toHaveAccessibleName(/姜維 2 級/);
+      await expect(shortcut).toHaveAttribute('data-state', 'waiting');
+      await press(frame.locator('#command-cancel'));
+    }
     await press(wave);
-    if (number === 1) await expect(frame.locator('.defense-shortcut[data-position="19"]')).toHaveAccessibleName(/姜維 擋在關口/);
+    if (number === 1) await expect(shortcut).toHaveAccessibleName(/姜維 擋在關口/);
     await finishDefenseWave(page, wave, '四波已守住');
     if (number < orders.length) await expect(action(frame, 'report')).toBeHidden();
   }
   await expect(wave).toHaveText('四波已守住');
+  await expect(jiangWei).toHaveAccessibleName(/姜維 2 級/);
   await expect(frame.locator('#stats')).toContainText('擊退 33');
   await expect(frame.locator('#stats')).toContainText('劍閣 8/8');
   await press(action(frame, 'report'));
@@ -392,6 +424,9 @@ test('Story choice Jiange Jiang Wei previews, cancels and then slows only the hi
   await page.clock.pauseAt(new Date(time.getTime() + 1000));
   const frame = await openVariant(page, stage.variant, stage.title);
   const press = target => tapOrClick(info, target);
+  const jiangWei = frame.locator('.cell').nth(19);
+  const shortcut = frame.locator('.defense-shortcut[data-position="19"]');
+  const marked = frame.locator('.invader.defense-targeted');
   await placeDefense(frame, press, 17, '箭塔 45');
   await placeDefense(frame, press, 19, '姜維 50');
   await press(action(frame, 'wave'));
@@ -402,9 +437,23 @@ test('Story choice Jiange Jiang Wei previews, cancels and then slows only the hi
     game.enemies = [0, 1].map(route => ({ kind: 'foot', route, progress: 3, hp: 12, maxHp: 12, slows: [] }));
     renderInvaders();
   });
-  const shortcut = frame.locator('.defense-shortcut[data-position="19"]');
-  await press(shortcut);
-  const marked = frame.locator('.invader.defense-targeted');
+  await expect(shortcut).toHaveAttribute('data-state', 'ready');
+  await expect(shortcut).toHaveCSS('pointer-events', 'auto');
+  const { width, height } = page.viewportSize();
+  if (width > height && height <= 555) {
+    const [tile, badge] = await Promise.all([jiangWei.boundingBox(), shortcut.boundingBox()]);
+    expect(Math.abs(badge.x + badge.width / 2 - tile.x - tile.width / 2)).toBeLessThanOrEqual(2);
+    expect(badge.y + badge.height / 2).toBeGreaterThan(tile.y + tile.height);
+  }
+  await pressJiangeCenter(page, info, jiangWei);
+  await expect(frame.locator('#command-title')).toHaveText('姜維 · 1 級');
+  await expect(frame.locator('#command-action')).toHaveText('升級 30 軍資');
+  await expect(shortcut).toHaveAttribute('aria-pressed', 'false');
+  await expect(marked).toHaveCount(0);
+  await press(frame.locator('#command-cancel'));
+
+  await pressJiangeCenter(page, info, shortcut);
+  await expect(shortcut).toHaveAttribute('aria-pressed', 'true');
   await expect(marked).toHaveCount(1);
   await expect(marked).toHaveAttribute('data-route', '0');
   await expect(frame.locator('#defense-skill-detail')).toContainText('將命中 1 名敵兵。箭塔會補一箭。');
@@ -417,12 +466,14 @@ test('Story choice Jiange Jiang Wei previews, cancels and then slows only the hi
   await expect(shortcut).toHaveAttribute('data-state', 'ready');
   expect(await combatState()).toEqual(before);
 
-  await press(shortcut);
+  await pressJiangeCenter(page, info, shortcut);
   await press(frame.getByRole('button', { name: '施放擋在關口', exact: true }));
   await expect(frame.locator('#message')).toContainText('打中 1 名敵兵');
   expect(await combatState()).toEqual([{ ...before[0], hp: 2 }, before[1]]);
   expect(await child.evaluate(() => game.enemies.map(enemy => Math.max(0, ...enemy.slows.filter(Boolean))))).toEqual([2, 0]);
   await expect(shortcut).toHaveAccessibleName(/冷卻 8 秒/);
+  await expect(shortcut).toBeDisabled();
+  await expect(shortcut).toHaveCSS('pointer-events', 'none');
   await press(action(frame, 'pause'));
   await page.clock.runFor(1300);
   await expect(shortcut).toHaveAccessibleName(/冷卻 8 秒/);
