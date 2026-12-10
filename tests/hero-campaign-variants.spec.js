@@ -855,7 +855,10 @@ const earlyTacticalMissions = {
   5: { chapter: 1, title: '青州告急', variant: '戰棋解青州之圍', next: '三路破黃巾' },
   8: { chapter: 2, title: '長社火光', variant: '火場救援', next: '盧植蒙冤' },
   10: { chapter: 2, title: '義救董卓', variant: '戰棋掩護撤離', next: '雨夜護鄉民' },
+  11: { chapter: 3, title: '雨夜護鄉民', variant: '雨夜護送戰棋', next: '迷霧尋陣眼' },
   12: { chapter: 3, title: '迷霧尋陣眼', variant: '迷霧戰棋找真旗', next: '青龍破風雨' },
+  13: { chapter: 3, title: '青龍破風雨', variant: '青龍破陣戰棋', next: '黃旗再起' },
+  16: { chapter: 3, title: '風雨後的誓言', variant: '避險撤離戰棋', next: '帝都風變' },
   19: { chapter: 4, title: '汴水撤軍', variant: '戰棋撤出汴水', next: '梁東突圍' },
   20: { chapter: 4, title: '梁東突圍', variant: '戰棋赤幘誘敵', next: '陽人破敵' },
   22: { chapter: 4, title: '洛陽餘燼', variant: '整備守洛陽', next: '東郡來信' },
@@ -1075,6 +1078,17 @@ for (const [number, stage] of Object.entries(earlyTacticalMissions)) {
         case 'thunder-rescue':
           for (const party of game.civilians) party.safe = true;
           break;
+        case 'rain-escort':
+          game.convoy.group = game.convoy.routes.length;
+          break;
+        case 'barrier':
+          for (const seal of game.seals) seal.broken = true;
+          game.units.find(unit => unit.boss).hp = 0;
+          break;
+        case 'hazard-rescue':
+          for (const party of game.civilians) party.safe = true;
+          for (const [index, unit] of game.units.filter(unit => unit.side === 'ally').entries()) unit.position = cellAt(0, index);
+          break;
         case 'flags':
           game.flagsFound = game.flagRounds.length;
           for (const unit of game.units.filter(unit => unit.side === 'enemy')) unit.hp = 0;
@@ -1205,6 +1219,148 @@ test('Early fog tactics reveals three flags with no penalty for mistakes and sti
   await m.select('關羽');
   await m.move(30);
   await m.skill(22);
+  await m.settle();
+});
+
+test('Early Rain Night villagers wait for a guard and a safe path, then all three arrive', async ({ page }, info) => {
+  const m = await openEarlyTacticalMission(page, info, 11);
+  const forecast = m.frame.locator('#tactics-hazard');
+  await expect(m.cell(18)).toHaveAccessibleName(/第 1 隊鄉民/);
+  await expect(m.intel).toContainText('鄉民等護衛');
+  await m.turn();
+  await expect(forecast).toContainText('張寶舉起符杖');
+  await expect(forecast.locator('img')).toBeVisible();
+  await expect(m.cell(19)).toHaveAccessibleName(/大雨預警格/);
+  await m.select('劉備');
+  await m.move(17);
+  await m.select('關羽');
+  await m.move(28);
+  await m.turn();
+  await expect(m.cell(18)).toHaveAccessibleName(/第 1 隊鄉民/);
+  await expect(m.frame.locator('#message')).toContainText('前方有大雨 · 鄉民先等');
+  await expect(m.intel).toContainText('敵兵靠近');
+
+  await m.select('劉備');
+  await m.move(19);
+  await m.strike(20);
+  await m.select('關羽');
+  await m.skill(29);
+  await m.turn();
+  await expect(m.cell(19)).toHaveAccessibleName(/第 1 隊鄉民/);
+  await m.select('劉備');
+  await m.move(16);
+  await m.turn();
+  await expect(m.cell(19)).toHaveAccessibleName(/第 1 隊鄉民/);
+  await expect(m.intel).toContainText('鄉民等護衛');
+  await m.move(19);
+  await m.turn();
+  await expect(m.cell(20)).toHaveAccessibleName(/第 1 隊鄉民/);
+  await m.move(21);
+  await m.turn();
+  await expect(m.stats).toContainText('護送 1/3');
+  await expect(m.cell(42)).toHaveAccessibleName(/第 2 隊鄉民/);
+
+  await m.turn();
+  await m.select('張飛');
+  await m.move(44);
+  await m.turn();
+  await m.turn();
+  await expect(m.stats).toContainText('護送 2/3');
+  await expect(m.cell(26)).toHaveAccessibleName(/第 3 隊鄉民/);
+  await expect(action(m.frame, 'report')).toBeHidden();
+  for (const position of [27, 28, 29]) {
+    await m.select('關羽');
+    await m.move(position);
+    await m.turn();
+  }
+  await expect(m.stats).toContainText('護送 3/3');
+  await m.settle();
+});
+
+test('Early Green Dragon breaks the two seals before Guan Yu can duel Zhang Bao', async ({ page }, info) => {
+  const m = await openEarlyTacticalMission(page, info, 13);
+  const duel = m.frame.locator('#tactics-duel-open');
+  await expect(m.cell(23)).toHaveAccessibleName(/張寶生命 25\/25.*有符障/);
+  await expect(m.cell(20)).toHaveAccessibleName(/大雨預警格/);
+  await m.select('劉備');
+  await m.move(20);
+  await m.work();
+  await expect(m.stats).toContainText('符旗 1/2');
+  await m.select('關羽');
+  await m.move(29);
+  await m.select('張飛');
+  await m.move(45);
+  await m.turn();
+  await expect(m.cell(29)).toHaveAccessibleName(/旋風預警格/);
+  await m.select('關羽');
+  await m.move(22);
+  await m.move(23);
+  await expect(duel).toBeHidden();
+  await expect(m.frame.locator('#tactics-hint')).toContainText('符障擋住');
+  await m.press(m.frame.locator('#tactics-attack'));
+  await expect(m.cell(23)).toHaveAccessibleName(/張寶生命 25\/25/);
+  await m.select('劉備');
+  await m.strike(12);
+  await m.select('張飛');
+  await m.work();
+  await expect(m.stats).toContainText('符旗 2/2');
+  await expect(m.cell(23)).not.toHaveAccessibleName(/符障/);
+  await m.turn();
+
+  await m.select('關羽');
+  await m.move(23);
+  await expect(duel).toBeHidden();
+  await m.skill(23);
+  await expect(m.cell(23)).toHaveAccessibleName(/張寶生命 11\/25/);
+  await m.turn();
+  await m.select('關羽');
+  await m.move(23);
+  await m.press(duel);
+  await expect(m.frame.locator('#tactics-duel-fighters')).toContainText('關羽');
+  await expect(m.frame.locator('#tactics-duel-cue')).toContainText('符杖');
+  await m.press(m.frame.locator('#tactics-duel-block'));
+  await expect(m.frame.locator('#tactics-duel-cue')).toContainText('張寶收杖退走');
+  await expect(action(m.frame, 'report')).toBeHidden();
+  await m.press(m.frame.locator('#tactics-duel-close'));
+  await m.settle();
+});
+
+test('Early Oath evacuates around fire and rockfall and waits for all three brothers', async ({ page }, info) => {
+  const m = await openEarlyTacticalMission(page, info, 16);
+  await expect(m.cell(20)).toHaveAccessibleName(/火勢預警格/);
+  for (const [name, position] of [['劉備', 20], ['關羽', 29], ['張飛', 42]]) {
+    await m.select(name);
+    if (position !== 42) await m.move(position);
+    await m.work();
+  }
+  await m.turn();
+  await expect(m.cell(20)).toHaveAccessibleName(/著火/);
+  await expect(m.cell(19)).toHaveAccessibleName(/落石預警格/);
+  await m.select('劉備');
+  await m.move(19);
+  await m.press(m.frame.locator('#tactics-douse'));
+  await m.move(20);
+  await expect(m.cell(20)).not.toHaveAccessibleName(/著火/);
+  await m.select('關羽');
+  await m.move(27);
+  await m.select('張飛');
+  await m.move(41);
+  await m.turn();
+  await expect(m.stats).toContainText('鄉民 1/3');
+  await expect(m.frame.locator('#message')).toContainText('落石落在預警格，波及劉備');
+  await m.select('劉備');
+  await m.move(17);
+  await m.select('關羽');
+  await m.move(25);
+  await m.select('張飛');
+  await m.move(42);
+  await m.turn();
+  await expect(m.stats).toContainText('鄉民 3/3');
+  await expect(m.stats).toContainText('撤回 2/3');
+  await expect(action(m.frame, 'report')).toBeHidden();
+  await m.move(41);
+  await m.turn();
+  await expect(m.stats).toContainText('撤回 3/3');
   await m.settle();
 });
 

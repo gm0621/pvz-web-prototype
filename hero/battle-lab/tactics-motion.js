@@ -24,6 +24,7 @@ const tacticsMotion = (() => {
   jiaolu:{src:'../assets/attacks/jiao-lu.png',row:0,rows:1,frames:[0,1,2],faces:1},
   huaxiong:{src:'../assets/factions/dong.png',row:1,rows:3,frames:[0,1,2],faces:1},
   zhangjiao:{src:'../assets/attacks/zhang-jiao.png',row:0,rows:1,frames:[0,1,2],faces:1},
+  zhangbao:{src:'../assets/attacks/zhang-bao.png',row:0,rows:1,frames:[0,1,2],faces:1},
   zumao:{src:raiders,row:0,rows:2,frames:[2,0,1],faces:-1},
   raider:{src:raiders,row:0,rows:2,frames:[2,0,1],faces:-1},
   shield:{src:raiders,row:1,rows:2,frames:[2,0,1],faces:-1},
@@ -161,17 +162,18 @@ const tacticsMotion = (() => {
    await Promise.all(flames.map(flame=>wait(flame,[{opacity:1,transform:'scale(1.1)'},{opacity:0,transform:'scale(1.5)'}],290,'ease-out')));
   }finally{for(const flame of flames)flame.remove()}
  }
- async function lightning(cells){
+ async function weather(cells,kind,mark){
   if(skip())return;
-  const flashes=cells.map(cell=>effect('lightning',point(cell),'ϟ'));
+  const flashes=cells.map(cell=>effect(kind,point(cell),mark));
   try{
    await Promise.all(flashes.map(flash=>wait(flash,[{opacity:0},{opacity:1,offset:.3},{opacity:0}],320)));
   }finally{for(const flash of flashes)flash.remove()}
  }
+ const lightning=cells=>weather(cells,'lightning','ϟ');
  function clear(){
   for(const animation of (layer.getAnimations?.({subtree:true})||[]))animation.cancel();
   layer.replaceChildren();
   for(const cell of document.querySelectorAll('.motion-source'))cell.classList.remove('motion-source');
  }
- return {sprite,poseSprite,move,strike,guard,fire,lightning,clear};
+ return {sprite,poseSprite,move,strike,guard,fire,lightning,weather,clear};
 })();
