@@ -671,6 +671,7 @@ body[data-battle=tactics] .cell.mission-mist{
  min-width:50%;padding:2px;border:1px solid #ffe7a6;border-radius:3px;
  background:#553522;color:#fff1b9;font-size:clamp(.69rem,4cqw,1rem);line-height:1.15;pointer-events:none;
 }
+.mission-flag-mark.checked{background:#354744;color:#e0e7e1;border-color:#83968d}
 body[data-battle=tactics] .cell.mission-flag{box-shadow:inset 0 0 0 2px #e3c686}
 .escort-army{
  position:absolute;z-index:3;display:grid;place-items:center;left:14%;bottom:12%;width:72%;aspect-ratio:1;

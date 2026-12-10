@@ -202,6 +202,7 @@ function createTactics(){
   if(setup.flagRounds){
    battle.flagRounds=setup.flagRounds.map(round=>({symbol:round.symbol,flags:new Map(round.flags.map(([mark,x,y])=>[cellAt(x,y),mark]))}));
    battle.flagsFound=0;
+   battle.checkedFlags=new Set();
    battle.flagNotice='';
   }
   if(setup.decoyPosts){
@@ -694,14 +695,16 @@ function visibleInFog(position){
 function checkFlag(position){
  const round=game.flagRounds?.[game.flagsFound];
  const mark=round?.flags.get(position);
- if(!mark||!visibleInFog(position))return false;
+ if(!mark||game.checkedFlags.has(position)||!visibleInFog(position))return false;
  if(mark===round.symbol){
   game.flagsFound++;
+  game.checkedFlags.clear();
   game.flagNotice='';
   game.message=game.flagsFound===game.flagRounds.length?'三面真旗都已找到，霧散了。清退追兵！':
    `找到第 ${game.flagsFound} 面真旗，霧又散了一層！`;
   checkTactics();
  }else{
+  game.checkedFlags.add(position);
   game.flagNotice=`${mark}旗是假旗 · 找${round.symbol}旗`;
   game.message=game.flagNotice+'，可以再選。';
  }
@@ -1379,10 +1382,12 @@ function renderBoard(){
   const hidden=tactics&&!visibleInFog(position);
   const type=terrain(position,flank),actor=tactics&&!hidden?actorAt(position):null,tower=tactics?null:game.towers.get(position);
   const flag=hidden?null:flagSet?.get(position);
+  const checkedFlag=flag&&game.checkedFlags.has(position);
+  const mayMove=moves.has(position)&&(!flag||checkedFlag);
   const decoyPost=game.decoy?game.decoy.position===position:game.decoyPosts?.has(position);
   button.classList.toggle('mission-thunder',thunder.has(position));
   button.classList.toggle('mission-mist',hidden);
-  button.classList.toggle('mission-flag',!!flag);
+  button.classList.toggle('mission-flag',!!flag&&!checkedFlag);
   button.classList.toggle('mission-decoy',!!decoyPost);
   const [label,icon]=type==='goal'
    ?tactics?[tacticsGoal(),tacticsMission()==='escort'?'營':campaign?'關':'糧']:[defenseFort(),campaign?.defense?.choke?'關':'門']
@@ -1432,7 +1437,7 @@ function renderBoard(){
   const douseTarget=ready&&dousing&&fireActive&&distance(unit.position,position)<=1;
   button.classList.toggle('fire-active',fireActive);
   button.classList.toggle('douse-target',douseTarget);
-  button.classList.toggle('move',moves.has(position));
+  button.classList.toggle('move',mayMove);
   button.disabled=game.ended;
   button.setAttribute('aria-disabled',String(game.ended||(tactics?game.busy:(!game.relocating&&game.paused&&!(game.axe?.phase==='aiming'&&towers[tower?.type]?.general))||!pads.has(position))));
   if(!tactics&&pads.has(position)&&!tower&&(preview===null||preview===position))button.setAttribute('aria-haspopup','dialog');
@@ -1461,7 +1466,7 @@ function renderBoard(){
   button.classList.toggle('escort-road',supplyRoad);
   button.classList.toggle('ambush-tile',ambush&&!game.ambushDone);
   const content=(hidden?'<span class="mission-fog-mark" aria-hidden="true">霧</span>':tileContent)+
-   (flag?`<span class="mission-flag-mark" aria-hidden="true">${flag}</span>`:'')+
+   (flag?`<span class="mission-flag-mark${checkedFlag?' checked':''}" aria-hidden="true">${flag}${checkedFlag?' ×':''}</span>`:'')+
    (thunder.has(position)?'<span class="mission-thunder-mark" aria-hidden="true">雷</span>':'')+
    (decoyPost?`<span class="mission-mark red-scarf" aria-hidden="true">${game.decoy?'赤幘':'掛赤幘'}</span>`:'')+
    (supplyRoad&&type!=='goal'&&!cart&&!actor&&!groundArt?'<span class="escort-direction" aria-hidden="true">→</span>':'')+
@@ -1479,10 +1484,10 @@ function renderBoard(){
    button.innerHTML=content;
    button.renderedContent=content;
   }
-  const options=[flag?`${flag}旗，點一下驗旗`:'',thunder.has(position)?'雷擊預警格':'',
+  const options=[flag?`${flag}旗，${checkedFlag?'已確認是假旗':'點一下驗旗'}`:'',thunder.has(position)?'雷擊預警格':'',
    decoyPost?(game.decoy?'赤幘已掛上':'燒柱，可掛赤幘'):'',pin?'盾前牽制格':'',safe?'左側安全區':'',site?`${site.name} ${site.work}/${siteWork}${blockedSite?'，有敵軍':''}`:'',
    party?`${party.name}${party.carrier?'，跟隨護衛':''}`:'',actor?.shield?'大盾防守':'',threatened?'可能順風延燒':'',
-   axeRisk?'重斧危險格':'',moveTo?'可調位':'',cart?'糧車':ambush&&!game.ambushDone?'金色山口伏擊格':'',position===preview?'預覽位置':inTowerRange?'射程內':'',isCoverPost?'山口守位':'',douseTarget?'可滅火':fireActive?'著火，回合末扣 2 點生命':'',ready&&burning.includes(position)?'火攻預覽':fireRange?'可選為火攻中心':'',moveOrigin?(actor?'原本位置，已有友軍':'原本位置，可撤回'):'',actor&&actor===game.target?'已選為攻擊目標':'',canAttack?'可攻擊':canUseSkill?'可用絕招':skillRange?'絕招範圍':normalRange?'普攻範圍':'',moves.has(position)?'可移動':''];
+   axeRisk?'重斧危險格':'',moveTo?'可調位':'',cart?'糧車':ambush&&!game.ambushDone?'金色山口伏擊格':'',position===preview?'預覽位置':inTowerRange?'射程內':'',isCoverPost?'山口守位':'',douseTarget?'可滅火':fireActive?'著火，回合末扣 2 點生命':'',ready&&burning.includes(position)?'火攻預覽':fireRange?'可選為火攻中心':'',moveOrigin?(actor?'原本位置，已有友軍':'原本位置，可撤回'):'',actor&&actor===game.target?'已選為攻擊目標':'',canAttack?'可攻擊':canUseSkill?'可用絕招':skillRange?'絕招範圍':normalRange?'普攻範圍':'',mayMove?'可移動':''];
   const playerMp=actor?.side==='ally'?`，MP ${actor.mp}/${startingMp}`:'';
   const occupant=actor?`${actor.boss?(campaign?'敵軍主將 ':'山寨主將 '):''}${actor.name}生命 ${actor.hp}/${actor.maxHp}${actor.guard?'，有護盾':''}${playerMp}`:tower?`${towers[tower.type].name} ${tower.level} 級`:'';
   button.setAttribute('aria-label',[`第 ${Math.floor(position/columns)+1} 列第 ${position%columns+1} 格`,
@@ -2131,7 +2136,7 @@ const launch=new URLSearchParams(location.search);
 const launchMode=launch.get('mode')==='defense'?'defense':'tactics';
 const campaignLevel=Number(launch.get('campaign')),attempt=launch.get('attempt');
 if(parent!==window&&campaignLevel&&attempt){
- import('./campaign-variants.mjs?v=early-battle-choices-5').then(({CAMPAIGN_BATTLES})=>{
+ import('./campaign-variants.mjs?v=early-battle-choices-6').then(({CAMPAIGN_BATTLES})=>{
   const variant=CAMPAIGN_BATTLES[campaignLevel];
   if(variant?.mode===launchMode){
    campaign={...variant,level:campaignLevel,attempt};

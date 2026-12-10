@@ -1166,10 +1166,17 @@ test('Early fog tactics reveals three flags with no penalty for mistakes and sti
   const clouds = await m.frame.locator('.cell.mission-mist').count();
   expect(clouds).toBeGreaterThan(0);
 
+  await expect(m.cell(27)).toHaveAccessibleName(/山旗，點一下驗旗/);
+  await expect(m.cell(27)).not.toHaveClass(/\bmove\b/);
   await m.move(27); // Choosing the marked false flag costs neither blood nor a turn.
   await expect(m.intel).toContainText('山旗是假旗');
+  await expect(m.cell(27)).toHaveAccessibleName(/已確認是假旗.*可移動/);
   await expect(m.stats).toContainText('真旗 0/3');
   await expect(m.stats).toContainText('回合 1/9');
+  await expect(m.cell(18)).toHaveAccessibleName(/劉備生命 18\/18/);
+  await m.move(27);
+  await expect(m.cell(27)).toHaveAccessibleName(/劉備生命 18\/18/);
+  await m.move(18); // Undo the move to the checked flag and take the other route.
   await expect(m.cell(18)).toHaveAccessibleName(/劉備生命 18\/18/);
   await m.move(20);
   await expect(m.stats).toContainText('真旗 1/3');
