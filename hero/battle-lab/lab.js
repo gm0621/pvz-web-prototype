@@ -1009,8 +1009,9 @@ function springAmbush(){
 }
 function tacticsHint(unit){
  if(unit.spent)return `${unit.name}這回合已出手。可以換人或結束回合。`;
+ const rangeHint=game.siege||game.cargo?'紅框敵人可以攻擊。':'紅色準星是普攻射程。';
  return unit.movePath?`${unit.name}已移動。出手前可以撤回。`:
-  `已選${unit.name}。綠色虛線可走，紅色準星是普攻射程。`;
+  `已選${unit.name}。綠色虛線可走，${rangeHint}`;
 }
 function playTactics(position){
  const clicked=actorAt(position), selected=game.units[game.selected];
@@ -1653,6 +1654,7 @@ function renderBoard(){
  const convoyPosition=convoyRoute?.[convoy.step];
  const cargo=game.cargo, activeCargo=cargo&&cargo.delivered<cargo.batches;
  const siegeWithdrawal=!!game.siege?.withdraw;
+ const pinnedTurn=!!(game.siege||cargo);
  const closedChannel=activeCargo?closedCargoChannel(game.turn):-1;
  const cargoRoute=activeCargo&&!game.busy&&!game.ended?cargoNavigation():null;
  const cargoTarget=cargoRoute?.canSwitch&&(cargoRoute.closed||cargoRoute.forecast)?cargoRoute.target:-1;
@@ -1760,8 +1762,11 @@ function renderBoard(){
   const skillRange=ready&&aiming&&type!=='rock'&&(skill.guard?
    distance(unit.position,position)<=skill.reach:inRange(unit,position,skill.reach));
   const canAttack=normalRange&&enemy;
+  const attackBlocked=pinnedTurn&&canAttack&&actor.fortified;
   const canUseSkill=skillRange&&(skill.guard?actor?.side==='ally':enemy);
   button.classList.toggle('attack',canAttack);
+  button.classList.toggle('attack-blocked',!!attackBlocked);
+  button.classList.toggle('attack-range-empty',pinnedTurn&&normalRange&&!actor);
   const moveOrigin=ready&&game.order==='move'&&!game.target&&unit.movePath?.[0]===position;
   button.classList.toggle('move-origin',moveOrigin&&!actor);
   button.classList.toggle('attack-range',normalRange);
@@ -1850,7 +1855,7 @@ function renderBoard(){
    warning?`${warning.label}預警格`:'',seal?`${seal.name}${seal.broken?'已破':mission==='wind-duel'?'，張飛靠近可破陣':'，靠近可破陣'}`:'',sealed?(mission==='wind-duel'?'有黃旗陣':'有符障'):'',
    convoyExit?(supply?'收糧處':'鄉民安全處'):convoyRoute?.includes(position)?'護送路線':'',decoyPost?(game.decoy?'赤幘已掛上':'燒柱，可掛赤幘'):'',pin?'盾前牽制格':'',safe?'左側安全區':'',needsRetreat?'尚未撤回':'',site?`${site.name} ${site.work}/${siteWork}${siegeSite&&siteDone?'，已守穩':blockedSite?'，有敵軍':''}`:'',
    party?`${party.name}${party.carrier?'，跟隨護衛':''}`:'',actor?.shield?'大盾防守':'',threatened?'可能順風延燒':'',
-   axeRisk?'重斧危險格':'',moveTo?'可調位':'',cart?cartLabel:ambush&&!game.ambushDone?'金色山口伏擊格':'',position===preview?'預覽位置':inTowerRange?'射程內':'',isCoverPost?'山口守位':'',douseTarget?'可滅火':fireActive?'著火，回合末扣 2 點生命':'',ready&&burning.includes(position)?'火攻預覽':fireRange?'可選為火攻中心':'',moveOrigin?(actor?'原本位置，已有友軍':'原本位置，可撤回'):'',actor&&actor===game.target?'已選為攻擊目標':'',canAttack?'可攻擊':canUseSkill?'可用絕招':skillRange?'絕招範圍':normalRange?'普攻範圍':'',mayMove?'可移動':''];
+   axeRisk?'重斧危險格':'',moveTo?'可調位':'',cart?cartLabel:ambush&&!game.ambushDone?'金色山口伏擊格':'',position===preview?'預覽位置':inTowerRange?'射程內':'',isCoverPost?'山口守位':'',douseTarget?'可滅火':fireActive?'著火，回合末扣 2 點生命':'',ready&&burning.includes(position)?'火攻預覽':fireRange?'可選為火攻中心':'',moveOrigin?(actor?'原本位置，已有友軍':'原本位置，可撤回'):'',actor&&actor===game.target?'已選為攻擊目標':'',attackBlocked?'可查看攻擊預覽':canAttack?'可攻擊':canUseSkill?'可用絕招':skillRange?'絕招範圍':normalRange?'普攻範圍':'',mayMove?'可移動':''];
   const playerMp=actor?.side==='ally'?`，MP ${actor.mp}/${startingMp}`:'';
   const occupant=actor?`${actor.boss?(campaign?'敵軍主將 ':'山寨主將 '):''}${actor.name}生命 ${actor.hp}/${actor.maxHp}${actor.guard?'，有護盾':''}${playerMp}`:tower?`${towers[tower.type].name} ${tower.level} 級`:'';
   button.setAttribute('aria-label',[`第 ${Math.floor(position/columns)+1} 列第 ${position%columns+1} 格`,
@@ -2093,7 +2098,9 @@ function renderTacticsRoster(){
 }
 function renderTacticsCommand(){
  const wrapper=$('tactics-controls'), dialog=$('tactics-popup'), open=$('tactics-open');
+ const pinnedTurn=!!(game.cargo||game.siege);
  wrapper.hidden=game.mode!=='tactics'||game.ended;
+ $('tactics-hud').hidden=!pinnedTurn||wrapper.hidden;
  if(wrapper.hidden){
   if(dialog.open)dialog.close();
   return;
@@ -2107,6 +2114,10 @@ function renderTacticsCommand(){
  const attackButton=$('tactics-attack'), skillButton=$('tactics-skill'), cancel=$('tactics-cancel');
  const attackArmed=game.order==='attack', skillArmed=game.order==='skill', fireArmed=game.order==='fire', douseArmed=game.order==='douse';
  $('tactics-name').textContent=`${unit.name} · ${roles[unit.skill]}`;
+ if(pinnedTurn){
+  $('tactics-hud-name').textContent=unit.name;
+  $('tactics-skill-info').disabled=game.busy;
+ }
  $('tactics-hp').textContent=`${unit.hp}/${unit.maxHp}`;
  $('tactics-mp').textContent=`${unit.mp}/${startingMp}`;
  $('tactics-hp-bar').max=unit.maxHp;
@@ -2141,7 +2152,7 @@ function renderTacticsCommand(){
  cancel.disabled=game.busy;
  $('tactics-close').disabled=game.busy;
  const hint=$('tactics-hint');
- let text='綠色虛線可走，紅色準星是普攻射程。';
+ let text=pinnedTurn?'綠色虛線可走，紅框敵人可以攻擊。':'綠色虛線可走，紅色準星是普攻射程。';
  if(game.busy)text=game.enemyTurn?'敵軍行動中。':'正在出手或移動。';
  else if(unit.spent)text='這回合已出手。可換人或結束回合。';
  else if(game.target){
@@ -2157,10 +2168,13 @@ function renderTacticsCommand(){
   text=game.fireTarget===null?`點橘框選火攻中心。樹林多燒 2 點。${weatherHint}`:
    targets.length?`${targets.map(target=>`${target.name} −${fireDamage(target)} 生命`).join('、')}。按確認才出手。${weatherHint}`:'火勢內沒有敵軍。點別格重選。';
  }else if(skillArmed){
-  if(skill.guard)text=`${skill.detail}點施放或紫框友軍。`;
-  else text=skill.detail+(document.querySelector('.cell.skill-target')?'點紫框敵人。':'射程內沒有敵人。');
+  const detail=pinnedTurn?'':skill.detail;
+  if(skill.guard)text=`${detail}點「施放」或紫框友軍。`;
+  else text=detail+(document.querySelector('.cell.skill-target')?'點紫框敵人。':'射程內沒有敵人。');
  }else if(attackArmed){
-  text=document.querySelector('.cell.attack')?'紅色準星是射程。點紅框敵人出手。':'射程內沒有敵人。可取消後先移動。';
+  if(document.querySelector('.cell.attack:not(.attack-blocked)'))text=pinnedTurn?'點紅框敵人出手。':'紅色準星是射程。點紅框敵人出手。';
+  else if(document.querySelector('.cell.attack-blocked'))text='城牆擋住攻擊。可取消後先移動。';
+  else text='射程內沒有敵人。可取消後先移動。';
  }else if(game.undoNotice)text=game.undoNotice;
  else if(unit.mp<skill.cost)text=`MP 不足。每個新回合回復 ${mpRecovery} MP。`;
  else if(game.fires.has(unit.position))text='武將站在火格。可以滅火或移開，回合末火格會扣血。';
@@ -2398,6 +2412,7 @@ function addAction(id,label,callback,primary=false,container=$('tools')){
 }
 function setMode(mode){
  if($('tactics-help').open)$('tactics-help').close();
+ if($('tactics-skill-info-dialog').open)$('tactics-skill-info-dialog').close();
  if($('tactics-duel').open)$('tactics-duel').close();
  if($('defense-picker').open)$('defense-picker').close();
  pickerOpener=null;
@@ -2411,8 +2426,10 @@ function setMode(mode){
  $('cargo-status').hidden=!game.cargo;
  const pinnedTurn=!!(game.cargo||game.siege);
  document.body.toggleAttribute('data-pinned-turn',pinnedTurn);
+ $('tactics-footer').hidden=!pinnedTurn;
  if(pinnedTurn){
-  $('tactics-content').after($('tools'));
+  $('tactics-footer').append($('tools'));
+  $('tactics-hud-name').after($('tactics-hp').closest('.unit-vitals'));
   $('tactics-content').scrollTop=0;
   $('tactics-intel').setAttribute('role','status');
  }
@@ -2452,7 +2469,8 @@ function setMode(mode){
   $('tactics-weather-forecast').hidden=!!tacticsMission()&&tacticsMission()!=='rescue';
   $('tactics-duel-title').textContent=`${tacticsGoal()}前的單挑`;
   const terrainHelp=game.cargo?'<span>糧船認同一航道一格內的友艦。當前格或下一格有敵船時，糧船會停在原地。糧船只能換到開放的航道，換道時保留已走的格數。友艦仍可穿過封航格。</span>':'<span>山丘 · 遠攻傷害 +1</span><span>巨石 · 無法通行</span><span>樹林 · 移動耗 2，受到的傷害 −1</span><span>營帳 · 新回合回復 3 點生命</span>';
-  $('tactics-help-rules').innerHTML='<span>綠色虛線 可移動</span><span class="key-attack">紅色準星 普攻射程 · 紅框敵人可攻擊。格子有兩種標記時，既可走也在射程內。</span><span class="key-skill">紫格 絕招 · 紫框可選</span>'+terrainHelp+'<span>出手或結束回合前，可用「撤回移動」、右鍵、Esc 或藍框原位撤回。</span><span>近戰部隊每回合可反擊一次。絕招消耗 MP，每回合回復 2 MP。</span>' + (tacticsMission()?'':'<span>靠近守將後點他，可攻擊或邀他單挑。單挑用掉該回合行動。</span><span>曹操可用計策「火攻」。命中只傷敵軍，留下的火格在回合末會讓上方的友軍和敵軍都少 2 點生命。</span><span>火可能順風蔓延，樹林較容易燒起來；火也可能自行熄滅。雨天熄滅所有火，火攻傷害少 2 且不留火。</span><span>選武將，靠近火格時點「滅火」再點藍框，可選自身或相鄰一格，花一次行動。</span><span>掩護射擊 · 夏侯惇站在「守位」，夏侯淵留在他兩格內。敵軍靠近夏侯惇時，夏侯淵會對射程內、未貼身的敵軍補一箭。每個敵軍回合一次，不耗 MP。</span><span>第 3 回合敵軍援兵到場。</span>');
+  const attackHelp=pinnedTurn?'淡色準星標出普攻可及的空格，亮紅框標出可以打傷的敵人。':'紅色準星 普攻射程 · 紅框敵人可攻擊。格子有兩種標記時，既可走也在射程內。';
+  $('tactics-help-rules').innerHTML=`<span>綠色虛線 可移動</span><span class="key-attack">${attackHelp}</span>`+'<span class="key-skill">紫格 絕招 · 紫框可選</span>'+terrainHelp+'<span>出手或結束回合前，可用「撤回移動」、右鍵、Esc 或藍框原位撤回。</span><span>近戰部隊每回合可反擊一次。絕招消耗 MP，每回合回復 2 MP。</span>' + (tacticsMission()?'':'<span>靠近守將後點他，可攻擊或邀他單挑。單挑用掉該回合行動。</span><span>曹操可用計策「火攻」。命中只傷敵軍，留下的火格在回合末會讓上方的友軍和敵軍都少 2 點生命。</span><span>火可能順風蔓延，樹林較容易燒起來；火也可能自行熄滅。雨天熄滅所有火，火攻傷害少 2 且不留火。</span><span>選武將，靠近火格時點「滅火」再點藍框，可選自身或相鄰一格，花一次行動。</span><span>掩護射擊 · 夏侯惇站在「守位」，夏侯淵留在他兩格內。敵軍靠近夏侯惇時，夏侯淵會對射程內、未貼身的敵軍補一箭。每個敵軍回合一次，不耗 MP。</span><span>第 3 回合敵軍援兵到場。</span>');
   if(tacticsMission()==='rescue')$('tactics-help-rules').insertAdjacentHTML('beforeend',
    '<span>紅格正在燃燒，橘色框可能順風延燒。站在火上會扣血，下雨會滅火。靠近火格，按「滅火」後點藍框。</span>');
   if(tacticsMission()==='hazard-rescue')$('tactics-help-rules').insertAdjacentHTML('beforeend',
@@ -2492,6 +2510,13 @@ function setMode(mode){
 }
 
 $('tactics-weather').onclick=$('tactics-help-open').onclick=()=>$('tactics-help').showModal();
+$('tactics-skill-info').onclick=()=>{
+ const unit=game.units[game.selected], skill=skills[unit.skill];
+ $('tactics-skill-info-title').textContent=`${unit.name}・${skill.name}`;
+ $('tactics-skill-info-detail').textContent=skill.detail;
+ $('tactics-skill-info-cost').textContent=`消耗 ${skill.cost} MP`;
+ $('tactics-skill-info-dialog').showModal();
+};
 function switchTrial(mode){
  if(campaign)return;
  const url=new URL(location.href);
@@ -2531,7 +2556,7 @@ $('tactics-duel-block').onclick=()=>resolveDuel('block');
 $('tactics-duel-close').onclick=closeDuel;
 $('tactics-duel').addEventListener('cancel',event=>{event.preventDefault();closeDuel()});
 function cancelTacticsInput(keyboard=false,closeMenu=false){
- if(game.mode!=='tactics'||game.ended||$('tactics-help').open||game.duel)return false;
+ if(game.mode!=='tactics'||game.ended||$('tactics-help').open||$('tactics-skill-info-dialog').open||game.duel)return false;
  if(game.pendingMove){
   game.pendingMove.cancelled=true;
   tacticsMotion.clear();
@@ -2607,7 +2632,7 @@ const launch=new URLSearchParams(location.search);
 const launchMode=launch.get('mode')==='defense'?'defense':'tactics';
 const campaignLevel=Number(launch.get('campaign')),attempt=launch.get('attempt');
 if(parent!==window&&campaignLevel&&attempt){
- import('./campaign-variants.mjs?v=story-battle-choices-8').then(({CAMPAIGN_BATTLES})=>{
+ import('./campaign-variants.mjs?v=story-battle-choices-9').then(({CAMPAIGN_BATTLES})=>{
   const variant=CAMPAIGN_BATTLES[campaignLevel];
   if(variant?.mode===launchMode){
    campaign={...variant,level:campaignLevel,attempt};

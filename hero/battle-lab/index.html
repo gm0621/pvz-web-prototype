@@ -5,9 +5,9 @@
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <meta name="robots" content="noindex,nofollow">
  <title>英雄演義・戰場試玩</title>
- <link rel="stylesheet" href="./lab.css?v=story-battle-choices-8">
- <script defer src="./tactics-motion.js?v=story-battle-choices-8"></script>
- <script defer src="./lab.js?v=story-battle-choices-8"></script>
+ <link rel="stylesheet" href="./lab.css?v=story-battle-choices-9">
+ <script defer src="./tactics-motion.js?v=story-battle-choices-9"></script>
+ <script defer src="./lab.js?v=story-battle-choices-9"></script>
 </head>
 <body>
  <main>
@@ -112,6 +112,12 @@
     <div class="tools" id="tools"></div>
    </div>
    </div>
+   <div id="tactics-footer" hidden>
+    <div id="tactics-hud" role="group" aria-label="目前武將的血量與 MP" hidden>
+     <strong id="tactics-hud-name"></strong>
+     <button id="tactics-skill-info" type="button" aria-haspopup="dialog">技能說明</button>
+    </div>
+   </div>
    <p class="message" id="message" role="status"></p>
    <dialog id="defense-picker" class="defense-picker" aria-labelledby="defense-picker-title" aria-describedby="defense-picker-info">
     <header>
@@ -141,6 +147,14 @@
     <div id="tactics-help-rules" class="legend"></div>
     <h4>最新戰報</h4>
     <p id="tactics-help-report"></p>
+   </dialog>
+   <dialog id="tactics-skill-info-dialog" class="tactics-help" aria-labelledby="tactics-skill-info-title" aria-describedby="tactics-skill-info-detail tactics-skill-info-cost">
+    <header>
+     <h3 id="tactics-skill-info-title"></h3>
+     <form method="dialog"><button type="submit" autofocus>關閉</button></form>
+    </header>
+    <p id="tactics-skill-info-detail"></p>
+    <p id="tactics-skill-info-cost"></p>
    </dialog>
   </section>
  </main>

@@ -43,16 +43,42 @@ function boxesOverlap(first, second) {
 }
 
 async function fixedEndSlot(page, frame) {
-  const [button, board, clip, viewport] = await Promise.all([
+  const [button, board, clip, viewport, footer] = await Promise.all([
     action(frame, 'end').boundingBox(), frame.locator('#board').boundingBox(),
     frame.locator('#tactics-content').boundingBox(), page.locator('#variantFrame').boundingBox(),
+    frame.locator('#tactics-footer').boundingBox(),
   ]);
   expect(button.height).toBeGreaterThanOrEqual(44);
   const visibleBoard = { x: Math.max(board.x, clip.x), y: Math.max(board.y, clip.y) };
   visibleBoard.width = Math.max(0, Math.min(board.x + board.width, clip.x + clip.width) - visibleBoard.x);
   visibleBoard.height = Math.max(0, Math.min(board.y + board.height, clip.y + clip.height) - visibleBoard.y);
-  if (visibleBoard.width && visibleBoard.height) expect(boxesOverlap(button, visibleBoard)).toBe(false);
+  if (visibleBoard.width && visibleBoard.height) expect(boxesOverlap(footer, visibleBoard)).toBe(false);
   return { x: button.x - viewport.x, y: button.y - viewport.y };
+}
+
+async function attackCues(cell) {
+  return cell.evaluate(node => {
+    const cross = getComputedStyle(node, '::before');
+    const frame = getComputedStyle(node, '::after');
+    const [r, g, b] = (frame.borderTopColor.match(/\d+/g) || []).map(Number);
+    return {
+      crossVisible: cross.content !== 'none' && cross.display !== 'none' && cross.visibility !== 'hidden' && Number(cross.opacity) > 0,
+      crossOpacity: Number(cross.opacity),
+      redFrame: frame.content !== 'none' && frame.borderTopStyle !== 'none' &&
+        parseFloat(frame.borderTopWidth) >= 2 && r > g * 1.18 && r > b * 1.18,
+    };
+  });
+}
+
+async function expectAttackCues(enemy, empty) {
+  await expect(enemy).toHaveClass(/\battack\b/);
+  await expect(enemy).not.toHaveClass(/attack-blocked/);
+  expect((await attackCues(enemy)).redFrame).toBe(true);
+  await expect(empty).toHaveClass(/attack-range-empty/);
+  const cues = await attackCues(empty);
+  expect(cues.crossVisible).toBe(true);
+  expect(cues.crossOpacity).toBeLessThan(0.65);
+  expect(cues.redFrame).toBe(false);
 }
 
 async function leaveExperience(page) {
@@ -720,6 +746,7 @@ for (const first of ['攻城前陣', '側翼陣地']) {
     await expect(claim).toBeDisabled();
     await press(cell(20));
     await expect(claim).toBeDisabled();
+    await expectAttackCues(cell(21), cell(12));
     await attack(21);
     await select('蜀軍弓隊');
     await press(cell(19));
@@ -774,6 +801,10 @@ for (const first of ['攻城前陣', '側翼陣地']) {
     await content.evaluate(section => { section.scrollTop = 0; });
     await select('蜀軍弓隊');
     await press(cell(28));
+    await expect(cell(28).locator('.siege-retreat-ring')).toBeVisible();
+    await expect(cell(31)).toHaveClass(/\battack-blocked\b/);
+    expect((await attackCues(cell(31))).redFrame).toBe(false);
+    await expect(cell(31).locator('.siege-wall-shield')).toBeVisible();
     await press(cell(31));
     await expect(frame.locator('#tactics-hint')).toContainText('−0 生命（城牆擋住）');
     await press(frame.locator('#tactics-attack'));
@@ -975,6 +1006,18 @@ test('Story choice Yizhou previews the channel switch and leaves the end-turn sl
   await expect(target).toHaveCount(1);
   await expect(cell(25)).toHaveClass(/cargo-switch-target/);
   await expect(cell(25)).toHaveAccessibleName(/換道目的格/);
+  await press(frame.locator('#roster').getByRole('button', { name: '晉軍弓船', exact: true }));
+  await child.evaluate(() => {
+    game.units[2].position = cellAt(0, 4);
+    render();
+  });
+  await expectAttackCues(cell(13), cell(12));
+  await expect(cell(25)).toHaveClass(/cargo-switch-target/);
+  expect((await attackCues(cell(25))).crossVisible).toBe(false);
+  await child.evaluate(() => {
+    game.units[2].position = cellAt(1, 3);
+    render();
+  });
   await child.evaluate(() => {
     game.units[0].position = cellAt(0,1);
     render();
@@ -1038,6 +1081,79 @@ test('Story choice Yizhou previews the channel switch and leaves the end-turn sl
   await expect(frame.locator('#cargo-distance')).toHaveText('1／4 格');
   await expect(target).toHaveCount(0);
 });
+
+for (const stage of [
+  { level: 99, title: 'Chencang', location: '陳倉糧盡', variant: '戰棋攻城再撤',
+    initialHp: '24/24', hero: '諸葛亮', hp: '24/24', skill: '護住撤路', detail: /首擊少 5 點/, ally: '蜀軍弓隊', allyHp: '22/22' },
+  { level: 140, title: 'Yizhou', location: '益州備舟', variant: '水戰戰棋運糧',
+    initialHp: '28/28', hero: '晉軍弓船', hp: '22/22', skill: '連弩齊射', detail: /射程 4 格.*傷害 7/, target: 13, ally: '王濬', allyHp: '28/28' },
+]) {
+  test(`Story choice ${stage.title} keeps vitals visible and explains skills without spending MP`, async ({ page }, info) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openCampaign(page, stage.level);
+    const frame = await openVariant(page, stage.variant, stage.location);
+    const press = target => tapOrClick(info, target);
+    const select = name => press(frame.locator('#roster').getByRole('button', { name, exact: true }));
+    const hud = frame.locator('#tactics-hud');
+    const hudName = hud.locator('#tactics-hud-name');
+    const hp = hud.locator('#tactics-hp');
+    const mp = hud.locator('#tactics-mp');
+    const content = frame.locator('#tactics-content');
+    const popup = frame.locator('#tactics-popup');
+    const skill = frame.locator('#tactics-skill');
+    const skillInfo = frame.locator('#tactics-footer #tactics-skill-info');
+    const dialog = frame.locator('#tactics-skill-info-dialog');
+    const closeInfo = dialog.getByRole('button', { name: '關閉', exact: true });
+
+    await expect(hud).toBeInViewport();
+    await expect(hp).toHaveText(stage.initialHp);
+    await expect(mp).toHaveText('10/10');
+    const initialSlot = await fixedEndSlot(page, frame);
+    await content.evaluate(section => { section.scrollTop = section.scrollHeight; });
+    await expect(hud).toBeInViewport();
+    await expect(hud.locator('#tactics-hp-bar')).toBeInViewport({ ratio: 0.95 });
+    await expect(hud.locator('#tactics-mp-bar')).toBeInViewport({ ratio: 0.95 });
+    await expect(skillInfo).toBeInViewport();
+    expect(await fixedEndSlot(page, frame)).toEqual(initialSlot);
+    await select(stage.hero);
+    await expect(hudName).toHaveText(stage.hero);
+    await expect(hp).toHaveText(stage.hp);
+    await press(frame.locator('#tactics-close'));
+    await expect(popup).toBeHidden();
+    await expect(hud).toBeInViewport();
+    await expect(hud.locator('#tactics-hp-bar')).toBeInViewport({ ratio: 0.95 });
+    await expect(hud.locator('#tactics-mp-bar')).toBeInViewport({ ratio: 0.95 });
+    await expect(hp).toHaveText(stage.hp);
+    await expect(mp).toHaveText('10/10');
+    await press(skillInfo);
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('#tactics-skill-info-title')).toContainText(stage.hero);
+    await expect(dialog.locator('#tactics-skill-info-title')).toContainText(stage.skill);
+    await expect(dialog.locator('#tactics-skill-info-detail')).toHaveText(stage.detail);
+    await expect(dialog.locator('#tactics-skill-info-cost')).toHaveText(/消耗\s*4\s*MP/);
+    await press(closeInfo);
+    await expect(dialog).toBeHidden();
+    await expect(popup).toBeHidden();
+    await expect(mp).toHaveText('10/10');
+
+    await press(frame.locator('#tactics-open'));
+    await press(skill);
+    await expect(skill).toHaveAttribute('aria-pressed', 'true');
+    await press(skillInfo);
+    await expect(dialog).toBeVisible();
+    await press(closeInfo);
+    await expect(skill).toHaveAttribute('aria-pressed', 'true');
+    await expect(mp).toHaveText('10/10');
+    await press(stage.target ? frame.locator('.cell').nth(stage.target) : skill);
+    await expect(mp).toHaveText('6/10');
+    await expect(hud).toBeInViewport();
+    await select(stage.ally);
+    await expect(hudName).toHaveText(stage.ally);
+    await expect(hp).toHaveText(stage.allyHp);
+    await expect(mp).toHaveText('10/10');
+    expect(await fixedEndSlot(page, frame)).toEqual(initialSlot);
+  });
+}
 
 for (const stage of storyBattleChoices) {
   test(`Story choice ${stage.title} can return to the original formation and replay without a second reward`, async ({ page }, info) => {
