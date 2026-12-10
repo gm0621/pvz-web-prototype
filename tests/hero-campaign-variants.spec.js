@@ -858,7 +858,10 @@ const earlyTacticalMissions = {
   11: { chapter: 3, title: '雨夜護鄉民', variant: '雨夜護送戰棋', next: '迷霧尋陣眼' },
   12: { chapter: 3, title: '迷霧尋陣眼', variant: '迷霧戰棋找真旗', next: '青龍破風雨' },
   13: { chapter: 3, title: '青龍破風雨', variant: '青龍破陣戰棋', next: '黃旗再起' },
+  15: { chapter: 3, title: '燕人震黃旗', variant: '燕人破陣戰棋', next: '風雨後的誓言' },
   16: { chapter: 3, title: '風雨後的誓言', variant: '避險撤離戰棋', next: '帝都風變' },
+  17: { chapter: 4, title: '帝都風變', variant: '使者接應戰棋', next: '酸棗會盟' },
+  18: { chapter: 4, title: '酸棗會盟', variant: '三批軍糧護送戰棋', next: '汴水撤軍' },
   19: { chapter: 4, title: '汴水撤軍', variant: '戰棋撤出汴水', next: '梁東突圍' },
   20: { chapter: 4, title: '梁東突圍', variant: '戰棋赤幘誘敵', next: '陽人破敵' },
   22: { chapter: 4, title: '洛陽餘燼', variant: '整備守洛陽', next: '東郡來信' },
@@ -1059,7 +1062,7 @@ for (const [number, stage] of Object.entries(earlyTacticalMissions)) {
     await expect(page.locator('#storyVariant')).toBeFocused();
     await expect(page.locator('#storySkip')).toHaveText('原版列陣');
     await press(page.locator('#storySkip'));
-    if (level === 19) await press(page.locator('#deploymentStart'));
+    if (level >= 17 && level <= 19) await press(page.locator('#deploymentStart'));
     await expect(page.locator('#battle')).toBeVisible();
     await expect(page.locator('#variantBattle')).toBeHidden();
 
@@ -1079,11 +1082,20 @@ for (const [number, stage] of Object.entries(earlyTacticalMissions)) {
           for (const party of game.civilians) party.safe = true;
           break;
         case 'rain-escort':
+        case 'supply':
           game.convoy.group = game.convoy.routes.length;
+          if (tacticsMission() === 'supply') {
+            for (const unit of game.units.filter(unit => unit.side === 'enemy')) unit.hp = 0;
+          }
           break;
         case 'barrier':
+        case 'wind-duel':
           for (const seal of game.seals) seal.broken = true;
           game.units.find(unit => unit.boss).hp = 0;
+          break;
+        case 'dispatch':
+          for (const party of game.civilians) party.safe = true;
+          for (const unit of game.units.filter(unit => unit.side === 'enemy')) unit.hp = 0;
           break;
         case 'hazard-rescue':
           for (const party of game.civilians) party.safe = true;
@@ -1114,7 +1126,7 @@ for (const [number, stage] of Object.entries(earlyTacticalMissions)) {
     await assertNextStory(page, stage.next);
     await page.reload();
     const expectedGrowth = { ...fixture.heroGrowth };
-    if (level === 19) expectedGrowth.xiahoudun = { ...fixture.heroGrowth.xiahoudun, xp: 110 };
+    if (level >= 17 && level <= 19) expectedGrowth.xiahoudun = { ...fixture.heroGrowth.xiahoudun, xp: 110 };
     expect(await savedProgress(page)).toMatchObject({ ...fixture, heroGrowth: expectedGrowth });
   });
 }
@@ -1362,6 +1374,175 @@ test('Early Oath evacuates around fire and rockfall and waits for all three brot
   await m.move(41);
   await m.turn();
   await expect(m.stats).toContainText('撤回 3/3');
+  await m.settle();
+});
+
+test('Early Yan Warrior breaks both flags with Zhang Fei and defeats Zhang Liang in a duel', async ({ page }, info) => {
+  const m = await openEarlyTacticalMission(page, info, 15);
+  const duel = m.frame.locator('#tactics-duel-open');
+  const flag = action(m.frame, 'mission');
+  await expect(m.cell(39)).toHaveAccessibleName(/張梁生命 26\/26.*有黃旗陣/);
+  await expect(m.cell(29)).toHaveAccessibleName(/旋風預警格/);
+  await expect(m.frame.locator('#tactics-hazard')).toContainText('張梁抬刀呼風');
+  await m.select('張飛');
+  await m.work();
+  await expect(m.stats).toContainText('黃旗 1/2');
+  await m.select('劉備');
+  await m.move(20);
+  await m.select('關羽');
+  await m.move(29);
+  await expect(flag).toBeDisabled();
+  await m.turn();
+  await expect(m.frame.locator('#message')).toContainText('旋風落在預警格，波及關羽');
+  await m.select('劉備');
+  await m.strike(12);
+  await m.select('關羽');
+  await m.move(30);
+  await m.strike(38);
+  await m.select('張飛');
+  await m.move(45);
+  await m.work();
+  await expect(m.stats).toContainText('黃旗 2/2');
+  await expect(m.intel).toContainText('張梁收招');
+  await m.turn();
+  await m.select('張飛');
+  await m.move(38);
+  await m.move(39);
+  await expect(duel).toBeHidden();
+  await m.skill(39);
+  await expect(m.cell(39)).toHaveAccessibleName(/張梁生命 20\/26/);
+  await m.turn();
+  await m.select('張飛');
+  await m.move(39);
+  await expect(m.frame.locator('#tactics-hint')).toContainText('收招多打 2 點');
+  await m.press(duel);
+  await expect(m.frame.locator('#tactics-duel-cue')).toContainText('環刀');
+  await m.press(m.frame.locator('#tactics-duel-block'));
+  await m.press(m.frame.locator('#tactics-duel-strike'));
+  await m.press(m.frame.locator('#tactics-duel-block'));
+  await expect(m.frame.locator('#tactics-duel-cue')).toContainText('張梁收兵退走');
+  await expect(action(m.frame, 'report')).toBeHidden();
+  await m.press(m.frame.locator('#tactics-duel-close'));
+  await m.settle();
+});
+
+test('Early Chenliu brings three messengers into camp and clears the remaining pursuers', async ({ page }, info) => {
+  const m = await openEarlyTacticalMission(page, info, 17);
+  await expect(m.cell(12)).toHaveAccessibleName(/上路使者/);
+  await expect(m.cell(28)).toHaveAccessibleName(/中路使者/);
+  await expect(m.cell(43)).toHaveAccessibleName(/下路使者/);
+  await m.select('曹洪');
+  await m.work();
+  await m.select('曹操');
+  await m.move(20);
+  await m.work();
+  await m.select('夏侯惇');
+  await m.move(27);
+  await m.work();
+  await m.turn();
+  await expect(m.stats).toContainText('使者 0/3');
+  await m.select('曹操');
+  await m.move(17);
+  await m.select('夏侯惇');
+  await m.move(25);
+  await m.select('曹洪');
+  await m.move(41);
+  await m.turn();
+  await expect(m.stats).toContainText('使者 3/3');
+  await expect(m.intel).toContainText('清退餘兵');
+  await expect(action(m.frame, 'report')).toBeHidden();
+  await m.select('曹操');
+  await m.move(18);
+  await m.strike(19);
+  await m.select('夏侯惇');
+  await m.move(26);
+  await m.skill(27);
+  await m.select('曹洪');
+  await m.move(42);
+  await m.strike(43);
+  await m.turn();
+  await m.settle();
+});
+
+test('Early Suanzao dispatches three carts separately and preserves each cart position when the guard leaves', async ({ page }, info) => {
+  const m = await openEarlyTacticalMission(page, info, 18);
+  await expect(m.cell(18)).toHaveAccessibleName(/第 1 批糧車，待發/);
+  await m.select('曹操');
+  await m.work();
+  await m.select('夏侯惇');
+  await m.move(28);
+  await m.select('曹洪');
+  await m.move(44);
+  await m.turn();
+  await m.select('曹操');
+  await m.move(20);
+  await m.strike(12);
+  await m.select('夏侯惇');
+  await m.move(29);
+  await m.skill(30);
+  await m.select('曹洪');
+  await m.strike(45);
+  await m.turn();
+  await m.select('曹操');
+  await m.move(22);
+  await m.turn();
+  await expect(m.cell(20)).toHaveAccessibleName(/第 1 批糧車/);
+  await expect(m.intel).toContainText('糧車等護衛');
+  await m.move(21);
+  await m.turn();
+  await expect(m.stats).toContainText('軍糧 1/3');
+
+  for (const [group, name, start, send, first, away, last, finish] of [
+    [2, '夏侯惇', 26, 27, 27, 24, 28, 29],
+    [3, '曹洪', 42, 42, 43, 40, 44, 45],
+  ]) {
+    await expect(m.cell(start)).toHaveAccessibleName(new RegExp(`第 ${group} 批糧車，待發`));
+    await expect(action(m.frame, 'report')).toBeHidden();
+    await m.select(name);
+    await m.move(send);
+    await m.work();
+    await m.turn();
+    await m.move(away);
+    await m.turn();
+    await expect(m.cell(first)).toHaveAccessibleName(new RegExp(`第 ${group} 批糧車`));
+    await expect(m.intel).toContainText('糧車等護衛');
+    await m.move(first);
+    await m.turn();
+    await expect(m.cell(last)).toHaveAccessibleName(new RegExp(`第 ${group} 批糧車`));
+    await m.move(finish);
+    await m.turn();
+    await expect(m.stats).toContainText(`軍糧 ${group}/3`);
+  }
+  await m.settle();
+});
+
+test('Early Suanzao waits for orders before a cart moves and waits for the last enemy after delivery', async ({ page }, info) => {
+  const m = await openEarlyTacticalMission(page, info, 18);
+  const child = page.frames().find(frame => frame.url().includes('campaign=18'));
+  await child.evaluate(() => {
+    // Keep one isolated pursuer alive so the two settlement conditions can be tested separately.
+    const [pursuer, ...others] = game.units.filter(unit => unit.side === 'enemy');
+    for (const unit of others) unit.hp = 0;
+    Object.assign(pursuer, { position: cellAt(0, 0), hp: 1, walk: 0 });
+    render();
+  });
+  await m.turn();
+  await expect(m.cell(18)).toHaveAccessibleName(/第 1 批糧車，待發/);
+  await expect(m.stats).toContainText('軍糧 0/3');
+
+  await child.evaluate(() => {
+    Object.assign(game.convoy, { group: 2, step: 2, launched: true });
+    game.units.find(unit => unit.skill === 'caohong').position = cellAt(4, 5);
+    render();
+  });
+  await m.turn();
+  await expect(m.stats).toContainText('軍糧 3/3');
+  await expect(m.stats).toContainText('敵軍 1');
+  await expect(m.intel).toContainText('清退餘兵');
+  await expect(action(m.frame, 'report')).toBeHidden();
+  await m.select('曹操');
+  await m.move(8);
+  await m.strike(0);
   await m.settle();
 });
 

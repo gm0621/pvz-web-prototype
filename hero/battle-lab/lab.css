@@ -709,6 +709,7 @@ body[data-battle=tactics] .cell.mission-seal{border-color:#f9ce80}
 .escort-army i{width:95%;height:95%;background:center/contain no-repeat}
 .escort-army[data-mark="董"] i{background-image:url('../assets/portraits/expressions/080.webp');border-radius:50%}
 .escort-army[data-mark="官"] i{background:url('../assets/factions/dong.png') 0 100%/300% 300%}
+.escort-army[data-mark="使"] i{background:url('../assets/factions/cao.png') 0 100%/300% 300%}
 .escort-army b{
  position:absolute;right:0;bottom:-3px;background:#234556;border:1px solid #85bdcd;color:#dff4fa;
  border-radius:3px;font-size:.57rem;line-height:1.1;padding:1px 2px;

@@ -1,4 +1,5 @@
 const peachHeroes = { liubei: 'liubei', guanyu: 'guanyu', zhangfei: 'zhangfei' };
+const caoHeroes = { cao: 'caocao', dun: 'xiahoudun', caohong: 'caohong' };
 
 export const CAMPAIGN_BATTLES = {
   2: {
@@ -146,6 +147,24 @@ export const CAMPAIGN_BATTLES = {
       ],
     },
   },
+  15: {
+    mode: 'tactics',
+    label: '燕人破陣戰棋',
+    title: '燕人震黃旗',
+    scene: 'mountain-front.jpg',
+    goal: '黃旗前陣',
+    heroes: peachHeroes,
+    tactics: {
+      mission: 'wind-duel',
+      turns: 11,
+      objective: '讓張飛靠近兩面黃旗按「破陣」。看到風格先避開，張梁收招後容易受傷。打到六成血，再讓張飛同列近身單挑。',
+      squad: [['liubei', 2, 2], ['guanyu', 2, 3], ['zhangfei', 2, 5]],
+      foes: [['zhangliang', 7, 4], ['yellow', 6, 1], ['yellow', 7, 5]],
+      seals: [['下路黃旗', 3, 5], ['山腰黃旗', 5, 4]],
+      hazards: [['wind', [[4, 3], [5, 3], [6, 3]]], null,
+        ['wind', [[5, 5], [6, 5], [7, 5]]], null],
+    },
+  },
   16: {
     mode: 'tactics',
     label: '避險撤離戰棋',
@@ -163,12 +182,42 @@ export const CAMPAIGN_BATTLES = {
         ['flame', [[4, 5], [5, 4]]], ['rock', [[3, 4], [3, 5]]]],
     },
   },
+  17: {
+    mode: 'tactics',
+    label: '使者接應戰棋',
+    title: '帝都風變',
+    scene: 'supply-road.jpg',
+    heroes: caoHeroes,
+    tactics: {
+      mission: 'dispatch',
+      turns: 11,
+      objective: '靠近上、中、下路的使者按「接應」，可自行決定順序。三隊都回到左側綠格，並清退追兵，才算完成。',
+      squad: [['cao', 2, 2], ['dun', 2, 3], ['caohong', 2, 5]],
+      foes: [['dong', 6, 1], ['dong', 7, 3], ['dong', 7, 5]],
+      rescueParties: [['上路使者', '使', 4, 1], ['中路使者', '使', 4, 3], ['下路使者', '使', 3, 5]],
+    },
+  },
+  18: {
+    mode: 'tactics',
+    label: '三批軍糧護送戰棋',
+    title: '酸棗會盟',
+    scene: 'enemy-camp.jpg',
+    heroes: caoHeroes,
+    tactics: {
+      mission: 'supply',
+      turns: 16,
+      objective: '派武將到糧車一格內，再按「發送糧車」。護衛離開或敵兵靠近，糧車會停在原格。三批都到營地後，再清退餘兵。',
+      squad: [['cao', 1, 2], ['dun', 1, 3], ['caohong', 1, 5]],
+      foes: [['dong', 6, 1], ['dong', 7, 4], ['dong', 7, 5]],
+      escortRoutes: [[2, 2, 5], [3, 2, 5], [5, 2, 5]],
+    },
+  },
   19: {
     mode: 'tactics',
     label: '戰棋撤出汴水',
     title: '汴水撤軍',
     scene: 'supply-road.jpg',
-    heroes: { cao: 'caocao', dun: 'xiahoudun', caohong: 'caohong' },
+    heroes: caoHeroes,
     tactics: {
       mission: 'retreat',
       objective: '第三回合接應到場。讓曹操、曹洪和還在場的隊友一起退回左側綠格，再按「結束回合」。',

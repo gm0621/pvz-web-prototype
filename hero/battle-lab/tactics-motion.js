@@ -25,6 +25,7 @@ const tacticsMotion = (() => {
   huaxiong:{src:'../assets/factions/dong.png',row:1,rows:3,frames:[0,1,2],faces:1},
   zhangjiao:{src:'../assets/attacks/zhang-jiao.png',row:0,rows:1,frames:[0,1,2],faces:1},
   zhangbao:{src:'../assets/attacks/zhang-bao.png',row:0,rows:1,frames:[0,1,2],faces:1},
+  zhangliang:{src:'../assets/attacks/zhang-liang.png',row:0,rows:1,frames:[0,1,2],faces:1},
   zumao:{src:raiders,row:0,rows:2,frames:[2,0,1],faces:-1},
   raider:{src:raiders,row:0,rows:2,frames:[2,0,1],faces:-1},
   shield:{src:raiders,row:1,rows:2,frames:[2,0,1],faces:-1},
