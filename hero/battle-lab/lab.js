@@ -1650,6 +1650,7 @@ function renderBoard(){
  const convoyRoute=convoy?.routes[convoy.group];
  const convoyPosition=convoyRoute?.[convoy.step];
  const cargo=game.cargo, activeCargo=cargo&&cargo.delivered<cargo.batches;
+ const siegeWithdrawal=!!game.siege?.withdraw;
  const closedChannel=activeCargo?closedCargoChannel(game.turn):-1;
  const cargoRoute=activeCargo&&!game.busy&&!game.ended?cargoNavigation():null;
  const cargoTarget=cargoRoute&&!cargoRoute.blocked&&(cargoRoute.closed||cargoRoute.forecast)?cargoRoute.target:-1;
@@ -1788,8 +1789,12 @@ function renderBoard(){
   const cart=(escort&&position===escortRoad[game.cart])||(supply&&position===convoyPosition);
   const supplyRoad=escort&&escortRoad.includes(position);
   const ambush=mission==='ambush'&&position===ambushTile;
-  const safe=(game.siege?.withdraw||['rescue','thunder-rescue','hazard-rescue','dispatch','retreat','rear-guard','jigu-retreat','decoy'].includes(mission))&&safeZone(position);
+  const safe=(siegeWithdrawal||['rescue','thunder-rescue','hazard-rescue','dispatch','retreat','rear-guard','jigu-retreat','decoy'].includes(mission))&&safeZone(position);
+  const needsRetreat=siegeWithdrawal&&actor?.side==='ally'&&!safe;
+  const siegeExit=siegeWithdrawal&&position===0;
   const site=tactics?game.sites?.find(site=>site.position===position):null;
+  const siteDone=site?.work===siteWork;
+  const siegeSite=!!(game.siege&&site);
   const blockedSite=site&&site.work<siteWork&&siteThreat(position);
   const party=!supply&&position===convoyPosition?{name:`第 ${convoy.group+1} 隊鄉民`}:
    tactics?game.civilians?.find(p=>!p.safe&&(p.carrier?.position??p.position)===position):null;
@@ -1798,8 +1803,10 @@ function renderBoard(){
   const pin=!!shieldBearer&&position===shieldBearer.position-1;
   button.classList.toggle('mission-pin',pin);
   button.classList.toggle('mission-safe',safe);
+  button.classList.toggle('siege-needs-retreat',needsRetreat);
   button.classList.toggle('mission-fire-risk',threatened);
   button.classList.toggle('mission-site',!!site);
+  button.classList.toggle('siege-site',siegeSite);
   button.classList.toggle('mission-site-blocked',!!blockedSite);
   button.classList.toggle('escort-road',supplyRoad);
   button.classList.toggle('ambush-tile',ambush&&!game.ambushDone);
@@ -1822,12 +1829,15 @@ function renderBoard(){
    (ambush&&!game.ambushDone?'<span class="ambush-marker" aria-hidden="true">伏擊</span>':'')+
    (fireActive?'<span class="fire-badge" aria-hidden="true"></span>':'')+
    (isCoverPost?'<span class="cover-post" aria-hidden="true">守位</span>':'')+
-   (safe&&!actor?'<span class="mission-safe-mark" aria-hidden="true">←</span>':'')+
+   (siegeExit?'<span class="siege-exit-label" aria-hidden="true">撤離區</span>':safe&&!actor?'<span class="mission-safe-mark" aria-hidden="true">←</span>':'')+
+   (needsRetreat?'<span class="siege-retreat-ring" aria-hidden="true"></span>':'')+
+   (actor?.fortified?'<span class="siege-wall-shield" aria-hidden="true">擋</span>':'')+
    (actor?.shield?'<span class="mission-mark" aria-hidden="true">大盾</span>':'')+
    (pin?'<span class="mission-mark" aria-hidden="true">牽制</span>':'')+
    (party?.mark?`<span class="escort-army${party.carrier?' following':''}" data-mark="${party.mark}" aria-hidden="true"><i></i><b>${party.mark}</b></span>`:
     party?`<img class="mission-civilians${party.carrier?' following':''}" src="../assets/villager-escort.webp" alt="">`:'')+
-   (site?`<span class="mission-mark${site.work===siteWork?' site-done':''}" aria-hidden="true">${site.mark} ${site.work}/${siteWork}</span>`:'');
+   (siegeSite?`<span class="siege-flag" data-state="${siteDone?'done':'ready'}" aria-hidden="true"><i></i><b>${site.mark}</b><small>${siteDone?'✓':`${site.work}/${siteWork}`}</small></span>`:
+    site?`<span class="mission-mark${siteDone?' site-done':''}" aria-hidden="true">${site.mark} ${site.work}/${siteWork}</span>`:'');
   if(button.renderedContent!==content){
    button.innerHTML=content;
    button.renderedContent=content;
@@ -1836,7 +1846,7 @@ function renderBoard(){
   const options=[ridge?(tactics?'金色高地':'金色崖台，箭塔與破甲弩射程加 1 格'):'',rearPost?`${game.rearGuard?'典韋':'趙雲'}的金色守位`:'',flag?`${flag}旗，${checkedFlag?'已確認是假旗':'點一下驗旗'}`:'',thunder.has(position)?'雷擊預警格':'',
    channelTile?`${cargo.channels[channel][1]}${channel===closedChannel?'，封航':''}`:'',dock?'備舟碼頭':'',position===cargoTarget?'換道目的格':'',cargoHere?`第 ${cargo.delivered+1} 批糧船`:'',actor?.fortified?'城牆擋住攻擊':'',
    warning?`${warning.label}預警格`:'',seal?`${seal.name}${seal.broken?'已破':mission==='wind-duel'?'，張飛靠近可破陣':'，靠近可破陣'}`:'',sealed?(mission==='wind-duel'?'有黃旗陣':'有符障'):'',
-   convoyExit?(supply?'收糧處':'鄉民安全處'):convoyRoute?.includes(position)?'護送路線':'',decoyPost?(game.decoy?'赤幘已掛上':'燒柱，可掛赤幘'):'',pin?'盾前牽制格':'',safe?'左側安全區':'',site?`${site.name} ${site.work}/${siteWork}${blockedSite?'，有敵軍':''}`:'',
+   convoyExit?(supply?'收糧處':'鄉民安全處'):convoyRoute?.includes(position)?'護送路線':'',decoyPost?(game.decoy?'赤幘已掛上':'燒柱，可掛赤幘'):'',pin?'盾前牽制格':'',safe?'左側安全區':'',needsRetreat?'尚未撤回':'',site?`${site.name} ${site.work}/${siteWork}${siegeSite&&siteDone?'，已守穩':blockedSite?'，有敵軍':''}`:'',
    party?`${party.name}${party.carrier?'，跟隨護衛':''}`:'',actor?.shield?'大盾防守':'',threatened?'可能順風延燒':'',
    axeRisk?'重斧危險格':'',moveTo?'可調位':'',cart?cartLabel:ambush&&!game.ambushDone?'金色山口伏擊格':'',position===preview?'預覽位置':inTowerRange?'射程內':'',isCoverPost?'山口守位':'',douseTarget?'可滅火':fireActive?'著火，回合末扣 2 點生命':'',ready&&burning.includes(position)?'火攻預覽':fireRange?'可選為火攻中心':'',moveOrigin?(actor?'原本位置，已有友軍':'原本位置，可撤回'):'',actor&&actor===game.target?'已選為攻擊目標':'',canAttack?'可攻擊':canUseSkill?'可用絕招':skillRange?'絕招範圍':normalRange?'普攻範圍':'',mayMove?'可移動':''];
   const playerMp=actor?.side==='ally'?`，MP ${actor.mp}/${startingMp}`:'';
@@ -1942,7 +1952,8 @@ function renderStats(){
  if(game.sites)stats.push([game.siege?'陣地':'整備',`${game.sites.filter(site=>site.work===siteWork).length}/${game.sites.length}`]);
  if(game.siege?.withdraw||['retreat','decoy','hazard-rescue'].includes(tacticsMission())){
   const allies=game.units.filter(unit=>unit.side==='ally'&&unit.hp>0);
-  stats.push(['撤回',`${allies.filter(unit=>safeZone(unit.position)).length}/${allies.length}`]);
+  const count=`${allies.filter(unit=>safeZone(unit.position)).length}/${allies.length}`;
+  stats.push(game.siege?['已撤回',`${count} 隊`]:['撤回',count]);
  }
  const html=stats.map(([label,value,route])=>`<span${route===undefined?'':` data-approach="${route}"`}>${label} <b>${value}</b></span>`).join('');
  if($('stats').innerHTML!==html)$('stats').innerHTML=html;
@@ -2396,9 +2407,11 @@ function setMode(mode){
  document.body.dataset.battle=mode;
  document.body.classList.remove('tactics-rain');
  $('cargo-status').hidden=!game.cargo;
- if(game.cargo){
-  $('cargo-content').after($('tools'));
-  $('cargo-content').scrollTop=0;
+ const pinnedTurn=!!(game.cargo||game.siege);
+ document.body.toggleAttribute('data-pinned-turn',pinnedTurn);
+ if(pinnedTurn){
+  $('tactics-content').after($('tools'));
+  $('tactics-content').scrollTop=0;
   $('tactics-intel').setAttribute('role','status');
  }
  const routeLegend=$('defense-routes'), approaches=campaign?.defense?.approaches;
@@ -2442,6 +2455,8 @@ function setMode(mode){
    '<span>紅格正在燃燒，橘色框可能順風延燒。站在火上會扣血，下雨會滅火。靠近火格，按「滅火」後點藍框。</span>');
   if(tacticsMission()==='hazard-rescue')$('tactics-help-rules').insertAdjacentHTML('beforeend',
    '<span>「火」和「石」是回合末的預警。已起火的格子可繞開，或按「滅火」後點藍框。</span>');
+  if(game.siege)$('tactics-help-rules').insertAdjacentHTML('beforeend',
+   '<span>郝昭旁的盾牌表示城牆會擋住攻擊。兩面旗子都打勾後，等接應再撤回綠色區域。</span>');
  }else{
   const fort=defenseFort(), threat=campaign?.defense?.repairs?'攻城先鋒扣 8 點。':`${defenseCommander()}突破就失守。`;
   $('legend').textContent=campaign?.defense?.loadout?.length===3?`敵兵闖過${fort}會扣 1 點。守完一波再整備。`:
@@ -2590,7 +2605,7 @@ const launch=new URLSearchParams(location.search);
 const launchMode=launch.get('mode')==='defense'?'defense':'tactics';
 const campaignLevel=Number(launch.get('campaign')),attempt=launch.get('attempt');
 if(parent!==window&&campaignLevel&&attempt){
- import('./campaign-variants.mjs?v=story-battle-choices-6').then(({CAMPAIGN_BATTLES})=>{
+ import('./campaign-variants.mjs?v=story-battle-choices-7').then(({CAMPAIGN_BATTLES})=>{
   const variant=CAMPAIGN_BATTLES[campaignLevel];
   if(variant?.mode===launchMode){
    campaign={...variant,level:campaignLevel,attempt};

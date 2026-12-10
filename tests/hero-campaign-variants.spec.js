@@ -37,6 +37,24 @@ async function tapOrClick(info, target) {
   else await target.click();
 }
 
+function boxesOverlap(first, second) {
+  return first.x < second.x + second.width && first.x + first.width > second.x &&
+    first.y < second.y + second.height && first.y + first.height > second.y;
+}
+
+async function fixedEndSlot(page, frame) {
+  const [button, board, clip, viewport] = await Promise.all([
+    action(frame, 'end').boundingBox(), frame.locator('#board').boundingBox(),
+    frame.locator('#tactics-content').boundingBox(), page.locator('#variantFrame').boundingBox(),
+  ]);
+  expect(button.height).toBeGreaterThanOrEqual(44);
+  const visibleBoard = { x: Math.max(board.x, clip.x), y: Math.max(board.y, clip.y) };
+  visibleBoard.width = Math.max(0, Math.min(board.x + board.width, clip.x + clip.width) - visibleBoard.x);
+  visibleBoard.height = Math.max(0, Math.min(board.y + board.height, clip.y + clip.height) - visibleBoard.y);
+  if (visibleBoard.width && visibleBoard.height) expect(boxesOverlap(button, visibleBoard)).toBe(false);
+  return { x: button.x - viewport.x, y: button.y - viewport.y };
+}
+
 async function leaveExperience(page) {
   const skip = page.locator('#experienceSkip');
   if (await skip.isVisible()) await skip.click();
@@ -676,6 +694,10 @@ for (const first of ['攻城前陣', '側翼陣地']) {
     const report = action(frame, 'report');
     const intel = frame.locator('#tactics-intel');
     const stats = frame.locator('#stats');
+    const flag = index => cell(index).locator('.siege-flag');
+    const exit = frame.locator('.siege-exit-label');
+    const pending = frame.locator('.siege-needs-retreat');
+    const content = frame.locator('#tactics-content');
     const attack = async index => {
       await press(cell(index));
       await press(frame.locator('#tactics-attack'));
@@ -683,7 +705,18 @@ for (const first of ['攻城前陣', '側翼陣地']) {
     };
     const sideFirst = first === '側翼陣地';
     const order = sideFirst ? ['蜀軍後隊', '諸葛亮'] : ['諸葛亮', '蜀軍後隊'];
+    const firstSite = sideFirst ? 29 : 20;
+    const secondSite = sideFirst ? 20 : 29;
     await expect(cell(31)).toHaveAccessibleName(/陳倉城牆.*郝昭生命 18\/18.*城牆擋住攻擊/);
+    await expect(cell(31).locator('.siege-wall-shield')).toBeVisible();
+    await expect(frame.locator('.siege-site')).toHaveCount(2);
+    await expect(flag(20)).toContainText('前陣');
+    await expect(flag(29)).toContainText('側翼');
+    await expect(flag(20)).toHaveAttribute('data-state', 'ready');
+    await expect(flag(29)).toHaveAttribute('data-state', 'ready');
+    await expect(exit).toBeHidden();
+    await expect(pending).toHaveCount(0);
+    const attackSlot = await fixedEndSlot(page, frame);
     await expect(claim).toBeDisabled();
     await press(cell(20));
     await expect(claim).toBeDisabled();
@@ -707,15 +740,38 @@ for (const first of ['攻城前陣', '側翼陣地']) {
     await select(order[0]);
     await press(claim);
     await expect(stats).toContainText('陣地 1/2');
-    await expect(cell(sideFirst ? 29 : 20)).toHaveAccessibleName(new RegExp(`${first} 2/2`));
+    await expect(cell(firstSite)).toHaveAccessibleName(new RegExp(`${first} 2/2.*已守穩`));
+    await expect(flag(firstSite)).toHaveAttribute('data-state', 'done');
+    await expect(flag(firstSite)).toContainText('✓');
+    await expect(flag(secondSite)).toHaveAttribute('data-state', 'ready');
     await select(order[1]);
     await press(claim);
     await expect(stats).toContainText('陣地 2/2');
+    await expect(flag(secondSite)).toHaveAttribute('data-state', 'done');
+    await expect(flag(secondSite)).toContainText('✓');
     await expect(intel).toContainText('結束回合等接應');
     await expect(frame.locator('.mission-safe')).toHaveCount(0);
+    await expect(exit).toBeHidden();
+    expect(await fixedEndSlot(page, frame)).toEqual(attackSlot);
     await press(end);
     await expect(intel).toContainText('全員回左側綠格');
     await expect(frame.locator('.mission-safe')).toHaveCount(12);
+    await expect(exit).toBeVisible();
+    await expect(pending).toHaveCount(3);
+    await expect(cell(20)).toHaveAccessibleName(/諸葛亮.*尚未撤回|尚未撤回.*諸葛亮/);
+    await expect(cell(19)).toHaveAccessibleName(/蜀軍弓隊.*尚未撤回|尚未撤回.*蜀軍弓隊/);
+    await expect(cell(29)).toHaveAccessibleName(/蜀軍後隊.*尚未撤回|尚未撤回.*蜀軍後隊/);
+    const [statusBox, rosterBox] = await Promise.all([intel.boundingBox(), frame.locator('#roster').boundingBox()]);
+    expect(boxesOverlap(statusBox, rosterBox)).toBe(false);
+    const scroll = await content.evaluate(section => {
+      const canScroll = section.scrollHeight > section.clientHeight;
+      section.scrollTop = section.scrollHeight;
+      return { canScroll, top: section.scrollTop };
+    });
+    if (scroll.canScroll) expect(scroll.top).toBeGreaterThan(0);
+    await expect(end).toBeInViewport();
+    expect(await fixedEndSlot(page, frame)).toEqual(attackSlot);
+    await content.evaluate(section => { section.scrollTop = 0; });
     await select('蜀軍弓隊');
     await press(cell(28));
     await press(cell(31));
@@ -724,16 +780,24 @@ for (const first of ['攻城前陣', '側翼陣地']) {
     await expect(cell(31)).toHaveAccessibleName(/郝昭生命 18\/18/);
     await select('諸葛亮');
     await press(cell(17));
+    await expect(cell(17)).toHaveAccessibleName(/諸葛亮/);
+    await expect(cell(17)).not.toHaveClass(/siege-needs-retreat/);
+    await expect(pending).toHaveCount(2);
     await press(end);
     await select('蜀軍弓隊');
     await press(cell(25));
+    await expect(cell(25)).toHaveAccessibleName(/蜀軍弓隊/);
+    await expect(cell(25)).not.toHaveClass(/siege-needs-retreat/);
+    await expect(pending).toHaveCount(1);
     await press(end);
-    await expect(stats).toContainText('撤回 2/3');
+    await expect(stats).toContainText('已撤回 2/3 隊');
+    await expect(pending.first()).toHaveAccessibleName(/蜀軍後隊/);
     await expect(report).toBeHidden();
     await select('蜀軍弓隊');
     await press(cell(24));
     await select('蜀軍後隊');
     await press(cell(25));
+    await expect(pending).toHaveCount(0);
     await press(end);
     await expect(frame.locator('#message')).toContainText('陳倉仍由郝昭守著');
     await press(report);
@@ -888,19 +952,7 @@ test('Story choice Yizhou previews the channel switch and leaves the end-turn sl
   const target = frame.locator('.cargo-switch-target');
   const cell = index => frame.locator('.cell').nth(index);
   const child = page.frames().find(candidate => candidate.url().includes('campaign=140'));
-  const content = frame.locator('#cargo-content');
-  const endSlot = async () => {
-    const [button, board, clip, viewport] = await Promise.all([
-      end.boundingBox(), frame.locator('#board').boundingBox(), content.boundingBox(), page.locator('#variantFrame').boundingBox(),
-    ]);
-    expect(button.height).toBeGreaterThanOrEqual(44);
-    const overlaps = button.x < Math.min(board.x + board.width, clip.x + clip.width) &&
-      button.x + button.width > Math.max(board.x, clip.x) &&
-      button.y < Math.min(board.y + board.height, clip.y + clip.height) &&
-      button.y + button.height > Math.max(board.y, clip.y);
-    expect(overlaps).toBe(false);
-    return { x: button.x - viewport.x, y: button.y - viewport.y };
-  };
+  const content = frame.locator('#tactics-content');
 
   await expect(frame.locator('#cargo-status')).toBeVisible();
   const statusBox = await intel.boundingBox();
@@ -911,7 +963,7 @@ test('Story choice Yizhou previews the channel switch and leaves the end-turn sl
   await expect(target).toHaveCount(1);
   await expect(cell(25)).toHaveClass(/cargo-switch-target/);
   await expect(cell(25)).toHaveAccessibleName(/換道目的格/);
-  const forecastSlot = await endSlot();
+  const forecastSlot = await fixedEndSlot(page, frame);
   const scroll = await content.evaluate(section => {
     const canScroll = section.scrollHeight > section.clientHeight;
     section.scrollTop = section.scrollHeight;
@@ -919,7 +971,7 @@ test('Story choice Yizhou previews the channel switch and leaves the end-turn sl
   });
   if (scroll.canScroll) expect(scroll.top).toBeGreaterThan(0);
   await expect(end).toBeInViewport();
-  expect(await endSlot()).toEqual(forecastSlot);
+  expect(await fixedEndSlot(page, frame)).toEqual(forecastSlot);
   await content.evaluate(section => { section.scrollTop = 0; });
 
   await child.evaluate(() => {
@@ -933,7 +985,7 @@ test('Story choice Yizhou previews the channel switch and leaves the end-turn sl
   await expect(intel).toContainText(/另一條航道有敵船/);
   await expect(channel).toBeDisabled();
   await expect(target).toHaveCount(0);
-  expect(await endSlot()).toEqual(forecastSlot);
+  expect(await fixedEndSlot(page, frame)).toEqual(forecastSlot);
 
   await child.evaluate(() => {
     game.units.find(unit => unit.side === 'enemy').hp = 0;
@@ -946,7 +998,7 @@ test('Story choice Yizhou previews the channel switch and leaves the end-turn sl
   await expect(frame.locator('#cargo-channel')).toHaveText('沿岸航道');
   await expect(cell(25)).toHaveAccessibleName(/第 1 批糧船/);
   await expect(target).toHaveCount(0);
-  expect(await endSlot()).toEqual(forecastSlot);
+  expect(await fixedEndSlot(page, frame)).toEqual(forecastSlot);
 });
 
 for (const stage of storyBattleChoices) {
