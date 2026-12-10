@@ -553,7 +553,8 @@ function escortStatus(){
  const position=escortRoad[game.cart], next=escortRoad[game.cart+1];
  if(next===undefined)return {text:'糧車已到營地'};
  if(!game.units.some(unit=>unit.side==='ally'&&unit.hp>0&&distance(unit.position,position)<=1))return {text:'糧車等護衛 · 請把武將移到旁邊'};
- if(game.units.some(unit=>unit.side==='enemy'&&unit.hp>0&&distance(unit.position,next)<=1))return {text:'糧車前方有敵軍 · 先打通路'};
+ if(game.units.some(unit=>unit.side==='enemy'&&unit.hp>0&&
+  (distance(unit.position,position)<=1||distance(unit.position,next)<=1)))return {text:'糧車附近有敵軍 · 先清開路'};
  return {text:'糧車就緒 · 結束回合會前進',ready:true};
 }
 
@@ -1828,7 +1829,7 @@ const launch=new URLSearchParams(location.search);
 const launchMode=launch.get('mode')==='defense'?'defense':'tactics';
 const campaignLevel=Number(launch.get('campaign')),attempt=launch.get('attempt');
 if(parent!==window&&campaignLevel&&attempt){
- import('./campaign-variants.mjs?v=early-battle-choices-1').then(({CAMPAIGN_BATTLES})=>{
+ import('./campaign-variants.mjs?v=early-battle-choices-2').then(({CAMPAIGN_BATTLES})=>{
   const variant=CAMPAIGN_BATTLES[campaignLevel];
   if(variant?.mode===launchMode){
    campaign={...variant,level:campaignLevel,attempt};

@@ -9,7 +9,7 @@ export const CAMPAIGN_BATTLES = {
     heroes: peachHeroes,
     tactics: {
       mission: 'escort',
-      objective: '護衛靠近糧車，前路安全時，糧車會在回合結束時向營地走一格。',
+      objective: '有武將在車旁，糧車和前面一格都安全時，結束回合就向營地走一格。',
     },
   },
   6: {

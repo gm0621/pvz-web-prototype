@@ -551,6 +551,13 @@ test('Early ambush tactics lures Lei Lie and enables both flanks to strike', asy
   await press(end);
   await expect(cell(28)).toHaveAccessibleName(/雷烈生命 22\/22/);
   await expect(horn).toBeEnabled();
+  await press(frame.locator('#roster').getByRole('button', { name: '關羽', exact: true }));
+  await press(cell(18));
+  await expect(cell(18)).toHaveAccessibleName(/關羽/);
+  await expect(horn).toBeDisabled();
+  await press(frame.locator('#tactics-cancel'));
+  await expect(cell(19)).toHaveAccessibleName(/關羽/);
+  await expect(horn).toBeEnabled();
   await press(horn);
   await expect(frame.locator('#tactics-motion .motion-actor').first()).toBeVisible();
   await expect(cell(28)).toHaveAccessibleName(/雷烈生命 8\/22/);
@@ -586,7 +593,9 @@ test('Early tower defense unlocks one new tool per wave at the Yellow Banner pas
     await expect(wave).toHaveText(`迎接第 ${index+1} 波`);
     for (const [position, name] of order) {
       await press(frame.locator('.cell').nth(position));
-      await expect(picker.locator('[data-defense-type]')).toHaveCount(index+1);
+      await expect(picker.locator('.picker-choice-heading b')).toHaveText(
+        ['箭塔', '張飛', '破甲弩'].slice(0, index+1)
+      );
       await press(picker.getByRole('button', { name, exact: true }));
       await press(frame.locator('#command-action'));
       await press(frame.locator('#command-cancel'));
@@ -732,3 +741,112 @@ for (const stage of [
     expect(await savedProgress(page)).toMatchObject(old);
   });
 }
+
+test('Early escort stalls for enemies ahead or beside the cart and resumes at the same tile', async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openCampaign(page, 2);
+  const frame = await openVariant(page, '戰棋護糧', '糧道遇襲');
+  const child = page.frames().find(frame => frame.url().includes('campaign=2'));
+  const press = target => tapOrClick(info, target);
+  const cell = index => frame.locator('.cell').nth(index);
+  const choose = name => press(frame.locator('#roster').getByRole('button', { name, exact: true }));
+  const end = action(frame, 'end');
+  const stats = frame.locator('#stats');
+  const intel = frame.locator('#tactics-intel');
+
+  // Keep the enemies stationary so the reason for each stop can be checked separately.
+  await child.evaluate(() => {
+    game.cart = 2;
+    const locations = [cellAt(3, 4), cellAt(3, 2), cellAt(6, 4), cellAt(4, 2), cellAt(2, 3)];
+    game.units.forEach((unit, index) => {
+      unit.position = locations[index];
+      if (unit.side === 'enemy') Object.assign(unit, { hp: 5, walk: 0, reach: 0 });
+    });
+    render();
+  });
+
+  await expect(intel).toContainText('有敵軍');
+  await press(end);
+  await expect(stats).toContainText('糧車 2/6');
+  await choose('關羽');
+  await press(frame.locator('#tactics-skill'));
+  await press(cell(20));
+  await expect(stats).toContainText('敵軍 1');
+  await expect(intel).toContainText('有敵軍');
+  await press(end);
+  await expect(stats).toContainText('糧車 2/6');
+
+  await choose('關羽');
+  await press(cell(18));
+  await press(frame.locator('#tactics-skill'));
+  await press(cell(26));
+  await expect(intel).toContainText('糧車就緒');
+  await press(end);
+  await expect(stats).toContainText('糧車 3/6');
+
+  await expect(intel).toContainText('糧車等護衛');
+  await press(end);
+  await expect(stats).toContainText('糧車 3/6');
+  await choose('劉備');
+  await press(cell(27));
+  await expect(intel).toContainText('糧車就緒');
+  await press(end);
+  await expect(stats).toContainText('糧車 4/6');
+  await expect(action(frame, 'report')).toBeHidden();
+});
+
+test('Early Yangren moved Sun Jian can counterattack Hua Xiong for bonus damage', async ({ page }, info) => {
+  const time = new Date('2026-12-10T10:00:00Z');
+  await page.clock.install({ time });
+  await page.clock.pauseAt(new Date(time.getTime() + 1000));
+  await openCampaign(page, 21);
+  const frame = await openVariant(page, '塔防守陽人', '陽人破敵');
+  const press = target => tapOrClick(info, target);
+  const child = page.frames().find(frame => frame.url().includes('campaign=21'));
+  const cell = index => frame.locator('.cell').nth(index);
+  const warning = frame.locator('#defense-axe-tip');
+  const pause = action(frame, 'pause');
+  const commander = frame.locator('#defense-commander-value');
+
+  await child.evaluate(() => {
+    game.wave = 4;
+    game.active = true;
+    game.spawnIn = 30;
+    game.towers.set(19, { type: 'dun', level: 2, wait: 10, skillWait: 0 });
+    game.towers.set(17, { type: 'huanggai', level: 1, wait: 4, skillWait: 0 });
+    game.enemies = [{ kind: 'commander', route: 0, progress: 3, hp: 100, maxHp: 100, slows: [] }];
+    stepDefense(0.05);
+  });
+
+  await expect(warning).toContainText('華雄舉起重斧');
+  await expect(pause).toHaveText('繼續');
+  await expect(cell(19)).toHaveClass(/axe-risk/);
+  await expect(cell(17)).toHaveClass(/axe-risk/);
+  await press(cell(19));
+  await press(frame.locator('#command-relocate'));
+  await press(cell(19)); // Tapping the same general cancels the move.
+  await expect(cell(19)).toHaveAccessibleName(/孫堅 2 級/);
+  await press(frame.locator('#command-relocate'));
+  await press(cell(20));
+  await expect(cell(20)).toHaveAccessibleName(/孫堅 2 級/);
+  await expect(cell(20)).not.toHaveClass(/axe-risk/);
+  await expect(commander).toHaveText('100/100');
+  await press(pause);
+  await page.clock.runFor(1800);
+
+  await expect(warning).toContainText('多扣 2 點');
+  const huang = frame.locator('.defense-shortcut[data-position="17"]');
+  await expect(huang).toBeDisabled();
+  await expect(huang).toHaveAccessibleName(/冷卻 3 秒/);
+  const sun = frame.locator('.defense-shortcut[data-position="20"]');
+  await press(sun);
+  await expect(frame.locator('.invader[data-kind="commander"]')).toHaveClass(/defense-targeted/);
+  await expect(commander).toHaveText('100/100');
+  await press(frame.locator('#defense-skill'));
+  await expect(commander).toHaveText('92/100');
+  await expect(sun).toHaveAccessibleName(/冷卻 8 秒/);
+
+  await page.clock.runFor(3100);
+  await expect(warning).toBeHidden();
+  await expect(pause).toHaveText('暫停');
+});
