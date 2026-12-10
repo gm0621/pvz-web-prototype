@@ -179,8 +179,10 @@ test('skill targeting uses MP only on a cast and recovers MP on the next turn', 
 
 test('upgrade arrow and slow towers and face different enemies in the opening waves', async ({ page }, info) => {
   test.setTimeout(90_000);
-  await page.clock.install();
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 120));
+  const time = new Date('2026-12-09T12:00:00Z');
+  await page.clock.install({ time });
+  await page.clock.pauseAt(new Date(time.getTime() + 1000));
+  await page.reload();
   const press = target => info.project.use.hasTouch ? target.tap() : target.click();
   const action = name => page.locator(`[data-action=${name}]`);
   const cell = index => page.locator('.cell').nth(index);
