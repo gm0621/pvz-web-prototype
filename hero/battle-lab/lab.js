@@ -468,7 +468,7 @@ function selectTacticsUnit(unit){
 }
 function confirmAttack(target){
  const unit=game.units[game.selected];
- if(!target||target.side!=='enemy'||game.ended||game.busy||unit.hp<=0||unit.spent||target.hp<=0||!inRange(unit,target.position))return;
+ if(!target||target.side!=='enemy'||target.fortified||game.ended||game.busy||unit.hp<=0||unit.spent||target.hp<=0||!inRange(unit,target.position))return;
  return runTactics(async battle=>{
   const report=await normalAttack(unit,target);
   if(game!==battle)return;
@@ -488,7 +488,7 @@ function canUseSkill(unit){
 function castSkill(unit,target){
  if(!canUseSkill(unit)||game.busy||game.ended)return;
  const skill=skills[unit.skill];
- if(!skill.guard&&(!target||target.side!=='enemy'||target.hp<=0||!inRange(unit,target.position,skill.reach)))return;
+ if(!skill.guard&&(!target||target.side!=='enemy'||target.fortified||target.hp<=0||!inRange(unit,target.position,skill.reach)))return;
  return runTactics(async battle=>{
   if(skill.guard){
    const allies=receivers(unit);
@@ -1013,6 +1013,12 @@ function tacticsHint(unit){
  return unit.movePath?`${unit.name}已移動。出手前可以撤回。`:
   `已選${unit.name}。綠色虛線可走，${rangeHint}`;
 }
+function previewTacticsTarget(target){
+ game.target=target;
+ game.undoNotice='';
+ game.menuOpen=true;
+ render();
+}
 function playTactics(position){
  const clicked=actorAt(position), selected=game.units[game.selected];
  if(!game.target&&game.order==='move'&&checkFlag(position))return;
@@ -1025,25 +1031,20 @@ function playTactics(position){
   }
   return;
  }
- if(game.order==='skill'){
-  const skill=skills[selected.skill];
-  if(skill.guard&&clicked&&receivers(selected).includes(clicked))return castSkill(selected);
-  if(!skill.guard&&clicked?.side==='enemy')return castSkill(selected,clicked);
- }
+ const skill=game.order==='skill'?skills[selected.skill]:null;
+ if(skill?.guard&&clicked&&receivers(selected).includes(clicked))return castSkill(selected);
  if(clicked?.side==='ally'){
   selectTacticsUnit(clicked);
   return;
  }
  if(selected.hp<=0||selected.spent)return;
+ if(clicked?.fortified&&!skill?.guard&&inRange(selected,position,skill?.reach??selected.reach))return previewTacticsTarget(clicked);
  if(game.order==='attack')return confirmAttack(clicked);
- if(game.order==='skill')return;
- if(clicked?.side==='enemy'&&(inRange(selected,position)||canDuel(selected,clicked))){
-  game.target=clicked;
-  game.undoNotice='';
-  game.menuOpen=true;
-  render();
+ if(skill){
+  if(!skill.guard)return castSkill(selected,clicked);
   return;
  }
+ if(clicked?.side==='enemy'&&(inRange(selected,position)||canDuel(selected,clicked)))return previewTacticsTarget(clicked);
  if(game.target)return;
  if(!clicked&&selected.movePath?.[0]===position)return undoTacticsMove(selected);
  const route=!clicked&&!selected.movePath?movementRoutes(selected).get(position):null;
@@ -1761,16 +1762,16 @@ function renderBoard(){
   const normalRange=ready&&!aiming&&!planning&&!dousing&&type!=='rock'&&inRange(unit,position);
   const skillRange=ready&&aiming&&type!=='rock'&&(skill.guard?
    distance(unit.position,position)<=skill.reach:inRange(unit,position,skill.reach));
-  const canAttack=normalRange&&enemy;
-  const attackBlocked=pinnedTurn&&canAttack&&actor.fortified;
-  const canUseSkill=skillRange&&(skill.guard?actor?.side==='ally':enemy);
+  const attackBlocked=!!actor?.fortified&&(normalRange||(skillRange&&!skill.guard));
+  const canAttack=normalRange&&enemy&&!attackBlocked;
+  const canUseSkill=skillRange&&!attackBlocked&&(skill.guard?actor?.side==='ally':enemy);
   button.classList.toggle('attack',canAttack);
-  button.classList.toggle('attack-blocked',!!attackBlocked);
+  button.classList.toggle('attack-blocked',attackBlocked);
   button.classList.toggle('attack-range-empty',pinnedTurn&&normalRange&&!actor);
   const moveOrigin=ready&&game.order==='move'&&!game.target&&unit.movePath?.[0]===position;
   button.classList.toggle('move-origin',moveOrigin&&!actor);
   button.classList.toggle('attack-range',normalRange);
-  button.classList.toggle('skill-range',skillRange);
+  button.classList.toggle('skill-range',skillRange&&!attackBlocked);
   button.classList.toggle('skill-target',canUseSkill);
   const fireRange=ready&&planning&&type!=='rock'&&inRange(unit,position,firePlan.reach);
   button.classList.toggle('fire-range',fireRange);
@@ -2113,6 +2114,7 @@ function renderTacticsCommand(){
  const unit=game.units[game.selected], skill=skills[unit.skill];
  const attackButton=$('tactics-attack'), skillButton=$('tactics-skill'), cancel=$('tactics-cancel');
  const attackArmed=game.order==='attack', skillArmed=game.order==='skill', fireArmed=game.order==='fire', douseArmed=game.order==='douse';
+ const attackPreview=skillArmed?null:game.target;
  $('tactics-name').textContent=`${unit.name} · ${roles[unit.skill]}`;
  if(pinnedTurn){
   $('tactics-hud-name').textContent=unit.name;
@@ -2124,10 +2126,10 @@ function renderTacticsCommand(){
  $('tactics-hp-bar').value=unit.hp;
  $('tactics-mp-bar').max=startingMp;
  $('tactics-mp-bar').value=unit.mp;
- attackButton.querySelector('b').textContent=game.target?'確認攻擊':'攻擊';
+ attackButton.querySelector('b').textContent=attackPreview&&!attackPreview.fortified?'確認攻擊':'攻擊';
  attackButton.querySelector('small').textContent=`射程 ${unit.reach} 格`;
- attackButton.setAttribute('aria-pressed',String(attackArmed||!!game.target));
- attackButton.disabled=game.busy||unit.spent;
+ attackButton.setAttribute('aria-pressed',String(attackArmed||!!attackPreview));
+ attackButton.disabled=game.busy||unit.spent||!!attackPreview?.fortified;
  skillButton.querySelector('b').textContent=skillArmed&&skill.guard?`施放${skill.name}`:'絕招';
  skillButton.querySelector('small').textContent=`${skill.name} · ${skill.cost} MP`;
  skillButton.setAttribute('aria-pressed',String(skillArmed));
@@ -2155,10 +2157,15 @@ function renderTacticsCommand(){
  let text=pinnedTurn?'綠色虛線可走，紅框敵人可以攻擊。':'綠色虛線可走，紅色準星是普攻射程。';
  if(game.busy)text=game.enemyTurn?'敵軍行動中。':'正在出手或移動。';
  else if(unit.spent)text='這回合已出手。可換人或結束回合。';
+ else if(game.target?.fortified){
+  const next=game.siege.withdraw?'接應已到，帶全隊回左側綠格。':
+   game.sites.every(site=>site.work===siteWork)?'兩處陣地已穩住，結束回合等接應。':'先穩住城外兩處陣地。';
+  text=`${game.target.name} −0 生命（城牆擋住）。${next}`;
+ }
  else if(game.target){
   const target=game.target, {damage,height,cover,shielded,breakShield,sealed,opening,awaitingOrder}=attackEffect(unit,target,unit.power), counter=counterDamage(unit,target);
   const shieldHint=tacticsMission()==='wind-duel'?'黃旗陣擋住':'符障擋住';
-  const modifier=target.fortified?'城牆擋住':awaitingOrder?'等法正下令':sealed?shieldHint:shielded?'大盾擋住':breakShield?'側擊破盾':opening?'收招多打 2 點':height?'高地加成':cover?'林地減傷':'';
+  const modifier=awaitingOrder?'等法正下令':sealed?shieldHint:shielded?'大盾擋住':breakShield?'側擊破盾':opening?'收招多打 2 點':height?'高地加成':cover?'林地減傷':'';
   text=`${target.name} −${damage} 生命${modifier?`（${modifier}）`:''} · ${counter===null?'無反擊':`敵方反擊 −${counter}`}${!duelButton.hidden?'。也可以邀他單挑。':''}`;
  }else if(douseArmed){
   text='點藍框火格滅火。用掉這回合的行動，無需 MP。';
@@ -2170,9 +2177,9 @@ function renderTacticsCommand(){
  }else if(skillArmed){
   const detail=pinnedTurn?'':skill.detail;
   if(skill.guard)text=`${detail}點「施放」或紫框友軍。`;
-  else text=detail+(document.querySelector('.cell.skill-target')?'點紫框敵人。':'射程內沒有敵人。');
+  else text=detail+(document.querySelector('.cell.skill-target')?'點紫框敵人。':document.querySelector('.cell.attack-blocked')?'城牆擋住絕招。可取消後先移動。':'射程內沒有敵人。');
  }else if(attackArmed){
-  if(document.querySelector('.cell.attack:not(.attack-blocked)'))text=pinnedTurn?'點紅框敵人出手。':'紅色準星是射程。點紅框敵人出手。';
+  if(document.querySelector('.cell.attack'))text=pinnedTurn?'點紅框敵人出手。':'紅色準星是射程。點紅框敵人出手。';
   else if(document.querySelector('.cell.attack-blocked'))text='城牆擋住攻擊。可取消後先移動。';
   else text='射程內沒有敵人。可取消後先移動。';
  }else if(game.undoNotice)text=game.undoNotice;
@@ -2539,7 +2546,7 @@ $('defense-skill').onclick=useDefenseSkill;
 $('command-change').onclick=event=>openDefensePicker(game.previewPad,event.currentTarget);
 $('defense-picker-close').onclick=()=>closeDefensePicker();
 $('defense-picker').addEventListener('cancel',event=>{event.preventDefault();closeDefensePicker()});
-$('tactics-attack').onclick=event=>game.target?confirmAttack(game.target):openOrder('attack',event.detail===0);
+$('tactics-attack').onclick=event=>game.target&&game.order!=='skill'?confirmAttack(game.target):openOrder('attack',event.detail===0);
 $('tactics-skill').onclick=event=>{
  const unit=game.units[game.selected];
  if(game.order==='skill'&&skills[unit.skill].guard)castSkill(unit);
@@ -2632,7 +2639,7 @@ const launch=new URLSearchParams(location.search);
 const launchMode=launch.get('mode')==='defense'?'defense':'tactics';
 const campaignLevel=Number(launch.get('campaign')),attempt=launch.get('attempt');
 if(parent!==window&&campaignLevel&&attempt){
- import('./campaign-variants.mjs?v=story-battle-choices-9').then(({CAMPAIGN_BATTLES})=>{
+ import('./campaign-variants.mjs?v=story-battle-choices-10').then(({CAMPAIGN_BATTLES})=>{
   const variant=CAMPAIGN_BATTLES[campaignLevel];
   if(variant?.mode===launchMode){
    campaign={...variant,level:campaignLevel,attempt};

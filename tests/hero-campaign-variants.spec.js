@@ -707,6 +707,86 @@ test('Story choice Xiling tracks separate breaches and loses when either line fa
   expect(await savedProgress(page)).toMatchObject({ completed: 137, coins: 400 });
 });
 
+test('Story choice Chencang refreshes target cues after movement, undo, and a unit change', async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openCampaign(page, 99);
+  const frame = await openVariant(page, '戰棋攻城再撤', '陳倉糧盡');
+  const press = target => tapOrClick(info, target);
+  const cell = index => frame.locator('.cell').nth(index);
+  const select = name => press(frame.locator('#roster').getByRole('button', { name, exact: true }));
+  const attack = frame.locator('#tactics-attack');
+  const skill = frame.locator('#tactics-skill');
+  const mp = frame.locator('#tactics-hud #tactics-mp');
+  const hint = frame.locator('#tactics-hint');
+  const shield = cell(31).locator('.siege-wall-shield');
+
+  await expect(cell(18)).toHaveClass(/\bselected\b/);
+  await expect(cell(21)).not.toHaveClass(/(?:^|\s)attack(?:\s|$)/);
+  await expect(cell(12)).not.toHaveClass(/attack-range-empty/);
+  await expect(cell(20)).toHaveClass(/(?:^|\s)move(?:\s|$)/);
+  await expect(shield).toBeVisible();
+  expect((await attackCues(cell(31))).redFrame).toBe(false);
+  await press(cell(20));
+  await expect(cell(20)).toHaveClass(/\bselected\b/);
+  await expectAttackCues(cell(21), cell(12));
+  const undo = frame.getByRole('button', { name: '撤回移動', exact: true });
+  await press(undo);
+  await expect(cell(18)).toHaveClass(/\bselected\b/);
+  await expect(cell(20)).toHaveClass(/(?:^|\s)move(?:\s|$)/);
+  await expect(cell(21)).not.toHaveClass(/(?:^|\s)attack(?:\s|$)/);
+  await expect(cell(12)).not.toHaveClass(/attack-range-empty/);
+  expect(await attackCues(cell(21))).toMatchObject({ crossVisible: false, redFrame: false });
+
+  await expect(cell(42)).not.toHaveClass(/attack-range-empty/);
+  await select('蜀軍弓隊');
+  await expect(cell(34)).toHaveClass(/\bselected\b/);
+  await expect(frame.locator('#tactics-hud-name')).toHaveText('蜀軍弓隊');
+  await expect(cell(42)).toHaveClass(/attack-range-empty/);
+  await expect(cell(21)).not.toHaveClass(/(?:^|\s)attack(?:\s|$)/);
+  await select('諸葛亮');
+  await expect(cell(42)).not.toHaveClass(/attack-range-empty/);
+  await press(cell(20));
+  await expectAttackCues(cell(21), cell(12));
+  await press(cell(21));
+  await expect(hint).toContainText('−5 生命');
+  await expect(cell(21)).toHaveAccessibleName(/生命 9\/9/);
+  await press(attack);
+  await expect(cell(21)).toHaveAccessibleName(/生命 4\/9/);
+  await expect(cell(20)).toHaveClass(/\bspent\b/);
+  await expect(cell(21)).not.toHaveClass(/(?:^|\s)attack(?:\s|$)/);
+
+  await select('蜀軍弓隊');
+  await press(cell(19));
+  await expectAttackCues(cell(21), cell(12));
+  await expect(cell(30)).not.toHaveClass(/(?:^|\s)attack(?:\s|$)/);
+  await press(skill);
+  await expect(skill).toHaveAttribute('aria-pressed', 'true');
+  await expect(cell(21)).toHaveClass(/\bskill-target\b/);
+  await expect(cell(30)).toHaveClass(/\bskill-target\b/);
+  await expect(cell(12)).toHaveClass(/\bskill-range\b/);
+  await expect(cell(12)).not.toHaveClass(/\bskill-target\b/);
+  await expect(frame.locator('.attack-range-empty, .cell.attack')).toHaveCount(0);
+  expect((await attackCues(cell(30))).redFrame).toBe(false);
+
+  const skillInfo = frame.locator('#tactics-footer #tactics-skill-info');
+  const dialog = frame.locator('#tactics-skill-info-dialog');
+  await press(skillInfo);
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('#tactics-skill-info-title')).toContainText('連射');
+  await expect(mp).toHaveText('10/10');
+  await press(dialog.getByRole('button', { name: '關閉', exact: true }));
+  await expect(dialog).toBeHidden();
+  await expect(skill).toHaveAttribute('aria-pressed', 'true');
+  await expect(cell(30)).toHaveClass(/\bskill-target\b/);
+  await expect(mp).toHaveText('10/10');
+  await press(cell(30));
+  await expect(cell(30)).toHaveAccessibleName(/生命 2\/9/);
+  await expect(cell(21)).toHaveAccessibleName(/生命 4\/9/);
+  await expect(mp).toHaveText('6/10');
+  await expect(cell(19)).toHaveClass(/\bspent\b/);
+  await expect(frame.locator('.cell.skill-target')).toHaveCount(0);
+});
+
 for (const first of ['攻城前陣', '側翼陣地']) {
   test(`Story choice Chencang captures ${first} first and waits for the rear guard`, async ({ page }, info) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -801,14 +881,41 @@ for (const first of ['攻城前陣', '側翼陣地']) {
     await content.evaluate(section => { section.scrollTop = 0; });
     await select('蜀軍弓隊');
     await press(cell(28));
-    await expect(cell(28).locator('.siege-retreat-ring')).toBeVisible();
+    const ring = cell(28).locator('.siege-retreat-ring');
+    await expect(ring).toBeVisible();
+    expect(await ring.evaluate(node => {
+      const style = getComputedStyle(node);
+      const [red, green, blue] = style.borderTopColor.match(/\d+/g).map(Number);
+      return style.borderTopStyle === 'solid' && red > green && green > blue && green > 170;
+    })).toBe(true);
+    const attackButton = frame.locator('#tactics-attack');
+    const skill = frame.locator('#tactics-skill');
+    const mp = frame.locator('#tactics-hud #tactics-mp');
+    const cancel = frame.locator('#tactics-cancel');
     await expect(cell(31)).toHaveClass(/\battack-blocked\b/);
+    await expect(cell(31)).not.toHaveClass(/(?:^|\s)attack(?:\s|$)/);
     expect((await attackCues(cell(31))).redFrame).toBe(false);
     await expect(cell(31).locator('.siege-wall-shield')).toBeVisible();
     await press(cell(31));
     await expect(frame.locator('#tactics-hint')).toContainText('−0 生命（城牆擋住）');
-    await press(frame.locator('#tactics-attack'));
+    await expect(attackButton).toBeDisabled();
+    await press(cancel);
+    await press(attackButton);
+    await press(cell(31));
+    await expect(frame.locator('#tactics-hint')).toContainText('−0 生命（城牆擋住）');
+    await expect(attackButton).toHaveAttribute('aria-pressed', 'true');
+    await expect(cell(28)).not.toHaveClass(/\bspent\b/);
+    await press(cancel);
+    await press(skill);
+    await expect(cell(31)).not.toHaveClass(/\bskill-target\b/);
+    await press(cell(31));
+    await expect(frame.locator('#tactics-hint')).toContainText('−0 生命（城牆擋住）');
+    await expect(skill).toHaveAttribute('aria-pressed', 'true');
+    await expect(mp).toHaveText('10/10');
+    await expect(cell(28)).not.toHaveClass(/\bspent\b/);
+    await press(cancel);
     await expect(cell(31)).toHaveAccessibleName(/郝昭生命 18\/18/);
+    await expect(cell(31).locator('.siege-wall-shield')).toBeVisible();
     await select('諸葛亮');
     await press(cell(17));
     await expect(cell(17)).toHaveAccessibleName(/諸葛亮/);
@@ -2835,3 +2942,93 @@ for (const post of [19, 44]) {
     await m.settle();
   });
 }
+
+test('Story choice Yizhou keeps ship movement, attacks, skills and lane switching separate', async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openCampaign(page, 140);
+  const frame = await openVariant(page, '水戰戰棋運糧', '益州備舟');
+  const press = target => tapOrClick(info, target);
+  const select = name => press(frame.locator('#roster').getByRole('button', { name, exact: true }));
+  const cell = index => frame.locator('.cell').nth(index);
+  const enemy = cell(13);
+  const laneTarget = cell(25);
+  const channel = action(frame, 'channel');
+  const currentLane = frame.locator('#cargo-channel');
+  const hud = frame.locator('#tactics-hud');
+  const name = hud.locator('#tactics-hud-name');
+  const hp = hud.locator('#tactics-hp');
+  const mp = hud.locator('#tactics-mp');
+  const attack = frame.locator('#tactics-attack');
+  const skill = frame.locator('#tactics-skill');
+  const infoButton = frame.locator('#tactics-skill-info');
+  const dialogue = frame.locator('#tactics-skill-info-dialog');
+
+  await select('晉軍護衛船');
+  await press(cell(24));
+  await expect(cell(24)).toHaveAccessibleName(/晉軍護衛船/);
+  await expect(frame.locator('#tactics-cancel')).toHaveAccessibleName('撤回移動');
+  await press(frame.locator('#tactics-cancel'));
+  await expect(laneTarget).toHaveAccessibleName(/晉軍護衛船/);
+  await expect(frame.locator('#tactics-cancel')).toBeHidden();
+  await press(cell(24));
+  await expect(cell(24)).toHaveAccessibleName(/晉軍護衛船/);
+
+  await select('晉軍弓船');
+  await expect(name).toHaveText('晉軍弓船');
+  await expect(hp).toHaveText('22/22');
+  await expect(mp).toHaveText('10/10');
+  await expectAttackCues(enemy, cell(12));
+  await expect(laneTarget).toHaveClass(/cargo-switch-target/);
+  expect((await attackCues(laneTarget)).crossVisible).toBe(false);
+
+  await press(skill);
+  await expect(skill).toHaveAttribute('aria-pressed', 'true');
+  await expect(enemy).toHaveClass(/skill-target/);
+  expect((await attackCues(enemy)).redFrame).toBe(false);
+  await expect(laneTarget).toHaveClass(/(?=.*cargo-switch-target)(?=.*skill-range)/);
+  expect(await laneTarget.evaluate(tile => ({
+    outline: getComputedStyle(tile).outlineColor,
+    rangeShadow: getComputedStyle(tile).boxShadow,
+    rangeDot: getComputedStyle(tile, '::before').content,
+  }))).toEqual({ outline: 'rgb(195, 245, 255)', rangeShadow: 'none', rangeDot: 'none' });
+  await press(infoButton);
+  await expect(dialogue).toBeVisible();
+  await expect(dialogue).toContainText('連弩齊射');
+  await press(dialogue.getByRole('button', { name: '關閉', exact: true }));
+  await expect(dialogue).toBeHidden();
+  await expect(skill).toHaveAttribute('aria-pressed', 'true');
+  await expect(mp).toHaveText('10/10');
+  await expect(enemy).toHaveAccessibleName(/截糧快船生命 10\/10/);
+
+  await press(attack);
+  await expect(attack).toHaveAttribute('aria-pressed', 'true');
+  await expect(skill).toHaveAttribute('aria-pressed', 'false');
+  await expect(enemy).not.toHaveClass(/skill-target/);
+  await expectAttackCues(enemy, cell(12));
+  await press(laneTarget);
+  await expect(currentLane).toHaveText('主航道');
+  await expect(cell(17)).toHaveAccessibleName(/第 1 批糧船/);
+  await expect(attack).toHaveAttribute('aria-pressed', 'true');
+  await press(enemy);
+  await expect(enemy).toHaveAccessibleName(/截糧快船生命 5\/10/);
+  await expect(mp).toHaveText('10/10');
+  await expect(frame.locator('.cell.attack')).toHaveCount(0);
+
+  await select('王濬');
+  await expect(name).toHaveText('王濬');
+  await expect(hp).toHaveText('28/28');
+  await press(cell(19));
+  await expect(cell(19)).toHaveAccessibleName(/王濬/);
+  await expect(enemy).not.toHaveClass(/\battack\b/);
+  await press(skill);
+  await expect(enemy).toHaveClass(/skill-target/);
+  await press(enemy);
+  await expect(enemy).not.toHaveAccessibleName(/截糧快船/);
+  await expect(mp).toHaveText('6/10');
+
+  await expect(laneTarget).toHaveClass(/cargo-switch-target/);
+  await press(channel);
+  await expect(currentLane).toHaveText('沿岸航道');
+  await expect(laneTarget).toHaveAccessibleName(/第 1 批糧船/);
+  await expect(hud).toBeInViewport();
+});
