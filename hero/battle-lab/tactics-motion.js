@@ -9,6 +9,7 @@ const tacticsMotion = (() => {
  const sheets = {
   cao:{src:blueArmy,row:0,rows:3,frames:[0,1,2],faces:1},
   dun:{src:blueArmy,row:1,rows:3,frames:[0,1,2],faces:1},
+  caohong:{src:blueArmy,row:2,rows:3,frames:[0,1,2],faces:1},
   yuan:{src:'../assets/factions/archer-identity.png',row:0,rows:3,frames:[0,1,2],faces:1},
   'guard-bow':{src:'../assets/factions/archer-identity.png',row:2,rows:3,frames:[0,1,2],faces:1},
   liubei:{src:'../assets/attacks/liubei.png',row:0,rows:2,frames:[0,1,2],faces:1},
@@ -18,6 +19,9 @@ const tacticsMotion = (() => {
   sunjian:{src:'../assets/factions/sun.png',row:0,rows:3,frames:[0,1,2],faces:1},
   chengpu:{src:'../assets/factions/sun.png',row:1,rows:3,frames:[0,1,2],faces:1},
   huanggai:{src:'../assets/factions/sun.png',row:2,rows:3,frames:[0,1,2],faces:1},
+  xurong:{src:'../assets/factions/dong.png',row:0,rows:3,frames:[0,1,2],faces:1},
+  'dong-guard':{src:'../assets/factions/dong.png',row:2,rows:3,frames:[0,1,2],faces:1},
+  jiaolu:{src:'../assets/attacks/jiao-lu.png',row:0,rows:1,frames:[0,1,2],faces:1},
   huaxiong:{src:'../assets/factions/dong.png',row:1,rows:3,frames:[0,1,2],faces:1},
   raider:{src:raiders,row:0,rows:2,frames:[2,0,1],faces:-1},
   shield:{src:raiders,row:1,rows:2,frames:[2,0,1],faces:-1},

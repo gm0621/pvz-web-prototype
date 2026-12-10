@@ -12,6 +12,20 @@ export const CAMPAIGN_BATTLES = {
       objective: '有武將在車旁，糧車和前面一格都安全時，結束回合就向營地走一格。',
     },
   },
+  5: {
+    mode: 'tactics',
+    label: '戰棋解青州之圍',
+    title: '青州告急',
+    scene: 'qingzhou-road.jpg',
+    goal: '青州城門',
+    heroes: peachHeroes,
+    tactics: {
+      mission: 'relief',
+      objective: '一人站到石魁盾前牽制，另一人從側面攻擊。破盾擊退石魁後，派人到右邊城門再結束回合。',
+      squad: [['liubei', 2, 2], ['guanyu', 2, 3], ['zhangfei', 2, 4]],
+      foes: [['shikui', 5, 2], ['yellow', 6, 1]],
+    },
+  },
   6: {
     mode: 'tactics',
     label: '戰棋山口伏擊',
@@ -21,6 +35,21 @@ export const CAMPAIGN_BATTLES = {
     tactics: {
       mission: 'ambush',
       objective: '劉備靠近金色山口引雷烈過來。關羽、張飛各守一側，等雷烈進金格再按「鳴金伏擊」。',
+    },
+  },
+  8: {
+    mode: 'tactics',
+    label: '火場救援',
+    title: '長社火光',
+    scene: 'enemy-camp.jpg',
+    heroes: peachHeroes,
+    tactics: {
+      mission: 'rescue',
+      objective: '靠近鄉民按「接應」，帶他們回左側綠格後結束回合。火格可繞開，也可以靠近後按「滅火」。',
+      squad: [['liubei', 2, 2], ['guanyu', 2, 3], ['zhangfei', 2, 5]],
+      foes: [['yellow', 7, 0], ['jiaolu', 7, 4]],
+      civilians: [[4, 1], [5, 4]],
+      fires: [[4, 1], [4, 3], [6, 3]],
     },
   },
   14: {
@@ -48,6 +77,19 @@ export const CAMPAIGN_BATTLES = {
           ['shield', 0, 0], ['foot', 1], ['shield', 1], ['scout', 0], ['shield', 0, 0], ['shield', 1], ['foot', 0], ['scout', 1],
         ] },
       ],
+    },
+  },
+  19: {
+    mode: 'tactics',
+    label: '戰棋撤出汴水',
+    title: '汴水撤軍',
+    scene: 'supply-road.jpg',
+    heroes: { cao: 'caocao', dun: 'xiahoudun', caohong: 'caohong' },
+    tactics: {
+      mission: 'retreat',
+      objective: '第三回合接應到場。讓曹操、曹洪和還在場的隊友一起退回左側綠格，再按「結束回合」。',
+      squad: [['cao', 4, 2], ['dun', 4, 3], ['caohong', 4, 5]],
+      foes: [['xurong', 7, 3], ['dong', 6, 2], ['dong', 6, 5]],
     },
   },
   21: {
@@ -82,6 +124,20 @@ export const CAMPAIGN_BATTLES = {
           ['shield', 0], ['foot', 1], ['scout', 3], ['foot', 0], ['shield', 0], ['foot', 1],
         ] },
       ],
+    },
+  },
+  22: {
+    mode: 'tactics',
+    label: '整備守洛陽',
+    title: '洛陽餘燼',
+    scene: 'luoyang-ruins.png',
+    heroes: { sunjian: 'sunjian', chengpu: 'chengpu', huanggai: 'huanggai' },
+    tactics: {
+      mission: 'restore',
+      objective: '站上道路、水井或宗廟後按「整備」。每處做兩次，順序自選。敵兵靠近時先清敵，再接著做。',
+      squad: [['sunjian', 2, 2], ['chengpu', 2, 3], ['huanggai', 3, 5]],
+      foes: [['dong', 7, 1], ['dong', 7, 5]],
+      sites: [['道路', '路', 3, 2], ['水井', '水', 4, 3], ['宗廟', '廟', 5, 4]],
     },
   },
   62: {

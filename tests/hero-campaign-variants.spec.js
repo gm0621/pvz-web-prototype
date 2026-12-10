@@ -850,3 +850,234 @@ test('Early Yangren moved Sun Jian can counterattack Hua Xiong for bonus damage'
   await expect(warning).toBeHidden();
   await expect(pause).toHaveText('暫停');
 });
+
+const earlyTacticalMissions = {
+  5: { chapter: 1, title: '青州告急', variant: '戰棋解青州之圍', next: '三路破黃巾' },
+  8: { chapter: 2, title: '長社火光', variant: '火場救援', next: '盧植蒙冤' },
+  19: { chapter: 4, title: '汴水撤軍', variant: '戰棋撤出汴水', next: '梁東突圍' },
+  22: { chapter: 4, title: '洛陽餘燼', variant: '整備守洛陽', next: '東郡來信' },
+};
+
+async function openEarlyTacticalMission(page, info, level) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openCampaign(page, level);
+  const stage = earlyTacticalMissions[level];
+  const frame = await openVariant(page, stage.variant, stage.title);
+  const press = target => tapOrClick(info, target);
+  const cell = index => frame.locator('.cell').nth(index);
+  return {
+    frame, cell, press,
+    intel: frame.locator('#tactics-intel'),
+    stats: frame.locator('#stats'),
+    turn: () => press(action(frame, 'end')),
+    work: () => press(action(frame, 'mission')),
+    select: name => press(frame.locator('#roster').getByRole('button', { name, exact: true })),
+    move: index => press(cell(index)),
+    skill: async index => {
+      await press(frame.locator('#tactics-skill'));
+      await press(cell(index));
+    },
+    strike: async index => {
+      await press(cell(index));
+      await press(frame.locator('#tactics-attack'));
+    },
+    settle: async () => {
+      expect(await savedProgress(page)).toMatchObject({ completed: level - 1, coins: 400 });
+      await press(action(frame, 'report'));
+      await expect(page.locator('#result')).toHaveAttribute('data-outcome', 'victory');
+      await expect(page.locator('#resultEarned')).toHaveText('+80');
+      expect(await savedProgress(page)).toMatchObject({ completed: level, coins: 480, inventory: save(level).inventory });
+      await assertNextStory(page, stage.next);
+    },
+  };
+}
+
+test('Early Qingzhou breaks Shi Kui’s shield with coordinated flanking and reaches the city gate', async ({ page }, info) => {
+  const m = await openEarlyTacticalMission(page, info, 5);
+  await expect(m.cell(21)).toHaveAccessibleName(/石魁生命 18\/18.*大盾/);
+  await expect(m.cell(20)).toHaveAccessibleName(/盾前牽制格/);
+  await m.select('關羽');
+  await m.move(29);
+  await m.skill(21);
+  await expect(m.cell(21)).toHaveAccessibleName(/石魁生命 17\/18.*大盾/);
+
+  await m.select('劉備');
+  await m.move(20);
+  await m.strike(21);
+  await expect(m.cell(21)).toHaveAccessibleName(/石魁生命 16\/18.*大盾/);
+  await m.select('張飛');
+  await m.move(28);
+  await m.skill(21);
+  await expect(m.cell(21)).toHaveAccessibleName(/石魁生命 10\/18/);
+  await expect(m.intel).toContainText('大盾已破');
+  await expect(m.frame.locator('.mission-pin')).toHaveCount(0);
+
+  await m.turn();
+  await m.select('關羽');
+  await m.skill(21);
+  await expect(m.intel).toContainText('石魁已退');
+  await expect(action(m.frame, 'report')).toBeHidden();
+  await m.turn();
+  await m.select('關羽');
+  await m.move(23);
+  await expect(m.cell(23)).toHaveAccessibleName(/青州城門.*關羽/);
+  await expect(action(m.frame, 'report')).toBeHidden();
+  await m.turn();
+  await m.settle();
+});
+
+test('Early Changshe extinguishes the burning exit route and escorts both civilian groups out', async ({ page }, info) => {
+  const m = await openEarlyTacticalMission(page, info, 8);
+  const rescue = action(m.frame, 'mission');
+  await expect(m.frame.locator('#tactics-weather')).toContainText('風往東');
+  await expect(m.cell(12)).toHaveAccessibleName(/第 1 隊鄉民.*著火/);
+  await m.select('劉備');
+  await m.move(20);
+  await expect(rescue).toBeDisabled();
+  await expect(m.intel).toContainText('先滅火');
+  await m.press(m.frame.locator('#tactics-douse'));
+  await m.press(m.cell(12));
+  await expect(m.cell(12)).not.toHaveClass(/fire-active/);
+  await expect(rescue).toBeDisabled(); // Dousing spent Liu Bei's action this turn.
+  await m.select('張飛');
+  await m.move(45);
+  await m.work();
+  await expect(m.cell(45)).toHaveAccessibleName(/第 2 隊鄉民，跟隨護衛/);
+  await expect(m.stats).toContainText('鄉民 0/2');
+
+  await m.turn();
+  await m.select('劉備');
+  await m.work();
+  await m.select('張飛');
+  await m.move(42);
+  await m.turn();
+  await expect(m.frame.locator('#tactics-weather')).toContainText('下雨');
+  await expect(m.frame.locator('.cell.fire-active')).toHaveCount(0);
+  await m.select('劉備');
+  await m.move(17);
+  await m.select('張飛');
+  await m.move(41);
+  await expect(action(m.frame, 'report')).toBeHidden();
+  await m.turn();
+  await expect(m.stats).toContainText('鄉民 2/2');
+  await m.settle();
+});
+
+test('Early Bianshui waits for Cao Hong and every surviving ally to withdraw', async ({ page }, info) => {
+  const m = await openEarlyTacticalMission(page, info, 19);
+  await expect(m.intel).toContainText('接應第 3 回合到');
+  await m.select('曹操');
+  await m.move(17);
+  await m.select('曹洪');
+  await m.move(41);
+  await m.select('夏侯惇');
+  await m.move(27);
+  await m.turn();
+  await m.select('夏侯惇');
+  await m.move(26);
+  await m.turn();
+  await expect(m.intel).toContainText('接應已到');
+  await expect(m.stats).toContainText('撤回 2/3');
+  await m.turn();
+  await expect(action(m.frame, 'report')).toBeHidden();
+
+  await m.select('夏侯惇');
+  await m.move(25);
+  await expect(m.stats).toContainText('撤回 3/3');
+  await expect(m.frame.getByRole('button', { name: /敵軍主將 徐榮生命/ })).toBeVisible();
+  await m.turn();
+  await m.settle();
+});
+
+test('Early Luoyang restores three sites in a chosen order and resumes work after driving away attackers', async ({ page }, info) => {
+  const m = await openEarlyTacticalMission(page, info, 22);
+  await m.select('黃蓋');
+  await m.move(37);
+  await m.work();
+  await expect(m.cell(37)).toHaveAccessibleName(/宗廟 1\/2/);
+  await m.select('孫堅');
+  await m.move(19);
+  await m.work();
+  await m.select('程普');
+  await m.move(28);
+  await m.work();
+  await m.turn();
+
+  await m.select('孫堅');
+  await m.work();
+  await m.select('程普');
+  await m.work();
+  await expect(m.stats).toContainText('整備 2/3');
+  await m.select('黃蓋');
+  await expect(action(m.frame, 'mission')).toBeDisabled();
+  await expect(m.intel).toContainText('宗廟有敵軍');
+  await expect(m.cell(37)).toHaveAccessibleName(/宗廟 1\/2，有敵軍/);
+  await m.strike(38);
+  await expect(m.cell(37)).toHaveAccessibleName(/宗廟 1\/2/);
+  await expect(action(m.frame, 'report')).toBeHidden();
+  await m.turn();
+  await m.select('黃蓋');
+  await m.work();
+  await expect(m.stats).toContainText('整備 3/3');
+  await m.settle();
+});
+
+for (const [number, stage] of Object.entries(earlyTacticalMissions)) {
+  const level = Number(number);
+  test(`Early replay of ${stage.title} keeps the original mode, camp and old save`, async ({ page }, info) => {
+    const fixture = { ...save(level), weapons: { guanyu: 2 }, battleRecords: { [level]: 30 } };
+    await page.goto('hero/battle-lab/');
+    await page.evaluate(([key, fixture]) => localStorage.setItem(key, JSON.stringify(fixture)), [campaignKey, fixture]);
+    await page.goto('hero/');
+    const press = target => tapOrClick(info, target);
+    const selectStage = async () => {
+      await page.locator('#chapterPicker').evaluate(node => { node.open = true; });
+      await press(page.locator(`#chapterTabs [data-chapter="${stage.chapter}"]`));
+      await press(page.locator(`#chapterDots [data-level="${level}"]`));
+    };
+
+    await selectStage();
+    await openVariant(page, stage.variant, stage.title);
+    await press(page.locator('#variantBack'));
+    await expect(page.locator('#storyVariant')).toBeFocused();
+    await expect(page.locator('#storySkip')).toHaveText('原版列陣');
+    await press(page.locator('#storySkip'));
+    if (level === 19) await press(page.locator('#deploymentStart'));
+    await expect(page.locator('#battle')).toBeVisible();
+    await expect(page.locator('#variantBattle')).toBeHidden();
+
+    await page.reload();
+    await selectStage();
+    const frame = await openVariant(page, stage.variant, stage.title);
+    const child = page.frames().find(frame => frame.url().includes(`campaign=${level}`));
+    // Seed the completed objective to exercise the legacy-save settlement boundary.
+    await child.evaluate(() => {
+      switch (tacticsMission()) {
+        case 'relief':
+          game.units.find(unit => unit.boss).hp = 0;
+          game.units[0].position = depot;
+          break;
+        case 'rescue':
+          for (const party of game.civilians) party.safe = true;
+          break;
+        case 'retreat':
+          game.turn = retreatTurn;
+          for (const [index, unit] of game.units.slice(0, 3).entries()) unit.position = cellAt(0, index);
+          break;
+        case 'restore':
+          for (const site of game.sites) site.work = siteWork;
+          break;
+      }
+      checkTactics(true);
+      render();
+    });
+    await press(action(frame, 'report'));
+    await expect(page.locator('#result')).toHaveAttribute('data-outcome', 'victory');
+    await expect(page.locator('#resultEarned')).toHaveText('+0');
+    await assertNextStory(page, stage.next);
+    await page.reload();
+    const expectedGrowth = { ...fixture.heroGrowth };
+    if (level === 19) expectedGrowth.xiahoudun = { ...fixture.heroGrowth.xiahoudun, xp: 110 };
+    expect(await savedProgress(page)).toMatchObject({ ...fixture, heroGrowth: expectedGrowth });
+  });
+}
