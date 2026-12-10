@@ -23,6 +23,8 @@ const tacticsMotion = (() => {
   'dong-guard':{src:'../assets/factions/dong.png',row:2,rows:3,frames:[0,1,2],faces:1},
   jiaolu:{src:'../assets/attacks/jiao-lu.png',row:0,rows:1,frames:[0,1,2],faces:1},
   huaxiong:{src:'../assets/factions/dong.png',row:1,rows:3,frames:[0,1,2],faces:1},
+  zhangjiao:{src:'../assets/attacks/zhang-jiao.png',row:0,rows:1,frames:[0,1,2],faces:1},
+  zumao:{src:raiders,row:0,rows:2,frames:[2,0,1],faces:-1},
   raider:{src:raiders,row:0,rows:2,frames:[2,0,1],faces:-1},
   shield:{src:raiders,row:1,rows:2,frames:[2,0,1],faces:-1},
   boss:{src:'../assets/attacks/shi-kui.png',row:0,rows:1,frames:[0,1,2],faces:1}
@@ -30,7 +32,7 @@ const tacticsMotion = (() => {
  const artwork = unit => sheets[unit.artwork || unit.skill || (unit.boss?'boss':unit.reach===1?'raider':'')];
  function sprite(unit){
   const sheet=artwork(unit), flip=unit.facing/(sheet?.faces??1);
-  return sheet?`<span class="token battle-sprite" style="--facing:${flip};--sheet:url('${sheet.src}');--sheet-rows:${sheet.rows*100}%;--sprite-row:${sheet.rows===1?0:sheet.row*100/(sheet.rows-1)}%;--sprite-col:${sheet.frames[0]*50}%"></span>`:
+  return sheet?`<span class="token battle-sprite${unit.skill==='zumao'?' decoy-warrior':''}" style="--facing:${flip};--sheet:url('${sheet.src}');--sheet-rows:${sheet.rows*100}%;--sprite-row:${sheet.rows===1?0:sheet.row*100/(sheet.rows-1)}%;--sprite-col:${sheet.frames[0]*50}%"></span>`:
    `<img class="token" src="${unit.art}" style="--facing:${flip}" alt="">`;
  }
  function poseSprite(figure,unit,frame,facing){
@@ -159,10 +161,17 @@ const tacticsMotion = (() => {
    await Promise.all(flames.map(flame=>wait(flame,[{opacity:1,transform:'scale(1.1)'},{opacity:0,transform:'scale(1.5)'}],290,'ease-out')));
   }finally{for(const flame of flames)flame.remove()}
  }
+ async function lightning(cells){
+  if(skip())return;
+  const flashes=cells.map(cell=>effect('lightning',point(cell),'ϟ'));
+  try{
+   await Promise.all(flashes.map(flash=>wait(flash,[{opacity:0},{opacity:1,offset:.3},{opacity:0}],320)));
+  }finally{for(const flash of flashes)flash.remove()}
+ }
  function clear(){
   for(const animation of (layer.getAnimations?.({subtree:true})||[]))animation.cancel();
   layer.replaceChildren();
   for(const cell of document.querySelectorAll('.motion-source'))cell.classList.remove('motion-source');
  }
- return {sprite,poseSprite,move,strike,guard,fire,clear};
+ return {sprite,poseSprite,move,strike,guard,fire,lightning,clear};
 })();

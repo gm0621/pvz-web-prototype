@@ -18,11 +18,11 @@ const turnLimit = 9;
 const reinforcementTurn = 3;
 const startingMp = 10, mpRecovery = 2;
 const roles = {cao:'指揮',dun:'前衛',yuan:'弓手',liubei:'護衛',guanyu:'刀將',zhangfei:'矛將',
- caohong:'接應',sunjian:'先鋒',chengpu:'長矛',huanggai:'守備'};
+ caohong:'接應',sunjian:'先鋒',chengpu:'長矛',huanggai:'守備',zumao:'誘敵'};
 const escortRoad=Array.from({length:7},(_,index)=>cellAt(index+1,3));
 const ambushTile=cellAt(4,3);
 const tacticsMission=()=>campaign?.tactics?.mission;
-const tacticsTurnLimit=()=>['escort','rescue'].includes(tacticsMission())?10:turnLimit;
+const tacticsTurnLimit=()=>['escort','rescue','thunder-rescue'].includes(tacticsMission())?10:turnLimit;
 const safeZone=position=>position%columns<2;
 const retreatTurn=3;
 const siteWork=2;
@@ -50,7 +50,8 @@ const skills = {
  caohong:{name:'盾陣接應',detail:'護住 2 格內友軍，首擊少 4 點。',guard:4,reach:2,cost:4},
  sunjian:{name:'虎威奮擊',detail:'近身 1 格，傷害 8。',power:8,reach:1,cost:5},
  chengpu:{name:'鐵脊橫掃',detail:'相距 2 格內，傷害 7。',power:7,reach:2,cost:5},
- huanggai:{name:'堅陣護軍',detail:'護住 2 格內友軍，首擊少 4 點。',guard:4,reach:2,cost:4}
+ huanggai:{name:'堅陣護軍',detail:'護住 2 格內友軍，首擊少 4 點。',guard:4,reach:2,cost:4},
+ zumao:{name:'護身突圍',detail:'自己和身旁一格的友軍，首擊少 3 點。',guard:3,reach:1,cost:4}
 };
 const firePlan = {reach:4, cost:5, power:4, forestBonus:2};
 const winds = {
@@ -160,12 +161,14 @@ const missionAllies={
  caohong:['曹洪','洪',pictures+'067.webp',24,4,1,4],
  sunjian:['孫堅','孫',pictures+'068.webp',21,5,1,3],
  chengpu:['程普','程',pictures+'069.webp',20,5,1,3],
- huanggai:['黃蓋','蓋',pictures+'070.webp',24,4,1,4]
+ huanggai:['黃蓋','蓋',pictures+'070.webp',24,4,1,4],
+ zumao:['祖茂','赤',enemyArt,21,4,1,4]
 };
 const missionFoes={
  yellow:['黃巾步兵','敵',enemyArt,8,2,1,2,{}],
  shikui:['石魁','將','../assets/shi-kui.png',18,3,1,0,{boss:true,shield:true}],
  jiaolu:['焦魯','將','../assets/jiao-lu.png',14,3,1,2,{boss:true,artwork:'jiaolu'}],
+ zhangjiao:['張角','將','../assets/zhang-jiao.png',24,3,1,0,{boss:true,artwork:'zhangjiao'}],
  xurong:['徐榮','將',pictures+'095.webp',24,4,1,2,{boss:true,artwork:'xurong'}],
  dong:['董軍步兵','敵',enemyArt,8,2,1,2,{artwork:'dong-guard'}]
 };
@@ -196,6 +199,18 @@ function createTactics(){
   });
   battle.units.push(...setup.foes.map(([key,x,y])=>missionEnemy(key,x,y)));
   battle.message=setup.objective;
+  if(setup.flagRounds){
+   battle.flagRounds=setup.flagRounds.map(round=>({symbol:round.symbol,flags:new Map(round.flags.map(([mark,x,y])=>[cellAt(x,y),mark]))}));
+   battle.flagsFound=0;
+   battle.flagNotice='';
+  }
+  if(setup.decoyPosts){
+   battle.decoyPosts=new Set(setup.decoyPosts.map(([x,y])=>cellAt(x,y)));
+   battle.decoy=null;
+  }
+  if(setup.rescueParties){
+   battle.civilians=setup.rescueParties.map(([name,mark,x,y])=>({name,mark,position:cellAt(x,y),carrier:null,safe:false}));
+  }
   if(setup.sites)battle.sites=setup.sites.map(([name,mark,x,y])=>({name,mark,position:cellAt(x,y),work:0}));
   if(setup.civilians){
    battle.civilians=setup.civilians.map(([x,y],index)=>({name:`第 ${index+1} 隊鄉民`,position:cellAt(x,y),carrier:null,safe:false}));
@@ -260,7 +275,7 @@ function routePath(route){
 }
 async function march(unit,path,move=null){
  const battle=game;
- await tacticsMotion.move(unit,cells[path[0]],path.slice(1).map(position=>cells[position]));
+ if(unit.side==='ally'||path.some(visibleInFog))await tacticsMotion.move(unit,cells[path[0]],path.slice(1).map(position=>cells[position]));
  if(game!==battle||move?.cancelled)return false;
  for(let index=1;index<path.length;index++){
   unit.facing=Math.sign(path[index]%columns-path[index-1]%columns)||unit.facing;
@@ -295,7 +310,8 @@ function attackEffect(attacker,target,power){
  const height=attacker.reach>1&&highGround.has(attacker.position)?1:0;
  const cover=forest.has(target.position)?1:0;
  const guard=Math.min(target.guard,power+height-cover), impact=power+height-cover-guard;
- const guarded=target.boss&&((tacticsMission()==='ambush'&&!game.ambushDone)||tacticsMission()==='retreat');
+ const mission=tacticsMission();
+ const guarded=target.boss&&((mission==='ambush'&&!game.ambushDone)||['retreat','decoy','thunder-rescue'].includes(mission));
  const shieldFace=target.shield&&Math.floor(attacker.position/columns)===Math.floor(target.position/columns)&&attacker.position<target.position;
  const breakShield=target.shield&&!shieldFace&&actorAt(target.position-1)?.side==='ally';
  const shielded=target.shield&&!breakShield;
@@ -592,15 +608,19 @@ function reportCampaignResult(){
 }
 function checkTactics(afterEnemyTurn=false){
  const mission=tacticsMission(), allies=game.units.filter(unit=>unit.side==='ally'&&unit.hp>0);
- const ambush=mission==='ambush', retreat=mission==='retreat';
+ const ambush=mission==='ambush', retreat=mission==='retreat', decoy=mission==='decoy';
  if(!allies.length)finish(false,'友軍已全部退場。');
  else if(retreat&&['cao','caohong'].some(key=>!allies.some(unit=>unit.skill===key)))finish(false,'撤軍得保住曹操和曹洪。');
+ else if(decoy&&(['sunjian','huanggai'].some(key=>!allies.some(unit=>unit.skill===key))||
+  (!game.decoy&&!allies.some(unit=>unit.skill==='zumao'))))finish(false,'要保住孫堅和黃蓋，也要讓祖茂先掛上赤幘。');
  else if(ambush&&!game.ambushDone&&allies.length<3)finish(false,'伏擊前要保住劉備、關羽和張飛。');
  else if(ambush&&game.ambushDone&&game.units.find(unit=>unit.boss).hp===0)finish(true,'夾擊成功，雷烈已敗退。');
  else if(afterEnemyTurn&&mission==='escort'&&game.cart===escortRoad.length-1)finish(true,'糧車安全回營。');
- else if(mission==='rescue'&&game.civilians.every(party=>party.safe))finish(true,'兩隊鄉民已到安全處。');
+ else if(game.civilians?.every(party=>party.safe))finish(true,mission==='thunder-rescue'?'兩隊官軍已撤出山口，張角收兵退走。':'兩隊鄉民已到安全處。');
+ else if(mission==='flags'&&game.flagsFound===game.flagRounds.length&&!game.units.some(unit=>unit.side==='enemy'&&unit.hp>0))finish(true,'三面真旗都找到了，追兵已退。');
  else if(mission==='restore'&&game.sites.every(site=>site.work===siteWork))finish(true,'道路、水井和宗廟已整備完成。');
  else if(afterEnemyTurn&&retreat&&game.turn>=retreatTurn&&allies.every(unit=>safeZone(unit.position)))finish(true,'曹操、曹洪和後隊已撤回。');
+ else if(afterEnemyTurn&&decoy&&game.decoy?.diverted&&allies.every(unit=>safeZone(unit.position)))finish(true,'祖茂引開追兵，孫堅與後隊已突圍。');
  else if(afterEnemyTurn&&mission==='relief'&&game.units.find(unit=>unit.boss).hp===0&&allies.some(unit=>unit.position===depot))finish(true,'石魁已被擊退，青州城門已打通。');
  else if(afterEnemyTurn&&!mission&&allies.some(unit=>unit.position===depot))finish(true,campaign?`守過敵軍回合，拿下${tacticsGoal()}。`:'守過敵軍回合，糧倉到手。');
  else if(afterEnemyTurn&&game.turn>=tacticsTurnLimit())finish(false,mission==='escort'?'糧車未能及時回營。試著讓一人跟車，另外兩人清路。':
@@ -610,10 +630,16 @@ function checkTactics(afterEnemyTurn=false){
 }
 
 function missionTask(unit){
+ if(game.decoyPosts){
+  if(game.decoy)return {label:'掛赤幘',hint:'這場的赤幘已掛好'};
+  if(unit.skill!=='zumao'||!game.decoyPosts.has(unit.position))return {label:'掛赤幘',hint:'讓祖茂走到一處「赤幘」標記'};
+  return {label:'掛赤幘',part:{position:unit.position},hint:'祖茂到燒柱了 · 可以掛赤幘'};
+ }
  if(game.civilians){
-  if(game.civilians.some(p=>p.carrier===unit))return {label:'接應',hint:'正護送鄉民 · 回左側綠格再結束回合'};
+  const group=tacticsMission()==='thunder-rescue'?'官軍':'鄉民';
+  if(game.civilians.some(p=>p.carrier===unit))return {label:'接應',hint:`正護送${group} · 回綠格再結束回合`};
   const nearby=game.civilians.filter(p=>!p.safe&&!p.carrier&&distance(unit.position,p.position)<=1);
-  if(!nearby.length)return {label:'接應',hint:'走到鄉民旁邊，再按「接應」'};
+  if(!nearby.length)return {label:'接應',hint:`走到${group}旁邊，再按「接應」`};
   const party=nearby.find(p=>!game.fires.has(p.position));
   if(!party)return {label:'接應',hint:'鄉民被火困住 · 先滅火'};
   return {label:'接應',part:party,hint:`${party.name}就在旁邊 · 可以接應`};
@@ -631,7 +657,10 @@ function performMissionTask(){
  if(!part)return;
  unit.spent=true;
  unit.movePath=null;
- if(game.civilians){
+ if(game.decoyPosts){
+  game.decoy={position:part.position,distances:decoyPaths(part.position),diverted:false,holdThrough:0};
+  game.message='祖茂把赤幘掛在燒柱上。結束回合，看徐榮追向哪裡。';
+ }else if(game.civilians){
   part.carrier=unit;
   game.message=`${unit.name}接到${part.name}。走到左側綠格，再按「結束回合」。`;
  }else{
@@ -658,6 +687,45 @@ function finishRescueTurn(){
  return reports;
 }
 
+function visibleInFog(position){
+ if(!game.flagRounds||game.flagsFound===game.flagRounds.length)return true;
+ return game.units.some(unit=>unit.side==='ally'&&unit.hp>0&&distance(unit.position,position)<=2+game.flagsFound);
+}
+function checkFlag(position){
+ const round=game.flagRounds?.[game.flagsFound];
+ const mark=round?.flags.get(position);
+ if(!mark||!visibleInFog(position))return false;
+ if(mark===round.symbol){
+  game.flagsFound++;
+  game.flagNotice='';
+  game.message=game.flagsFound===game.flagRounds.length?'三面真旗都已找到，霧散了。清退追兵！':
+   `找到第 ${game.flagsFound} 面真旗，霧又散了一層！`;
+  checkTactics();
+ }else{
+  game.flagNotice=`${mark}旗是假旗 · 找${round.symbol}旗`;
+  game.message=game.flagNotice+'，可以再選。';
+ }
+ render();
+ return true;
+}
+function thunderTiles(){
+ const pattern=campaign?.tactics?.thunderRows;
+ if(!pattern)return [];
+ const lanes=pattern[(game.turn-1)%pattern.length];
+ return positions.filter(position=>lanes.includes(Math.floor(position/columns))&&!safeZone(position)&&!rocks.has(position));
+}
+async function landThunder(battle){
+ const danger=thunderTiles();
+ if(!danger.length||!battle.units.some(unit=>unit.boss&&unit.hp>0))return [];
+ await tacticsMotion.lightning(danger.map(position=>cells[position]));
+ if(game!==battle)return [];
+ const hit=battle.units.filter(unit=>unit.side==='ally'&&unit.hp>0&&danger.includes(unit.position));
+ for(const unit of hit){
+  unit.hp=Math.max(0,unit.hp-Math.max(0,3-unit.guard));
+  unit.guard=0;
+ }
+ return hit.length?[`張角的雷擊落下，打中${hit.map(unit=>unit.name).join('、')}。`]:['雷擊落在預警格，友軍都避開了。'];
+}
 function escortStatus(){
  const position=escortRoad[game.cart], next=escortRoad[game.cart+1];
  if(next===undefined)return {text:'糧車已到營地'};
@@ -700,6 +768,8 @@ function tacticsHint(unit){
 }
 function playTactics(position){
  const clicked=actorAt(position), selected=game.units[game.selected];
+ if(!game.target&&game.order==='move'&&checkFlag(position))return;
+ if(clicked?.side==='enemy'&&!visibleInFog(position))return;
  if(game.order==='douse')return douseFire(selected,position);
  if(game.order==='fire'){
   if(!rocks.has(position)&&inRange(selected,position,firePlan.reach)){
@@ -767,6 +837,21 @@ async function coverShot(battle,archer,enemy){
  }
  return '掩護射擊！'+await animatedAttack(archer,enemy,{support:true});
 }
+function decoyPaths(post){
+ const distances=new Map([[post,0]]), queue=[post];
+ for(const position of queue){
+  for(const next of neighbors[position]){
+   if(rocks.has(next)||distances.has(next))continue;
+   distances.set(next,distances.get(position)+1);
+   queue.push(next);
+  }
+ }
+ return distances;
+}
+async function moveEnemyToward(enemy,distanceToGoal){
+ const route=[...movementRoutes(enemy).values()].sort((a,b)=>distanceToGoal(a.position)-distanceToGoal(b.position))[0];
+ if(route&&distanceToGoal(route.position)<distanceToGoal(enemy.position))await march(enemy,routePath(route));
+}
 function endTurn(){
  if(game.busy||game.ended)return;
  resetTacticsOrder();
@@ -781,8 +866,22 @@ function endTurn(){
     renderBoard();
    }else reports.push(status.text+'。');
   }
+  reports.push(...await landThunder(battle));
+  if(game!==battle)return;
+  const decoy=battle.decoy;
   for(const enemy of battle.units.filter(unit=>unit.side==='enemy'&&unit.hp>0)){
-   const retreat=tacticsMission()==='retreat'&&battle.turn>=retreatTurn;
+   if(decoy&&(!decoy.diverted||battle.turn<=decoy.holdThrough)){
+    // Follow the walkable route around rocks instead of measuring across the ridge.
+    await moveEnemyToward(enemy,position=>decoy.distances.get(position)??Infinity);
+    if(game!==battle)return;
+    if(enemy.boss&&!decoy.diverted&&decoy.distances.get(enemy.position)<=2){
+     decoy.diverted=true;
+     decoy.holdThrough=battle.turn+1;
+     reports.push('徐榮追向赤幘，退路打開了！把隊伍撤回左側。');
+    }
+    continue;
+   }
+   const retreat=(tacticsMission()==='retreat'&&battle.turn>=retreatTurn)||decoy?.diverted;
    const targets=battle.units.filter(unit=>unit.side==='ally'&&unit.hp>0&&(!retreat||!safeZone(unit.position)));
    if(!targets.length)break;
    const closest=position=>Math.min(...targets.map(target=>distance(position,target.position)));
@@ -794,12 +893,8 @@ function endTurn(){
      if(enemy.position===ambushTile)reports.push('雷烈進了金格！讓關羽在上方、張飛在下方，按「鳴金伏擊」。');
     }
    }else if(closest(enemy.position)>enemy.reach){
-    const routes=[...movementRoutes(enemy).values()].sort((a,b)=>closest(a.position)-closest(b.position));
-    const route=routes[0];
-    if(route&&closest(route.position)<closest(enemy.position)){
-     await march(enemy,routePath(route));
-     if(game!==battle)return;
-    }
+    await moveEnemyToward(enemy,closest);
+    if(game!==battle)return;
    }
    const pair=coverUsed?null:coverPair();
    if(canCover(pair,enemy)){
@@ -1242,6 +1337,8 @@ function renderBoard(){
  const tactics=game.mode==='tactics', unit=tactics?game.units[game.selected]:null;
  const ready=unit?.hp>0&&!unit.spent&&!game.ended&&!game.busy;
  const mission=tactics?tacticsMission():null;
+ const flagSet=game.flagRounds?.[game.flagsFound]?.flags;
+ const thunder=new Set(thunderTiles());
  const shieldBearer=mission==='relief'&&game.units.find(unit=>unit.shield&&unit.hp>0);
  const showPosts=tactics&&!mission&&!game.ended&&!game.busy&&game.order==='move'&&!game.target&&['dun','yuan'].includes(unit.skill);
  const moves=ready&&!unit.movePath&&game.order==='move'&&!game.target?movementRoutes(unit):new Map();
@@ -1279,7 +1376,14 @@ function renderBoard(){
  for(const [position,button] of cells.entries()){
   const flank=detours.get(position);
   const approach=approaches?.[flank?.route];
-  const type=terrain(position,flank),actor=tactics?actorAt(position):null,tower=tactics?null:game.towers.get(position);
+  const hidden=tactics&&!visibleInFog(position);
+  const type=terrain(position,flank),actor=tactics&&!hidden?actorAt(position):null,tower=tactics?null:game.towers.get(position);
+  const flag=hidden?null:flagSet?.get(position);
+  const decoyPost=game.decoy?game.decoy.position===position:game.decoyPosts?.has(position);
+  button.classList.toggle('mission-thunder',thunder.has(position));
+  button.classList.toggle('mission-mist',hidden);
+  button.classList.toggle('mission-flag',!!flag);
+  button.classList.toggle('mission-decoy',!!decoyPost);
   const [label,icon]=type==='goal'
    ?tactics?[tacticsGoal(),tacticsMission()==='escort'?'營':campaign?'關':'糧']:[defenseFort(),campaign?.defense?.choke?'關':'門']
    :flank?[approach?`${approach.label}進軍路線`:'敵軍繞行路線',flank.direction]:tiles[type];
@@ -1343,7 +1447,7 @@ function renderBoard(){
   const cart=escort&&position===escortRoad[game.cart];
   const supplyRoad=escort&&escortRoad.includes(position);
   const ambush=mission==='ambush'&&position===ambushTile;
-  const safe=(mission==='rescue'||mission==='retreat')&&safeZone(position);
+  const safe=['rescue','thunder-rescue','retreat','decoy'].includes(mission)&&safeZone(position);
   const site=tactics?game.sites?.find(site=>site.position===position):null;
   const blockedSite=site&&site.work<siteWork&&siteThreat(position);
   const party=tactics?game.civilians?.find(p=>!p.safe&&(p.carrier?.position??p.position)===position):null;
@@ -1356,7 +1460,10 @@ function renderBoard(){
   button.classList.toggle('mission-site-blocked',!!blockedSite);
   button.classList.toggle('escort-road',supplyRoad);
   button.classList.toggle('ambush-tile',ambush&&!game.ambushDone);
-  const content=tileContent+
+  const content=(hidden?'<span class="mission-fog-mark" aria-hidden="true">霧</span>':tileContent)+
+   (flag?`<span class="mission-flag-mark" aria-hidden="true">${flag}</span>`:'')+
+   (thunder.has(position)?'<span class="mission-thunder-mark" aria-hidden="true">雷</span>':'')+
+   (decoyPost?`<span class="mission-mark red-scarf" aria-hidden="true">${game.decoy?'赤幘':'掛赤幘'}</span>`:'')+
    (supplyRoad&&type!=='goal'&&!cart&&!actor&&!groundArt?'<span class="escort-direction" aria-hidden="true">→</span>':'')+
    (cart?`<span class="escort-cart${actor?' cart-with-unit':''}" aria-hidden="true"><b>糧</b></span>`:'')+
    (ambush&&!game.ambushDone?'<span class="ambush-marker" aria-hidden="true">伏擊</span>':'')+
@@ -1365,18 +1472,21 @@ function renderBoard(){
    (safe&&!actor?'<span class="mission-safe-mark" aria-hidden="true">←</span>':'')+
    (actor?.shield?'<span class="mission-mark" aria-hidden="true">大盾</span>':'')+
    (pin?'<span class="mission-mark" aria-hidden="true">牽制</span>':'')+
-   (party?`<img class="mission-civilians${party.carrier?' following':''}" src="../assets/villager-escort.webp" alt="">`:'')+
+   (party?.mark?`<span class="escort-army${party.carrier?' following':''}" data-mark="${party.mark}" aria-hidden="true"><i></i><b>${party.mark}</b></span>`:
+    party?`<img class="mission-civilians${party.carrier?' following':''}" src="../assets/villager-escort.webp" alt="">`:'')+
    (site?`<span class="mission-mark${site.work===siteWork?' site-done':''}" aria-hidden="true">${site.mark} ${site.work}/${siteWork}</span>`:'');
   if(button.renderedContent!==content){
    button.innerHTML=content;
    button.renderedContent=content;
   }
-  const options=[pin?'盾前牽制格':'',safe?'左側安全區':'',site?`${site.name} ${site.work}/${siteWork}${blockedSite?'，有敵軍':''}`:'',
+  const options=[flag?`${flag}旗，點一下驗旗`:'',thunder.has(position)?'雷擊預警格':'',
+   decoyPost?(game.decoy?'赤幘已掛上':'燒柱，可掛赤幘'):'',pin?'盾前牽制格':'',safe?'左側安全區':'',site?`${site.name} ${site.work}/${siteWork}${blockedSite?'，有敵軍':''}`:'',
    party?`${party.name}${party.carrier?'，跟隨護衛':''}`:'',actor?.shield?'大盾防守':'',threatened?'可能順風延燒':'',
    axeRisk?'重斧危險格':'',moveTo?'可調位':'',cart?'糧車':ambush&&!game.ambushDone?'金色山口伏擊格':'',position===preview?'預覽位置':inTowerRange?'射程內':'',isCoverPost?'山口守位':'',douseTarget?'可滅火':fireActive?'著火，回合末扣 2 點生命':'',ready&&burning.includes(position)?'火攻預覽':fireRange?'可選為火攻中心':'',moveOrigin?(actor?'原本位置，已有友軍':'原本位置，可撤回'):'',actor&&actor===game.target?'已選為攻擊目標':'',canAttack?'可攻擊':canUseSkill?'可用絕招':skillRange?'絕招範圍':normalRange?'普攻範圍':'',moves.has(position)?'可移動':''];
   const playerMp=actor?.side==='ally'?`，MP ${actor.mp}/${startingMp}`:'';
   const occupant=actor?`${actor.boss?(campaign?'敵軍主將 ':'山寨主將 '):''}${actor.name}生命 ${actor.hp}/${actor.maxHp}${actor.guard?'，有護盾':''}${playerMp}`:tower?`${towers[tower.type].name} ${tower.level} 級`:'';
-  button.setAttribute('aria-label',[`第 ${Math.floor(position/columns)+1} 列第 ${position%columns+1} 格`,label,occupant,...options].filter(Boolean).join('，'));
+  button.setAttribute('aria-label',[`第 ${Math.floor(position/columns)+1} 列第 ${position%columns+1} 格`,
+   hidden?'迷霧，未看清':label,occupant,...options].filter(Boolean).join('，'));
  }
 }
 function renderInvaders(){
@@ -1452,9 +1562,10 @@ function renderStats(){
   [['回合',`${game.turn}/${tacticsTurnLimit()}`],['敵軍',game.units.filter(unit=>unit.side==='enemy'&&unit.hp>0).length]]:
   [['波次',`${game.wave}/${defenseWaves().length}`],['軍資',game.supplies],[defenseFort(),`${game.gateHp}/${game.maxGateHp}`],['擊退',game.killed]];
  if(tacticsMission()==='escort')stats.push(['糧車',`${game.cart}/${escortRoad.length-1}`]);
- if(game.civilians)stats.push(['鄉民',`${game.civilians.filter(p=>p.safe).length}/${game.civilians.length}`]);
+ if(game.civilians)stats.push([tacticsMission()==='thunder-rescue'?'官軍':'鄉民',`${game.civilians.filter(p=>p.safe).length}/${game.civilians.length}`]);
+ if(game.flagRounds)stats.push(['真旗',`${game.flagsFound}/${game.flagRounds.length}`]);
  if(game.sites)stats.push(['整備',`${game.sites.filter(site=>site.work===siteWork).length}/${game.sites.length}`]);
- if(tacticsMission()==='retreat'){
+ if(['retreat','decoy'].includes(tacticsMission())){
   const allies=game.units.filter(unit=>unit.side==='ally'&&unit.hp>0);
   stats.push(['撤回',`${allies.filter(unit=>safeZone(unit.position)).length}/${allies.length}`]);
  }
@@ -1500,10 +1611,19 @@ function campaignTacticsHint(){
    return '石魁已退 · 站上城門再結束回合';
   }
   case 'retreat':return game.turn<retreatTurn?`接應第 ${retreatTurn} 回合到 · 先往左退`:'接應已到 · 全員回綠格後結束回合';
-  default:{
+  case 'flags':return game.flagRounds[game.flagsFound]?
+   game.flagNotice||`找${game.flagRounds[game.flagsFound].symbol}旗 · 靠近才能看清`:'霧已散 · 清退剩餘追兵';
+  case 'decoy':
+   if(game.decoy)return game.decoy.diverted?'徐榮已被引開 · 全員回綠格':'赤幘已掛 · 等徐榮追過去';
+   // Before the scarf is placed, show the current general's mission action.
+  case 'thunder-rescue':
+  case 'rescue':
+  case 'restore':{
+
    const unit=game.units[game.selected], task=missionTask(unit);
    return task.part&&unit.spent?`${unit.name}已行動 · 下一回合再${task.label}`:task.hint;
   }
+  default:return '';
  }
 }
 function renderTacticsRoster(){
@@ -1796,7 +1916,7 @@ function render(){
   actions.next.hidden=!!campaign||!game.won;
   if(actions.mission){
    const unit=game.units[game.selected], task=missionTask(unit);
-   actions.mission.hidden=game.ended;
+   actions.mission.hidden=game.ended||!!game.decoy;
    actions.mission.disabled=game.ended||game.busy||unit.spent||unit.hp<=0||game.order!=='move'||!!game.target||!task.part;
   }
   if(actions.ambush){
@@ -1845,10 +1965,13 @@ function setMode(mode){
   return item;
  }));
  if(tactics){
-  $('roster').replaceChildren(...game.units.filter(unit=>unit.side==='ally').map(unit=>{
+  const squad=game.units.filter(unit=>unit.side==='ally');
+  $('roster').dataset.count=squad.length;
+  $('roster').replaceChildren(...squad.map(unit=>{
    const card=document.createElement('button');
    card.type='button';
-   card.innerHTML=`<img src="${unit.art}" alt=""><b>${unit.name}</b>`;
+   const icon=unit.skill==='zumao'?'<span class="roster-scarf" aria-hidden="true">赤</span>':`<img src="${unit.art}" alt="">`;
+   card.innerHTML=`${icon}<b>${unit.name}</b>`;
    card.onclick=()=>selectTacticsUnit(unit);
    return card;
   }));
@@ -1875,7 +1998,7 @@ function setMode(mode){
  actions={};
  if(tactics){
   if(tacticsMission()==='ambush')addAction('ambush','鳴金伏擊',springAmbush,true);
-  if(game.civilians||game.sites)addAction('mission',game.civilians?'接應':'整備',performMissionTask,true);
+  if(game.civilians||game.sites||game.decoyPosts)addAction('mission',missionTask(game.units[game.selected]).label,performMissionTask,true);
   addAction('end','結束回合',endTurn,true);
   addAction('next','前往雙路守城 →',()=>switchTrial('defense'),true);
  }else{
@@ -2008,7 +2131,7 @@ const launch=new URLSearchParams(location.search);
 const launchMode=launch.get('mode')==='defense'?'defense':'tactics';
 const campaignLevel=Number(launch.get('campaign')),attempt=launch.get('attempt');
 if(parent!==window&&campaignLevel&&attempt){
- import('./campaign-variants.mjs?v=early-battle-choices-4').then(({CAMPAIGN_BATTLES})=>{
+ import('./campaign-variants.mjs?v=early-battle-choices-5').then(({CAMPAIGN_BATTLES})=>{
   const variant=CAMPAIGN_BATTLES[campaignLevel];
   if(variant?.mode===launchMode){
    campaign={...variant,level:campaignLevel,attempt};

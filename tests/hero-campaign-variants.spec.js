@@ -854,7 +854,10 @@ test('Early Yangren moved Sun Jian can counterattack Hua Xiong for bonus damage'
 const earlyTacticalMissions = {
   5: { chapter: 1, title: '青州告急', variant: '戰棋解青州之圍', next: '三路破黃巾' },
   8: { chapter: 2, title: '長社火光', variant: '火場救援', next: '盧植蒙冤' },
+  10: { chapter: 2, title: '義救董卓', variant: '戰棋掩護撤離', next: '雨夜護鄉民' },
+  12: { chapter: 3, title: '迷霧尋陣眼', variant: '迷霧戰棋找真旗', next: '青龍破風雨' },
   19: { chapter: 4, title: '汴水撤軍', variant: '戰棋撤出汴水', next: '梁東突圍' },
+  20: { chapter: 4, title: '梁東突圍', variant: '戰棋赤幘誘敵', next: '陽人破敵' },
   22: { chapter: 4, title: '洛陽餘燼', variant: '整備守洛陽', next: '東郡來信' },
 };
 
@@ -1069,7 +1072,16 @@ for (const [number, stage] of Object.entries(earlyTacticalMissions)) {
           game.units[0].position = depot;
           break;
         case 'rescue':
+        case 'thunder-rescue':
           for (const party of game.civilians) party.safe = true;
+          break;
+        case 'flags':
+          game.flagsFound = game.flagRounds.length;
+          for (const unit of game.units.filter(unit => unit.side === 'enemy')) unit.hp = 0;
+          break;
+        case 'decoy':
+          game.decoy = { position: cellAt(4, 5), diverted: true };
+          for (const [index, unit] of game.units.filter(unit => unit.side === 'ally').entries()) unit.position = cellAt(0, index);
           break;
         case 'retreat':
           game.turn = retreatTurn;
@@ -1112,3 +1124,118 @@ test('Early Changshe can rescue the reachable group while the other group is blo
   await expect(m.stats).toContainText('鄉民 0/2');
   await expect(action(m.frame, 'report')).toBeHidden();
 });
+
+test('Early Dong Zhuo rescue telegraphs thunder and requires both army groups to escape', async ({ page }, info) => {
+  const m = await openEarlyTacticalMission(page, info, 10);
+  await expect(m.cell(27)).toHaveAccessibleName(/雷擊預警格/);
+  await expect(m.cell(12)).toHaveAccessibleName(/董卓隊/);
+  await expect(m.cell(37)).toHaveAccessibleName(/官軍後隊/);
+  await m.select('關羽');
+  await m.move(27);
+  await m.select('劉備');
+  await m.move(20);
+  await m.work();
+  await m.select('張飛');
+  await m.move(45);
+  await m.work();
+  await m.turn();
+  await expect(m.cell(27)).toHaveAccessibleName(/關羽生命 17\/20/);
+  await expect(m.cell(20)).toHaveAccessibleName(/董卓隊，跟隨護衛/);
+  await expect(m.cell(20)).toHaveClass(/mission-thunder/);
+
+  await m.select('劉備');
+  await m.move(17);
+  await m.select('張飛');
+  await m.move(42);
+  await m.turn();
+  await expect(m.stats).toContainText('官軍 1/2');
+  await expect(action(m.frame, 'report')).toBeHidden();
+  await m.select('張飛');
+  await m.move(41);
+  await m.turn();
+  await expect(m.stats).toContainText('官軍 2/2');
+  await expect(m.frame.locator('#message')).toContainText('張角收兵退走');
+  await m.settle();
+});
+
+test('Early fog tactics reveals three flags with no penalty for mistakes and still needs an enemy clear', async ({ page }, info) => {
+  const m = await openEarlyTacticalMission(page, info, 12);
+  await expect(m.intel).toContainText('找月旗');
+  await expect(m.cell(22)).toHaveAccessibleName(/迷霧，未看清/);
+  await expect(m.cell(22)).not.toContainText('敵');
+  const clouds = await m.frame.locator('.cell.mission-mist').count();
+  expect(clouds).toBeGreaterThan(0);
+
+  await m.move(27); // Choosing the marked false flag costs neither blood nor a turn.
+  await expect(m.intel).toContainText('山旗是假旗');
+  await expect(m.stats).toContainText('真旗 0/3');
+  await expect(m.stats).toContainText('回合 1/9');
+  await expect(m.cell(18)).toHaveAccessibleName(/劉備生命 18\/18/);
+  await m.move(20);
+  await expect(m.stats).toContainText('真旗 1/3');
+  expect(await m.frame.locator('.cell.mission-mist').count()).toBeLessThan(clouds);
+  await expect(m.intel).toContainText('找山旗');
+  await m.move(35);
+  await expect(m.stats).toContainText('真旗 2/3');
+  await expect(m.cell(31)).toHaveAccessibleName(/迷霧，未看清/);
+  await m.move(31);
+  await expect(m.stats).toContainText('真旗 2/3');
+
+  await m.select('關羽');
+  await m.move(27);
+  await expect(m.cell(31)).toHaveAccessibleName(/水旗/);
+  await m.move(31);
+  await expect(m.stats).toContainText('真旗 3/3');
+  await expect(m.frame.locator('.cell.mission-mist')).toHaveCount(0);
+  await expect(action(m.frame, 'report')).toBeHidden();
+  await m.select('劉備');
+  await m.move(21);
+  await m.skill(22);
+  await m.select('張飛');
+  await m.move(45);
+  await m.skill(38);
+  await m.turn();
+  await m.select('關羽');
+  await m.move(30);
+  await m.skill(22);
+  await m.settle();
+});
+
+for (const post of [19, 44]) {
+  test(`Early Liandong escapes after Zu Mao diverts Xu Rong at the ${post === 19 ? 'north' : 'south'} post`, async ({ page }, info) => {
+    const m = await openEarlyTacticalMission(page, info, 20);
+    const scarf = action(m.frame, 'mission');
+    await expect(m.frame.locator('#roster button')).toHaveCount(4);
+    await expect(scarf).toBeDisabled();
+    await expect(m.cell(post)).toHaveAccessibleName(/燒柱，可掛赤幘/);
+    await m.select('孫堅');
+    await m.move(17);
+    await m.select('程普');
+    await m.move(25);
+    await m.select('黃蓋');
+    await m.move(33);
+    await m.select('祖茂');
+    await m.move(post);
+    await m.work();
+    await expect(scarf).toBeHidden();
+    await expect(m.intel).toContainText('等徐榮追過去');
+    await expect(m.cell(post)).toHaveAccessibleName(/赤幘已掛上/);
+    await m.turn();
+
+    for (let turn = 1; turn < 4 && !(await m.intel.textContent()).includes('徐榮已被引開'); turn++) await m.turn();
+    await expect(m.intel).toContainText('徐榮已被引開');
+    await expect(m.stats).toContainText('撤回 3/4');
+    await expect(action(m.frame, 'report')).toBeHidden();
+    await expect(m.frame.getByRole('button', { name: /敵軍主將 徐榮生命/ })).toBeVisible();
+
+    if (post === 19) {
+      await m.select('孫堅');
+      await m.move(16);
+    }
+    await m.select('祖茂');
+    await m.move(post === 19 ? 17 : 41);
+    await expect(m.stats).toContainText('撤回 4/4');
+    await m.turn();
+    await m.settle();
+  });
+}

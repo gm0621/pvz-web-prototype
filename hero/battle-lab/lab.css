@@ -649,3 +649,51 @@ body[data-campaign="8"] .cell.fire-active::after{
 body[data-campaign="8"] .fire-active .fire-badge{
  top:4px;bottom:auto;left:5px;z-index:4;
 }
+
+body[data-battle=tactics] .cell.mission-thunder{
+ background-image:repeating-linear-gradient(135deg,#702d6da8 0 5px,#4a294e9c 5px 10px);
+ box-shadow:inset 0 0 0 2px #dcb6fa;
+}
+.mission-thunder-mark{
+ position:absolute;right:3px;top:3px;z-index:3;padding:1px 3px;
+ border-radius:3px;background:#5a3069;color:#f9defe;font-size:.62rem;line-height:1.2;pointer-events:none;
+}
+.motion-lightning{
+ color:#ead1ff;font-size:clamp(1.5rem,6vw,3rem);font-weight:900;text-align:center;
+ text-shadow:0 0 9px #be79f4;pointer-events:none;
+}
+body[data-battle=tactics] .cell.mission-mist{
+ background:linear-gradient(145deg,#9db0afc9,#485f62e6);color:#e2efec;
+}
+.mission-fog-mark{opacity:.7;pointer-events:none}
+.mission-flag-mark{
+ position:absolute;z-index:4;left:25%;bottom:8%;display:grid;place-items:center;
+ min-width:50%;padding:2px;border:1px solid #ffe7a6;border-radius:3px;
+ background:#553522;color:#fff1b9;font-size:clamp(.69rem,4cqw,1rem);line-height:1.15;pointer-events:none;
+}
+body[data-battle=tactics] .cell.mission-flag{box-shadow:inset 0 0 0 2px #e3c686}
+.escort-army{
+ position:absolute;z-index:3;display:grid;place-items:center;left:14%;bottom:12%;width:72%;aspect-ratio:1;
+ border-radius:50%;border:1px solid #92d1e6;background:#254759;pointer-events:none;
+}
+.escort-army.following{left:auto;right:3%;bottom:8%;width:47%}
+.escort-army i{width:95%;height:95%;background:center/contain no-repeat}
+.escort-army[data-mark="董"] i{background-image:url('../assets/portraits/expressions/080.webp');border-radius:50%}
+.escort-army[data-mark="官"] i{background:url('../assets/factions/dong.png') 0 100%/300% 300%}
+.escort-army b{
+ position:absolute;right:0;bottom:-3px;background:#234556;border:1px solid #85bdcd;color:#dff4fa;
+ border-radius:3px;font-size:.57rem;line-height:1.1;padding:1px 2px;
+}
+.mission-mark.red-scarf,.roster-scarf{
+ background:#783735;color:#ffe3cb;border:1px solid #e19a80;font-weight:800;
+}
+.roster-scarf{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:.66rem}
+body[data-battle=tactics] .cell.mission-decoy{box-shadow:inset 0 0 0 2px #ec957d}
+.decoy-warrior{filter:hue-rotate(-24deg) drop-shadow(0 2px 2px #172323)}
+body[data-campaign="20"] .battle-dock{grid-template-columns:minmax(0,1fr)}
+body[data-campaign="20"] #roster{grid-template-columns:repeat(4,minmax(0,1fr));grid-row:1}
+body[data-campaign="20"] #tools{grid-column:1;grid-row:2;justify-content:flex-end}
+body[data-campaign="20"] #tactics-controls{grid-row:3}
+@media(orientation:landscape) and (max-height:555px){
+ body[data-campaign="20"] #roster button{flex-direction:column;gap:1px}
+}
