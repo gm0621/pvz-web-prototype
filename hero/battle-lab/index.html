@@ -5,9 +5,9 @@
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <meta name="robots" content="noindex,nofollow">
  <title>英雄演義・戰場試玩</title>
- <link rel="stylesheet" href="./lab.css?v=story-battle-choices-5">
- <script defer src="./tactics-motion.js?v=story-battle-choices-5"></script>
- <script defer src="./lab.js?v=story-battle-choices-5"></script>
+ <link rel="stylesheet" href="./lab.css?v=story-battle-choices-6">
+ <script defer src="./tactics-motion.js?v=story-battle-choices-6"></script>
+ <script defer src="./lab.js?v=story-battle-choices-6"></script>
 </head>
 <body>
  <main>
@@ -21,6 +21,7 @@
    <button type="button" data-mode="defense" aria-pressed="false"><span>即時塔防</span><strong>雙路守城</strong></button>
   </nav>
   <section class="play" aria-labelledby="mission-title">
+   <div id="cargo-content">
    <header class="brief">
     <div><h2 id="mission-title"></h2><p id="objective"></p></div>
     <div class="battle-navigation">
@@ -32,6 +33,11 @@
    </header>
    <div class="battle-status">
     <div class="stats" id="stats"></div>
+    <div class="cargo-status" id="cargo-status" hidden>
+     <div><span>軍糧已送</span><strong id="cargo-delivered"></strong></div>
+     <div><span>本船航程</span><strong id="cargo-distance"></strong></div>
+     <div><span>目前航道</span><strong id="cargo-channel"></strong></div>
+    </div>
     <div class="gate-meter" id="defense-gate-status" hidden>
      <progress id="defense-gate-hp" aria-label="城門耐久"></progress>
      <span id="defense-gate-repairs"></span>
@@ -104,6 +110,7 @@
      </dialog>
     </div>
     <div class="tools" id="tools"></div>
+   </div>
    </div>
    <p class="message" id="message" role="status"></p>
    <dialog id="defense-picker" class="defense-picker" aria-labelledby="defense-picker-title" aria-describedby="defense-picker-info">

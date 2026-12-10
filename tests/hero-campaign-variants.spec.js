@@ -754,7 +754,9 @@ test('Story choice Yizhou escorts every batch through open water and clears the 
   const end = action(frame, 'end');
   const channel = action(frame, 'channel');
   const report = action(frame, 'report');
-  const stats = frame.locator('#stats');
+  const delivered = frame.locator('#cargo-delivered');
+  const distance = frame.locator('#cargo-distance');
+  const lane = frame.locator('#cargo-channel');
   const intel = frame.locator('#tactics-intel');
   const skill = async (name, tile) => {
     await select(name);
@@ -771,27 +773,38 @@ test('Story choice Yizhou escorts every batch through open water and clears the 
   await expect(cell(21)).toHaveAccessibleName(/主航道.*備舟碼頭/);
   await expect(cell(29)).toHaveAccessibleName(/沿岸航道.*備舟碼頭/);
   await expect(cell(17)).toHaveAccessibleName(boat(1));
+  await expect(delivered).toHaveText('0／3 批');
+  await expect(distance).toHaveText('0／4 格');
+  await expect(lane).toHaveText('主航道');
   await skill('晉軍弓船', 13);
   await press(end);
-  await expect(intel).toContainText('主航道 1/4 · 封航');
+  await expect(intel).toContainText('封航');
+  await expect(distance).toHaveText('1／4 格');
+  await expect(channel).toHaveText('改走沿岸');
+  await expect(cell(26)).toHaveClass(/cargo-switch-target/);
   await press(channel);
   await expect(cell(26)).toHaveAccessibleName(boat(1));
-  await expect(intel).toContainText('沿岸航道 1/4');
+  await expect(lane).toHaveText('沿岸航道');
+  await expect(distance).toHaveText('1／4 格');
   await captain(26);
   await skill('王濬', 11);
   await press(end);
-  await expect(intel).toContainText('沿岸航道 1/4 · 敵船擋路');
+  await expect(intel).toContainText(/前面有敵船/);
+  await expect(distance).toHaveText('1／4 格');
   await skill('王濬', 27);
   await skill('晉軍弓船', 27);
   await press(end);
-  await expect(intel).toContainText('沿岸航道 2/4 · 封航');
+  await expect(intel).toContainText('封航');
+  await expect(channel).toHaveText('改走主航道');
+  await expect(distance).toHaveText('2／4 格');
   await press(channel);
   await captain(19);
   await press(end);
   await expect(cell(20)).toHaveAccessibleName(boat(1));
   await press(end);
   for (const batch of [2, 3]) {
-    await expect(stats).toContainText(`軍糧 ${batch-1}/3`);
+    await expect(delivered).toHaveText(`${batch-1}／3 批`);
+    await expect(distance).toHaveText('0／4 格');
     await expect(cell(17)).toHaveAccessibleName(boat(batch));
     await press(channel);
     await captain(24);
@@ -800,7 +813,9 @@ test('Story choice Yizhou escorts every batch through open water and clears the 
     await captain(26);
     await skill('晉軍弓船', 13);
     await press(end);
-    await expect(intel).toContainText('沿岸航道 2/4 · 封航');
+    await expect(intel).toContainText('封航');
+    await expect(channel).toHaveText('改走主航道');
+    await expect(cell(19)).toHaveClass(/cargo-switch-target/);
     await press(channel);
     await expect(cell(19)).toHaveAccessibleName(boat(batch));
     await captain(19);
@@ -809,7 +824,8 @@ test('Story choice Yizhou escorts every batch through open water and clears the 
     await expect(cell(20)).toHaveAccessibleName(boat(batch));
     await press(end);
   }
-  await expect(stats).toContainText('軍糧 3/3');
+  await expect(delivered).toHaveText('3／3 批');
+  await expect(distance).toHaveText('4／4 格');
   await expect(frame.locator('#message')).toContainText('王濬整隊');
   await press(report);
   await expect(page.locator('#resultEarned')).toHaveText('+80');
@@ -837,15 +853,16 @@ test('Story choice Yizhou keeps each batch in place until the channel and escort
       for (const unit of game.units.filter(unit => unit.side === 'enemy')) unit.hp = 0;
       render();
     }, batch);
-    await expect(intel).toContainText('主航道 1/4 · 封航');
+    await expect(intel).toContainText('封航');
+    await expect(channel).toHaveText('改走沿岸');
     await press(end);
     expect(await position()).toEqual([batch, 1, 0]);
     await press(channel);
-    await expect(intel).toContainText('沿岸航道 1/4 · 等同航道的友艦靠近');
+    await expect(intel).toContainText(/等護航.*同一航道/);
     await press(end);
     expect(await position()).toEqual([batch, 1, 1]);
     await press(channel);
-    await expect(intel).toContainText('主航道 1/4 · 可以前進');
+    await expect(intel).toContainText(/可以前進|糧船.*前進/);
     await press(end);
     expect(await position()).toEqual([batch, 2, 0]);
   }
@@ -858,6 +875,78 @@ test('Story choice Yizhou keeps each batch in place until the channel and escort
   await expect(intel).toContainText('清退剩下的敵船');
   await expect(action(frame, 'report')).toBeHidden();
   expect(await savedProgress(page)).toMatchObject({ completed: 139, coins: 400 });
+});
+
+test('Story choice Yizhou previews the channel switch and leaves the end-turn slot clear', async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openCampaign(page, 140);
+  const frame = await openVariant(page, '水戰戰棋運糧', '益州備舟');
+  const press = target => tapOrClick(info, target);
+  const end = action(frame, 'end');
+  const channel = action(frame, 'channel');
+  const intel = frame.locator('#tactics-intel');
+  const target = frame.locator('.cargo-switch-target');
+  const cell = index => frame.locator('.cell').nth(index);
+  const child = page.frames().find(candidate => candidate.url().includes('campaign=140'));
+  const content = frame.locator('#cargo-content');
+  const endSlot = async () => {
+    const [button, board, clip, viewport] = await Promise.all([
+      end.boundingBox(), frame.locator('#board').boundingBox(), content.boundingBox(), page.locator('#variantFrame').boundingBox(),
+    ]);
+    expect(button.height).toBeGreaterThanOrEqual(44);
+    const overlaps = button.x < Math.min(board.x + board.width, clip.x + clip.width) &&
+      button.x + button.width > Math.max(board.x, clip.x) &&
+      button.y < Math.min(board.y + board.height, clip.y + clip.height) &&
+      button.y + button.height > Math.max(board.y, clip.y);
+    expect(overlaps).toBe(false);
+    return { x: button.x - viewport.x, y: button.y - viewport.y };
+  };
+
+  await expect(frame.locator('#cargo-status')).toBeVisible();
+  const statusBox = await intel.boundingBox();
+  const rosterBox = await frame.locator('#roster').boundingBox();
+  expect(statusBox.y + statusBox.height).toBeLessThanOrEqual(rosterBox.y);
+  await expect(intel).toContainText(/下回合.*封航/);
+  await expect(channel).toHaveText('改走沿岸');
+  await expect(target).toHaveCount(1);
+  await expect(cell(25)).toHaveClass(/cargo-switch-target/);
+  await expect(cell(25)).toHaveAccessibleName(/換道目的格/);
+  const forecastSlot = await endSlot();
+  const scroll = await content.evaluate(section => {
+    const canScroll = section.scrollHeight > section.clientHeight;
+    section.scrollTop = section.scrollHeight;
+    return { canScroll, top: section.scrollTop };
+  });
+  if (scroll.canScroll) expect(scroll.top).toBeGreaterThan(0);
+  await expect(end).toBeInViewport();
+  expect(await endSlot()).toEqual(forecastSlot);
+  await content.evaluate(section => { section.scrollTop = 0; });
+
+  await child.evaluate(() => {
+    game.turn = 2;
+    const blocker = game.units.find(unit => unit.side === 'enemy');
+    const escort = actorAt(cargoCell(game.cargo, 1));
+    if (escort) escort.position = cellAt(0, 4);
+    blocker.position = cargoCell(game.cargo, 1);
+    render();
+  });
+  await expect(intel).toContainText(/另一條航道有敵船/);
+  await expect(channel).toBeDisabled();
+  await expect(target).toHaveCount(0);
+  expect(await endSlot()).toEqual(forecastSlot);
+
+  await child.evaluate(() => {
+    game.units.find(unit => unit.side === 'enemy').hp = 0;
+    render();
+  });
+  await expect(channel).toBeEnabled();
+  await expect(target).toHaveCount(1);
+  await expect(cell(25)).toHaveClass(/cargo-switch-target/);
+  await press(channel);
+  await expect(frame.locator('#cargo-channel')).toHaveText('沿岸航道');
+  await expect(cell(25)).toHaveAccessibleName(/第 1 批糧船/);
+  await expect(target).toHaveCount(0);
+  expect(await endSlot()).toEqual(forecastSlot);
 });
 
 for (const stage of storyBattleChoices) {

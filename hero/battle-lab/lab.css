@@ -131,7 +131,7 @@ button:disabled{cursor:default;opacity:.55}
 
 .battle-navigation{display:flex;align-items:center;gap:5px}
 body[data-battle=defense] :is(#tactics-help-open,#tactics-defense){display:none}
-.battle-dock,.battle-status{display:contents}
+.battle-dock,.battle-status,#cargo-content{display:contents}
 .tactics-help{max-width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - 28px);padding:14px;border:1px solid #a99467;border-radius:12px;background:#192b32;color:var(--paper)}
 .tactics-help::backdrop{background:#081317a8}
 .tactics-help header{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -798,3 +798,67 @@ body:is([data-campaign="99"],[data-campaign="140"]) #tools{grid-column:1;grid-ro
 body:is([data-campaign="99"],[data-campaign="140"]) #tactics-controls{grid-row:3}
 body:is([data-campaign="99"],[data-campaign="140"]) .roster b{white-space:normal;overflow-wrap:anywhere}
 body:is([data-campaign="99"],[data-campaign="140"]) .roster button{min-width:0}
+
+body[data-campaign="140"] main{height:100vh;height:100dvh}
+body[data-campaign="140"] .play{
+ display:grid;position:relative;height:100%;grid-template-columns:minmax(0,1fr);
+ grid-template-rows:minmax(0,1fr) auto;gap:4px;
+}
+body[data-campaign="140"] #cargo-content{
+ display:block;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;
+ padding:1px 2px 4px;
+}
+body[data-campaign="140"] .battle-status{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.cargo-status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.cargo-status[hidden]{display:none}
+.cargo-status div{
+ display:grid;gap:2px;padding:3px 5px;border:1px solid #528793;border-radius:6px;
+ background:#183941;color:#d5ebed;line-height:1.13;
+}
+.cargo-status span{font-size:.71rem}
+.cargo-status strong{font-size:clamp(.84rem,3vw,1.06rem);color:#fff1c9;font-variant-numeric:tabular-nums}
+.cargo-status div:nth-child(2) strong{color:#c5f1fc}
+body[data-campaign="140"] .tactics-intel{
+ min-height:2.5em;padding:4px 6px;text-align:left;font-size:.81rem;line-height:1.23;
+ background:#302e27;border-left:3px solid #dcab64;
+}
+body[data-campaign="140"][data-battle=tactics] #board{height:clamp(228px,calc(100dvh - 286px),760px)}
+body[data-campaign="140"] .cell.cargo-switch-target{
+ outline:2px solid #c3f5ff;outline-offset:-3px;
+ background-color:#27687e;
+}
+.cargo-switch-mark{
+ position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;
+ padding:2px 3px;border:1px solid #d4f8ff;border-radius:4px;
+ background:#14384b;color:#e8fbff;font-size:clamp(.62rem,2.5vw,.83rem);
+ line-height:1.1;white-space:nowrap;pointer-events:none;
+}
+body[data-campaign="140"] #tools{
+ display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr));
+ padding-top:4px;border-top:1px solid #54747b;
+}
+body[data-campaign="140"] #tools button{grid-row:1;min-height:44px;font-size:.88rem}
+body[data-campaign="140"] #tools [data-action=channel]{grid-column:1}
+body[data-campaign="140"] #tools [data-action=channel]:enabled:not(.primary){background:#2a454e;color:#dbf5fc;border-color:#5b8e9e}
+body[data-campaign="140"] #tools [data-action=end]{grid-column:2}
+body[data-campaign="140"] #tools [data-action=report]{grid-column:1/-1}
+
+@media(orientation:landscape) and (max-height:555px){
+ body[data-campaign="140"] #cargo-content{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(155px,32%);align-content:start;gap:4px 7px;
+  grid-template-rows:repeat(3,max-content);
+  grid-template-areas:"board status" "board dock" "board brief";
+ }
+ body[data-campaign="140"] .brief{grid-area:brief;margin:0}
+ body[data-campaign="140"] .brief h2{display:none}
+ body[data-campaign="140"] .brief .battle-navigation{justify-content:flex-end;width:100%}
+ body[data-campaign="140"] .battle-status{grid-area:status}
+ body[data-campaign="140"] .arena{grid-area:board;align-self:start}
+ body[data-campaign="140"][data-battle=tactics] #board{height:max(165px,calc(100dvh - 72px))}
+ body[data-campaign="140"] .battle-dock{grid-area:dock}
+ body[data-campaign="140"] .cargo-status{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body[data-campaign="140"] .cargo-status div{gap:1px;padding:2px 4px}
+ body[data-campaign="140"] .cargo-status div:last-child{
+  grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;
+ }
+}

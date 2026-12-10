@@ -923,24 +923,31 @@ function closedCargoChannel(turn){
 function cargoCell(cargo,channel=cargo.channel){
  return cellAt(cargo.start+cargo.step,cargo.channels[channel][0]);
 }
+function cargoNavigation(){
+ const cargo=game.cargo;
+ const alternate=1-cargo.channel, target=cargoCell(cargo,alternate);
+ return {
+  alternate,target,label:alternate===1?'改走沿岸':'改走主航道',
+  blocked:actorAt(target)?.side==='enemy',
+  closed:closedCargoChannel(game.turn)===cargo.channel,
+  forecast:closedCargoChannel(game.turn+1)===cargo.channel
+ };
+}
 function cargoStatus(){
  const cargo=game.cargo;
- if(cargo.delivered===cargo.batches)return {text:'三批軍糧已到碼頭 · 清退剩下的敵船'};
+ if(cargo.delivered===cargo.batches)return {text:'軍糧都送到了，清退剩下的敵船。'};
+ const {label,blocked,closed,forecast}=cargoNavigation();
  const [row,name]=cargo.channels[cargo.channel], position=cargoCell(cargo);
- const label=`第 ${cargo.delivered+1} 批 · ${name} ${cargo.step}/${cargo.end-cargo.start}`;
- if(closedCargoChannel(game.turn)===cargo.channel){
-  const blocked=actorAt(cargoCell(cargo,1-cargo.channel))?.side==='enemy';
-  return {text:`${label} · 封航，${blocked?'先清掉另一道的敵船':'請改走另一道'}`};
- }
- if([position,position+1].some(tile=>actorAt(tile)?.side==='enemy'))return {text:`${label} · 敵船擋路`};
+ if(closed)return {text:`${name}封航了，${blocked?'另一條航道有敵船，先打退它。':`按「${label}」。`}`};
+ if([position,position+1].some(tile=>actorAt(tile)?.side==='enemy'))return {text:'前面有敵船，先打退它。'};
  const escort=game.units.some(unit=>unit.side==='ally'&&unit.hp>0&&Math.floor(unit.position/columns)===row&&distance(unit.position,position)<=1);
- if(!escort)return {text:`${label} · 等同航道的友艦靠近`};
- const forecast=closedCargoChannel(game.turn+1)===cargo.channel?'，下回合封航':'';
- return {text:`${label} · 可以前進${forecast}`,ready:true};
+ if(!escort)return {text:'糧船在等護航，把友艦開到同一航道的一格內。'};
+ if(forecast)return {text:`${name}下回合會封航，${blocked?'另一條航道有敵船。':`可以先${label}。`}`,ready:true};
+ return {text:'糧船可以前進，按「結束回合」。',ready:true};
 }
 function switchCargoChannel(){
- const cargo=game.cargo, alternate=1-cargo.channel;
- if(game.busy||game.ended||cargo.delivered===cargo.batches||actorAt(cargoCell(cargo,alternate))?.side==='enemy')return;
+ const cargo=game.cargo, {alternate,blocked}=cargoNavigation();
+ if(game.busy||game.ended||cargo.delivered===cargo.batches||blocked)return;
  cargo.channel=alternate;
  game.message=`第 ${cargo.delivered+1} 批糧船換到${cargo.channels[alternate][1]}，已走的 ${cargo.step} 格會保留。`;
  render();
@@ -948,7 +955,7 @@ function switchCargoChannel(){
 function advanceCargo(){
  const cargo=game.cargo, status=cargoStatus();
  if(cargo.delivered===cargo.batches)return '';
- if(!status.ready)return `${status.text}。`;
+ if(!status.ready)return status.text;
  cargo.step++;
  if(cargo.start+cargo.step<cargo.end)return `第 ${cargo.delivered+1} 批糧船前進一格。`;
  cargo.delivered++;
@@ -1644,6 +1651,8 @@ function renderBoard(){
  const convoyPosition=convoyRoute?.[convoy.step];
  const cargo=game.cargo, activeCargo=cargo&&cargo.delivered<cargo.batches;
  const closedChannel=activeCargo?closedCargoChannel(game.turn):-1;
+ const cargoRoute=activeCargo&&!game.busy&&!game.ended?cargoNavigation():null;
+ const cargoTarget=cargoRoute&&!cargoRoute.blocked&&(cargoRoute.closed||cargoRoute.forecast)?cargoRoute.target:-1;
  const shieldBearer=mission==='relief'&&game.units.find(unit=>unit.shield&&unit.hp>0);
  const showPosts=tactics&&!mission&&!game.ended&&!game.busy&&game.order==='move'&&!game.target&&['dun','yuan'].includes(unit.skill);
  const moves=ready&&!unit.movePath&&game.order==='move'&&!game.target?movementRoutes(unit):new Map();
@@ -1710,6 +1719,7 @@ function renderBoard(){
   button.classList.toggle('cargo-follow',channelTile&&activeCargo&&channel===cargo.channel);
   button.classList.toggle('cargo-closed',channelTile&&channel===closedChannel);
   button.classList.toggle('cargo-dock',dock);
+  button.classList.toggle('cargo-switch-target',position===cargoTarget);
   button.classList.toggle('mission-seal',!!seal&&!seal.broken);
   button.classList.toggle('ridge-position',!!ridge);
   button.classList.toggle('rear-guard-position',rearPost);
@@ -1807,6 +1817,7 @@ function renderBoard(){
    (cart?`<span class="escort-cart${actor?' cart-with-unit':''}" aria-hidden="true"><b>糧</b></span>`:'')+
    (channelTile&&cargoColumn===0?`<span class="cargo-tag" aria-hidden="true">${channel===closedChannel?'封航':channel===0?'主航':'沿岸'}</span>`:'')+
    (dock?'<span class="cargo-tag cargo-dock-label" aria-hidden="true">碼頭</span>':'')+
+   (position===cargoTarget?`<span class="cargo-switch-mark" aria-hidden="true">${cargoRoute.alternate===1?'↓':'↑'} 換道</span>`:'')+
    (cargoHere?`<span class="cargo-boat${actor?' cargo-with-unit':''}" aria-hidden="true"><i></i><b>糧${cargo.delivered+1}</b></span>`:'')+
    (ambush&&!game.ambushDone?'<span class="ambush-marker" aria-hidden="true">伏擊</span>':'')+
    (fireActive?'<span class="fire-badge" aria-hidden="true"></span>':'')+
@@ -1823,7 +1834,7 @@ function renderBoard(){
   }
   const cartLabel=supply?`第 ${convoy.group+1} 批糧車${convoy.launched?'':'，待發'}`:'糧車';
   const options=[ridge?(tactics?'金色高地':'金色崖台，箭塔與破甲弩射程加 1 格'):'',rearPost?`${game.rearGuard?'典韋':'趙雲'}的金色守位`:'',flag?`${flag}旗，${checkedFlag?'已確認是假旗':'點一下驗旗'}`:'',thunder.has(position)?'雷擊預警格':'',
-   channelTile?`${cargo.channels[channel][1]}${channel===closedChannel?'，封航':''}`:'',dock?'備舟碼頭':'',cargoHere?`第 ${cargo.delivered+1} 批糧船`:'',actor?.fortified?'城牆擋住攻擊':'',
+   channelTile?`${cargo.channels[channel][1]}${channel===closedChannel?'，封航':''}`:'',dock?'備舟碼頭':'',position===cargoTarget?'換道目的格':'',cargoHere?`第 ${cargo.delivered+1} 批糧船`:'',actor?.fortified?'城牆擋住攻擊':'',
    warning?`${warning.label}預警格`:'',seal?`${seal.name}${seal.broken?'已破':mission==='wind-duel'?'，張飛靠近可破陣':'，靠近可破陣'}`:'',sealed?(mission==='wind-duel'?'有黃旗陣':'有符障'):'',
    convoyExit?(supply?'收糧處':'鄉民安全處'):convoyRoute?.includes(position)?'護送路線':'',decoyPost?(game.decoy?'赤幘已掛上':'燒柱，可掛赤幘'):'',pin?'盾前牽制格':'',safe?'左側安全區':'',site?`${site.name} ${site.work}/${siteWork}${blockedSite?'，有敵軍':''}`:'',
    party?`${party.name}${party.carrier?'，跟隨護衛':''}`:'',actor?.shield?'大盾防守':'',threatened?'可能順風延燒':'',
@@ -1912,7 +1923,16 @@ function renderStats(){
  }
  if(tacticsMission()==='escort')stats.push(['糧車',`${game.cart}/${escortRoad.length-1}`]);
  if(game.convoy)stats.push([tacticsMission()==='supply'?'軍糧':'護送',`${game.convoy.group}/${game.convoy.routes.length}`]);
- if(game.cargo)stats.push(['軍糧',`${game.cargo.delivered}/${game.cargo.batches}`]);
+ const cargo=game.cargo;
+ if(cargo){
+  const arrived=cargo.delivered===cargo.batches, length=cargo.end-cargo.start;
+  const values={
+   'cargo-delivered':`${cargo.delivered}／${cargo.batches} 批`,
+   'cargo-distance':`${arrived?length:cargo.step}／${length} 格`,
+   'cargo-channel':arrived?'已到碼頭':cargo.channels[cargo.channel][1]
+  };
+  for(const [id,value] of Object.entries(values))if($(id).textContent!==value)$(id).textContent=value;
+ }
  if(game.civilians)stats.push([escortGroupName(),`${game.civilians.filter(p=>p.safe).length}/${game.civilians.length}`]);
  if(game.flagRounds)stats.push(['真旗',`${game.flagsFound}/${game.flagRounds.length}`]);
  if(game.seals)stats.push([tacticsMission()==='wind-duel'?'黃旗':'符旗',`${game.seals.filter(seal=>seal.broken).length}/${game.seals.length}`]);
@@ -2045,12 +2065,12 @@ function renderTacticsRoster(){
  weather.setAttribute('aria-label',`${weather.textContent}。查看天氣預報`);
  $('tactics-weather-forecast').textContent=`現在 ${now}。${forecast}`;
  intel.dataset.phase=game.enemyTurn?'enemy':'player';
- if(mission)intel.textContent=game.ended?(game.won?'過關 · 查看戰報':'戰敗 · 查看戰報'):
-  game.enemyTurn?'敵軍行動中':campaignTacticsHint();
- else intel.textContent=game.ended?(game.won?`過關 · 拿下${tacticsGoal()}`:'戰敗 · 查看戰報'):
+ const intelText=mission?(game.ended?(game.won?'過關 · 查看戰報':'戰敗 · 查看戰報'):
+  game.enemyTurn?'敵軍行動中':campaignTacticsHint()):game.ended?(game.won?`過關 · 拿下${tacticsGoal()}`:'戰敗 · 查看戰報'):
   game.enemyTurn?'敵軍行動中':
   actorAt(depot)?.side==='ally'?`守住${tacticsGoal()} · 結束回合結算`:
   game.turn===reinforcementTurn?'援兵已到':actorAt(depot)?.boss?`${tacticsGuard()}守著${tacticsGoal()}`:`進駐右側${tacticsGoal()}`;
+ if(intel.textContent!==intelText)intel.textContent=intelText;
  for(const [index,card] of [...roster.children].entries()){
   const unit=game.units[index];
   card.setAttribute('aria-pressed',String(game.selected===index));
@@ -2333,10 +2353,11 @@ function render(){
    actions.mission.disabled=game.ended||game.busy||unit.spent||unit.hp<=0||game.order!=='move'||!!game.target||!task.part;
   }
   if(actions.channel){
-   const cargo=game.cargo, alternate=1-cargo.channel;
+   const cargo=game.cargo, {label,blocked,closed,forecast}=cargoNavigation();
    actions.channel.hidden=game.ended||cargo.delivered===cargo.batches;
-   actions.channel.disabled=game.busy||actorAt(cargoCell(cargo,alternate))?.side==='enemy';
-   actions.channel.setAttribute('aria-label',`改走航道，換到${cargo.channels[alternate][1]}`);
+   actions.channel.disabled=game.busy||blocked;
+   actions.channel.classList.toggle('primary',!blocked&&(closed||forecast));
+   if(actions.channel.textContent!==label)actions.channel.textContent=label;
   }
   if(actions.ambush){
    actions.ambush.hidden=game.ended||game.ambushDone;
@@ -2374,6 +2395,12 @@ function setMode(mode){
  game=tactics?createTactics():createDefense();
  document.body.dataset.battle=mode;
  document.body.classList.remove('tactics-rain');
+ $('cargo-status').hidden=!game.cargo;
+ if(game.cargo){
+  $('cargo-content').after($('tools'));
+  $('cargo-content').scrollTop=0;
+  $('tactics-intel').setAttribute('role','status');
+ }
  const routeLegend=$('defense-routes'), approaches=campaign?.defense?.approaches;
  routeLegend.hidden=!approaches;
  routeLegend.replaceChildren(...Object.entries(approaches??{}).map(([route,approach])=>{
@@ -2427,7 +2454,10 @@ function setMode(mode){
   if(tacticsMission()==='ambush')addAction('ambush','鳴金伏擊',springAmbush,true);
   if(game.civilians||game.seals||game.sites||game.decoyPosts||tacticsMission()==='supply')
    addAction('mission',missionTask(game.units[game.selected]).label,performMissionTask,true);
-  if(game.cargo)addAction('channel','改走航道',switchCargoChannel,true);
+  if(game.cargo){
+   addAction('channel','改走沿岸',switchCargoChannel);
+   actions.channel.setAttribute('aria-describedby','tactics-intel');
+  }
   addAction('end','結束回合',endTurn,true);
   addAction('next','前往雙路守城 →',()=>switchTrial('defense'),true);
  }else{
@@ -2560,7 +2590,7 @@ const launch=new URLSearchParams(location.search);
 const launchMode=launch.get('mode')==='defense'?'defense':'tactics';
 const campaignLevel=Number(launch.get('campaign')),attempt=launch.get('attempt');
 if(parent!==window&&campaignLevel&&attempt){
- import('./campaign-variants.mjs?v=story-battle-choices-5').then(({CAMPAIGN_BATTLES})=>{
+ import('./campaign-variants.mjs?v=story-battle-choices-6').then(({CAMPAIGN_BATTLES})=>{
   const variant=CAMPAIGN_BATTLES[campaignLevel];
   if(variant?.mode===launchMode){
    campaign={...variant,level:campaignLevel,attempt};
