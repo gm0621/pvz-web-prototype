@@ -938,7 +938,8 @@ test('Early Changshe extinguishes the burning exit route and escorts both civili
   await m.press(m.frame.locator('#tactics-douse'));
   await m.press(m.cell(12));
   await expect(m.cell(12)).not.toHaveClass(/fire-active/);
-  await expect(rescue).toBeDisabled(); // Dousing spent Liu Bei's action this turn.
+  await expect(rescue).toBeDisabled();
+  await expect(m.intel).toContainText('下一回合再接應');
   await m.select('張飛');
   await m.move(45);
   await m.work();
@@ -953,11 +954,14 @@ test('Early Changshe extinguishes the burning exit route and escorts both civili
   await m.turn();
   await expect(m.frame.locator('#tactics-weather')).toContainText('下雨');
   await expect(m.frame.locator('.cell.fire-active')).toHaveCount(0);
-  await m.select('劉備');
-  await m.move(17);
   await m.select('張飛');
   await m.move(41);
+  await expect(m.stats).toContainText('鄉民 0/2');
+  await m.turn();
+  await expect(m.stats).toContainText('鄉民 1/2');
   await expect(action(m.frame, 'report')).toBeHidden();
+  await m.select('劉備');
+  await m.move(17);
   await m.turn();
   await expect(m.stats).toContainText('鄉民 2/2');
   await m.settle();
@@ -971,12 +975,17 @@ test('Early Bianshui waits for Cao Hong and every surviving ally to withdraw', a
   await m.select('曹洪');
   await m.move(41);
   await m.select('夏侯惇');
-  await m.move(27);
+  await m.move(25);
+  await expect(m.stats).toContainText('撤回 3/3');
   await m.turn();
-  await m.select('夏侯惇');
-  await m.move(26);
+  await expect(m.stats).toContainText('回合 2/9');
+  await expect(m.intel).toContainText('接應第 3 回合到');
+  await expect(action(m.frame, 'report')).toBeHidden();
   await m.turn();
   await expect(m.intel).toContainText('接應已到');
+  await expect(action(m.frame, 'report')).toBeHidden();
+  await m.select('夏侯惇');
+  await m.move(26);
   await expect(m.stats).toContainText('撤回 2/3');
   await m.turn();
   await expect(action(m.frame, 'report')).toBeHidden();
@@ -1013,7 +1022,9 @@ test('Early Luoyang restores three sites in a chosen order and resumes work afte
   await expect(m.intel).toContainText('宗廟有敵軍');
   await expect(m.cell(37)).toHaveAccessibleName(/宗廟 1\/2，有敵軍/);
   await m.strike(38);
-  await expect(m.cell(37)).toHaveAccessibleName(/宗廟 1\/2/);
+  await expect(m.cell(37)).toHaveAccessibleName(/宗廟 1\/2$/);
+  await expect(action(m.frame, 'mission')).toBeDisabled();
+  await expect(m.intel).toContainText('下一回合再整備');
   await expect(action(m.frame, 'report')).toBeHidden();
   await m.turn();
   await m.select('黃蓋');
@@ -1081,3 +1092,23 @@ for (const [number, stage] of Object.entries(earlyTacticalMissions)) {
     expect(await savedProgress(page)).toMatchObject({ ...fixture, heroGrowth: expectedGrowth });
   });
 }
+
+test('Early Changshe can rescue the reachable group while the other group is blocked by fire', async ({ page }, info) => {
+  const m = await openEarlyTacticalMission(page, info, 8);
+  const child = page.frames().find(frame => frame.url().includes('campaign=8'));
+  // A group can stop next to the others when its previous escort is defeated.
+  await child.evaluate(() => {
+    game.units[0].position = cellAt(4, 2);
+    game.civilians[1].position = cellAt(5, 2);
+    render();
+  });
+
+  await expect(m.cell(12)).toHaveAccessibleName(/第 1 隊鄉民.*著火/);
+  await expect(m.cell(21)).toHaveAccessibleName(/第 2 隊鄉民/);
+  await expect(m.intel).toContainText('第 2 隊鄉民就在旁邊');
+  await m.work();
+  await expect(m.cell(20)).toHaveAccessibleName(/第 2 隊鄉民，跟隨護衛/);
+  await expect(m.cell(12)).toHaveAccessibleName(/第 1 隊鄉民.*著火/);
+  await expect(m.stats).toContainText('鄉民 0/2');
+  await expect(action(m.frame, 'report')).toBeHidden();
+});

@@ -611,10 +611,11 @@ function checkTactics(afterEnemyTurn=false){
 
 function missionTask(unit){
  if(game.civilians){
-  const party=game.civilians.find(p=>!p.safe&&!p.carrier&&distance(unit.position,p.position)<=1);
   if(game.civilians.some(p=>p.carrier===unit))return {label:'接應',hint:'正護送鄉民 · 回左側綠格再結束回合'};
-  if(!party)return {label:'接應',hint:'走到鄉民旁邊，再按「接應」'};
-  if(game.fires.has(party.position))return {label:'接應',hint:'鄉民被火困住 · 先滅火'};
+  const nearby=game.civilians.filter(p=>!p.safe&&!p.carrier&&distance(unit.position,p.position)<=1);
+  if(!nearby.length)return {label:'接應',hint:'走到鄉民旁邊，再按「接應」'};
+  const party=nearby.find(p=>!game.fires.has(p.position));
+  if(!party)return {label:'接應',hint:'鄉民被火困住 · 先滅火'};
   return {label:'接應',part:party,hint:`${party.name}就在旁邊 · 可以接應`};
  }
  const site=game.sites.find(site=>site.position===unit.position);
@@ -1499,7 +1500,10 @@ function campaignTacticsHint(){
    return '石魁已退 · 站上城門再結束回合';
   }
   case 'retreat':return game.turn<retreatTurn?`接應第 ${retreatTurn} 回合到 · 先往左退`:'接應已到 · 全員回綠格後結束回合';
-  default:return missionTask(game.units[game.selected]).hint;
+  default:{
+   const unit=game.units[game.selected], task=missionTask(unit);
+   return task.part&&unit.spent?`${unit.name}已行動 · 下一回合再${task.label}`:task.hint;
+  }
  }
 }
 function renderTacticsRoster(){
@@ -2004,7 +2008,7 @@ const launch=new URLSearchParams(location.search);
 const launchMode=launch.get('mode')==='defense'?'defense':'tactics';
 const campaignLevel=Number(launch.get('campaign')),attempt=launch.get('attempt');
 if(parent!==window&&campaignLevel&&attempt){
- import('./campaign-variants.mjs?v=early-battle-choices-3').then(({CAMPAIGN_BATTLES})=>{
+ import('./campaign-variants.mjs?v=early-battle-choices-4').then(({CAMPAIGN_BATTLES})=>{
   const variant=CAMPAIGN_BATTLES[campaignLevel];
   if(variant?.mode===launchMode){
    campaign={...variant,level:campaignLevel,attempt};
