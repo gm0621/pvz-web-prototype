@@ -362,6 +362,22 @@ export const CAMPAIGN_BATTLES = {
       foes: [['xiahouyuan', 7, 3], ['han-guard', 5, 2], ['han-guard', 6, 5]],
     },
   },
+  98: {
+    mode: 'tactics',
+    label: '戰棋趙雲斷後',
+    title: '箕谷收兵',
+    scene: 'mountain-front.jpg',
+    heroes: { zhaoyun: 'zhaoyun', dengzhi: 'dengzhi' },
+    tactics: {
+      mission: 'jigu-retreat',
+      turns: 10,
+      objective: '趙雲守金格一個敵軍回合。鄧芝按「接應」分兩趟帶隊回左側。第三回合起，兩隊和兩將都回綠格，再結束回合。',
+      jiguGuard: [4, 3],
+      squad: [['zhaoyun', 3, 3], ['dengzhi', 2, 3]],
+      foes: [['wei-pursuer', 6, 2], ['wei-pursuer', 7, 3], ['wei-pursuer', 6, 5]],
+      rescueParties: [['上方後隊', '一', 3, 2], ['下方後隊', '二', 3, 4]],
+    },
+  },
   111: {
     mode: 'defense',
     label: '塔防攔截興勢',
@@ -428,6 +444,37 @@ export const CAMPAIGN_BATTLES = {
         ] },
         { name: '鍾會軍闖關', tip: '攻關隊混在盾兵裡。等敵兵進入金框，再點姜維的技能拖住他們。', interval: 0.54, units: [
           ['shield', 0, 0], ['shield', 1], ['scout', 0], ['siege', 1], ['commander', 1], ['scout', 0, 0], ['shield', 1], ['scout', 1], ['siege', 0], ['shield', 0],
+        ] },
+      ],
+    },
+  },
+  138: {
+    mode: 'defense',
+    label: '塔防陸抗守雙線',
+    title: '西陵守圍',
+    scene: 'mountain-front.jpg',
+    heroes: { dun: 'lukang' },
+    defense: {
+      fort: '西陵圍線',
+      supply: 145,
+      objective: '守住三波。上面內圍防步闡出城，下面外線擋晉援軍。兩條防線都要剩下耐久。',
+      lead: { name: '陸抗', asset: './assets/portraits/lu-kang.webp' },
+      meleeSkill: { name: '西陵固陣', icon: '守', range: 3.25, tip: '讓亮格內的敵兵慢下來，兩格內的箭塔能補射。' },
+      loadout: ['arrow', 'dun', 'bolt', 'slow'],
+      approaches: {
+        2: { label: '內圍', leader: '步闡部', asset: './assets/portraits/bu-chan.webp', durability: 6, mark: '內' },
+        3: { label: '外線', leader: '晉軍援兵', durability: 7, mark: '外' },
+      },
+      waves: [
+        { name: '內圍試探', tip: '上方步闡部先來，下方也有斥候。先在兩邊都佈防。', available: 2, interval: 0.80, units: [
+          ['foot', 2, 0], ['scout', 3], ['foot', 2], ['foot', 2], ['scout', 3], ['foot', 2],
+        ] },
+        { name: '外援逼近', tip: '下方晉援軍有盾兵。佈置破甲弩時也記得看上方。', available: 3, interval: 0.65, units: [
+          ['shield', 3, 0], ['foot', 2], ['scout', 3], ['shield', 3], ['foot', 2], ['shield', 3], ['scout', 3], ['shield', 2],
+        ] },
+        { name: '內外同時來攻', tip: '兩邊一起來！點陸抗看金框，等敵兵靠近再用「西陵固陣」。', interval: 0.54, units: [
+          ['shield', 2, 0], ['shield', 3], ['scout', 2, 0], ['siege', 3], ['siege', 2, 0], ['scout', 3],
+          ['shield', 3, 0], ['foot', 2], ['scout', 2, 0], ['shield', 3], ['foot', 2], ['siege', 3],
         ] },
       ],
     },

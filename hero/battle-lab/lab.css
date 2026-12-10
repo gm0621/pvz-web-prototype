@@ -577,7 +577,11 @@ body[data-campaign][data-battle=defense] #board{
 .defense-routes img{width:24px;height:24px;object-fit:contain}
 .defense-routes [data-approach="2"],body[data-battle=defense] .cell[data-approach="2"]{color:#ffe097}
 .defense-routes [data-approach="3"],body[data-battle=defense] .cell[data-approach="3"]{color:#ffbea9}
+#stats [data-approach="2"]{color:#ffe097;border-color:#a5874e}
+#stats [data-approach="3"]{color:#ffbea9;border-color:#a47a68}
 body[data-battle=defense] .cell[data-approach="3"]{outline-color:#ffb194}
+body[data-campaign="138"] .cell[data-terrain="goal"][data-approach="2"]{background:#735836}
+body[data-campaign="138"] .cell[data-terrain="goal"][data-approach="3"]{background:#733d32}
 body[data-battle=defense] .cell.defense-choke{
  outline:2px solid #7bdcc3;outline-offset:-3px;color:#d7fff2;
 }
@@ -589,13 +593,13 @@ body[data-battle=defense] .cell.defense-choke:not(.tower-range){background:#2767
  font-size:clamp(.46rem,27cqw,.7rem);font-weight:800;line-height:1.1;pointer-events:none;
 }
 @media (orientation:landscape) and (max-height:555px){
- body:is([data-campaign="60"],[data-campaign="124"]) .defense-wave{grid-column:2;grid-row:2/4}
- body:is([data-campaign="60"],[data-campaign="124"]) .arena{grid-row:3/5;width:min(100%,calc((100svh - 115px)*4/3))}
+ body:is([data-campaign="60"],[data-campaign="124"],[data-campaign="138"]) .defense-wave{grid-column:2;grid-row:2/4}
+ body:is([data-campaign="60"],[data-campaign="124"],[data-campaign="138"]) .arena{grid-row:3/5;width:min(100%,calc((100svh - 115px)*4/3))}
  body[data-campaign="60"] .arena{width:min(100%,calc((100svh - 134px)*4/3))}
- body[data-campaign="60"] .defense-shortcut{
+ body:is([data-campaign="60"],[data-campaign="138"]) .defense-shortcut{
   justify-self:center;width:30px;transform:translateY(calc(50% + 6cqi));
  }
- body:is([data-campaign="60"],[data-campaign="124"]) .defense-dock{grid-row:4}
+ body:is([data-campaign="60"],[data-campaign="124"],[data-campaign="138"]) .defense-dock{grid-row:4}
 }
 body[data-battle=defense] .tower .defense-portrait{
  height:110%;width:112%;inset:auto auto 0 50%;object-fit:contain;filter:drop-shadow(0 2px 3px #152c2a);
