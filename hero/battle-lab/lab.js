@@ -125,7 +125,7 @@ const defenseSkills = {
 const slowEffects = [...towers.slow.levels,...towers.dun.levels,defenseSkills.dun];
 const defenseReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const compactDefense = matchMedia('(orientation: landscape) and (max-height: 555px)');
-const defenseShortcutDockLevels = new Set([21, 60, 111, 138, 165]);
+const defenseShortcutDockLevels = new Set([14, 21, 60, 111, 138, 165]);
 const defenseSupportCueDuration = 3;
 const invaderTypes = {
  foot:{art:'raider',name:'步兵',mark:'步',speed:1.14,extraHp:0,gateDamage:1},
@@ -2275,9 +2275,12 @@ function renderDefenseSkill(){
  if(detail.textContent!==description)detail.textContent=description;
  button.disabled=!canAimDefenseSkill(tower)||(preview&&!targets.length);
 }
+function hasDefenseShortcutDock(){
+ return game?.mode==='defense'&&(!campaign||defenseShortcutDockLevels.has(campaign.level));
+}
 function positionDefenseShortcuts(){
  const layer=$('defense-shortcuts');
- const dock=compactDefense.matches&&defenseShortcutDockLevels.has(campaign?.level);
+ const dock=compactDefense.matches&&hasDefenseShortcutDock();
  const anchor=$(dock?'defense-tools':'tactics-motion');
  if(layer.parentElement===anchor.parentElement)return;
  const focused=document.activeElement;
@@ -2301,7 +2304,7 @@ function renderDefenseShortcuts(){
    button.style.gridColumn=String(position%columns+1);
    button.style.gridRow=String(Math.floor(position/columns)+1);
    button.append(document.createElement('span'));
-   if(defenseShortcutDockLevels.has(campaign?.level)){
+   if(hasDefenseShortcutDock()){
     const name=document.createElement('small');
     name.textContent=towers[tower.type].name;
     button.append(name);
@@ -2368,8 +2371,9 @@ function positionDefenseCommand(){
   const rect=node.getBoundingClientRect();
   return {x:rect.left+rect.width/2,y:rect.top+rect.height/2};
  };
+ const padCenters=[...pads].filter(pad=>pad!==position).map(pad=>point(cells[pad]));
  const avoid=[
-  ...[...pads].filter(pad=>pad!==position).map(pad=>({...point(cells[pad]),cost:18})),
+  ...padCenters.map(center=>({...center,cost:18})),
   ...Array.from(document.querySelectorAll('.defense-shortcut,.defense-targeted,#defense-support-cue:not([hidden])'),
    node=>({...point(node),cost:85})),
  ];
@@ -2384,13 +2388,19 @@ function positionDefenseCommand(){
  const overflow=(x,y,rect)=>Math.max(0,rect.left-x)+Math.max(0,x+width-rect.right)+
   Math.max(0,rect.top-y)+Math.max(0,y+height-rect.bottom);
  const viewport={left:padding,top:padding,right:innerWidth-padding,bottom:innerHeight-padding};
+ const keepPadsClear=compactDefense.matches&&game.previewPad===null&&!game.skillPreview&&(!campaign||campaign.level===14);
+ if(keepPadsClear&&board.right+gap+width<=viewport.right){
+  const sideRows=[...choices.map(choice=>choice.y),...toolbar.map(rect=>rect.top-height-gap)];
+  for(const y of sideRows)choices.push({side:'right',x:board.right+gap,y:clamp(y,viewport.top,viewport.bottom-height)});
+ }
+ const coversPoint=(x,y,center)=>buttons.some(rect=>
+  x+rect.left<=center.x&&center.x<=x+rect.right&&y+rect.top<=center.y&&center.y<=y+rect.bottom);
  const cost=({x,y})=>{
   let score=overflow(x,y,viewport)*50+overflow(x,y,board)*1.5;
-  for(const point of avoid){
-   const dx=point.x-x,dy=point.y-y;
+  for(const center of avoid){
+   const dx=center.x-x,dy=center.y-y;
    if(dx<0||dx>width||dy<0||dy>height)continue;
-   const covered=buttons.some(rect=>rect.left<=dx&&dx<=rect.right&&rect.top<=dy&&dy<=rect.bottom);
-   score+=point.cost+(covered?160:0);
+   score+=center.cost+(coversPoint(x,y,center)?160:0);
   }
   return score;
  };
@@ -2398,7 +2408,9 @@ function positionDefenseCommand(){
  const inView=visible.length?visible:choices;
  const clear=inView.filter(({x,y})=>!toolbar.some(rect=>
   x<rect.right&&x+width>rect.left&&y<rect.bottom&&y+height>rect.top));
- const best=(clear.length?clear:inView).map(choice=>({...choice,cost:cost(choice)}))
+ const usable=clear.length?clear:inView;
+ const padClear=keepPadsClear?usable.filter(({x,y})=>!padCenters.some(center=>coversPoint(x,y,center))):[];
+ const best=(padClear.length?padClear:usable).map(choice=>({...choice,cost:cost(choice)}))
   .sort((a,b)=>a.cost-b.cost)[0];
  const {side,x,y}=best;
  const vertical=side==='above'||side==='below';
@@ -2691,7 +2703,7 @@ const launch=new URLSearchParams(location.search);
 const launchMode=launch.get('mode')==='defense'?'defense':'tactics';
 const campaignLevel=Number(launch.get('campaign')),attempt=launch.get('attempt');
 if(parent!==window&&campaignLevel&&attempt){
- import('./campaign-variants.mjs?v=story-battle-choices-13').then(({CAMPAIGN_BATTLES})=>{
+ import('./campaign-variants.mjs?v=story-battle-choices-14').then(({CAMPAIGN_BATTLES})=>{
   const variant=CAMPAIGN_BATTLES[campaignLevel];
   if(variant?.mode===launchMode){
    campaign={...variant,level:campaignLevel,attempt};

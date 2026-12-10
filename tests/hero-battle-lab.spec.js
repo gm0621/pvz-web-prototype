@@ -56,6 +56,15 @@ async function previewDefense(page, cell, name, press) {
   await press(page.getByRole('dialog', { name: '在這格佈防' }).getByRole('button', { name, exact: true }));
 }
 
+async function pressDefenseCenter(page, target, hasTouch) {
+  await target.scrollIntoViewIfNeeded();
+  const { x, y, width, height } = await target.boundingBox();
+  const centerX = x + width / 2;
+  const centerY = y + height / 2;
+  if (hasTouch) await page.touchscreen.tap(centerX, centerY);
+  else await page.mouse.click(centerX, centerY);
+}
+
 test('defense labels the merging road, prevents building while paused and shows the result', async ({ page }) => {
   await page.clock.install();
   await page.getByRole('button', { name: /雙路守城/ }).click();
@@ -1189,9 +1198,15 @@ test('tapping an empty defense tile opens one picker and pauses the wave until i
 
 test('battlefield skill buttons preview only the targets that will be hit and show cooldown', async ({ page }, info) => {
   const press = target => info.project.use.hasTouch ? target.tap() : target.click();
+  const pressCenter = target => pressDefenseCenter(page, target, info.project.use.hasTouch);
+  const viewport = page.viewportSize();
+  const compact = viewport.width > viewport.height && viewport.height <= 555;
   const cell = index => page.locator('.cell').nth(index);
+  const command = page.locator('#defense-command');
   const confirmBuild = page.locator('#command-action');
   const confirmSkill = page.locator('#defense-skill');
+  const cancel = page.locator('#command-cancel');
+  const picker = page.getByRole('dialog', { name: '在這格佈防' });
   const dun = page.locator('.defense-shortcut[data-position="19"]');
   const yuan = page.locator('.defense-shortcut[data-position="20"]');
   const targets = page.locator('.invader.defense-targeted');
@@ -1205,18 +1220,36 @@ test('battlefield skill buttons preview only the targets that will be hit and sh
   );
   const pause = page.locator('[data-action=pause]');
   const deployBoth = async () => {
-    await previewDefense(page, cell(19), '夏侯惇 50', press);
-    await press(confirmBuild);
-    await previewDefense(page, cell(20), '夏侯淵 55', press);
-    await press(confirmBuild);
+    for (const [position, name] of [[19, '夏侯惇 50'], [20, '夏侯淵 55']]) {
+      await pressCenter(cell(position));
+      await expect(picker).toBeVisible();
+      await press(picker.getByRole('button', { name, exact: true }));
+      await press(confirmBuild);
+      await press(cancel);
+    }
   };
-  await page.clock.install();
+  const time = new Date('2026-12-09T12:00:00Z');
+  await page.clock.install({ time });
+  await page.clock.pauseAt(new Date(time.getTime() + 1000));
   await page.goto('hero/battle-lab/?mode=defense');
   await deployBoth();
   await expect(dun).toBeDisabled();
   await expect(yuan).toBeDisabled();
-  await press(page.locator('#command-cancel'));
-  await expect(page.locator('#defense-command')).toBeHidden();
+  await expect(dun).toHaveCSS('pointer-events', 'none');
+  await expect(yuan).toHaveCSS('pointer-events', 'none');
+  if (compact) {
+    const dock = page.locator('.defense-dock #defense-shortcuts');
+    await expect(dock.getByText('夏侯惇', { exact: true })).toBeVisible();
+    await expect(dock.getByText('夏侯淵', { exact: true })).toBeVisible();
+    const [board, shortcuts] = await Promise.all([page.locator('#board').boundingBox(), dock.boundingBox()]);
+    expect(shortcuts.x).toBeGreaterThanOrEqual(board.x + board.width);
+  }
+  await pressCenter(cell(19));
+  await expect(page.locator('#command-title')).toHaveText('夏侯惇 · 1 級');
+  await expect(confirmBuild).toHaveText('升級 30 軍資');
+  await expect(confirmBuild).toBeDisabled();
+  await press(cancel);
+  await expect(command).toBeHidden();
 
   await page.evaluate(() => {
     for (const tower of game.towers.values()) tower.wait=60;
@@ -1229,8 +1262,13 @@ test('battlefield skill buttons preview only the targets that will be hit and sh
     }));
     render();
   });
+  await expect(dun).toBeEnabled();
   await expect(yuan).toBeEnabled();
-  await press(yuan);
+  await pressCenter(cell(21));
+  await expect(picker).toBeVisible();
+  await press(page.locator('#defense-picker-close'));
+  await expect(targets).toHaveCount(0);
+  await pressCenter(yuan);
   await expect(yuan).toHaveAttribute('aria-pressed','true');
   await expect(confirmSkill).toHaveText('施放穿雲連射');
   await expect(targets).toHaveCount(3);
@@ -1242,12 +1280,22 @@ test('battlefield skill buttons preview only the targets that will be hit and sh
   expect(await page.evaluate(() => JSON.stringify([game.enemies,game.spawnIn]))).toBe(aimingState);
   expect(await page.evaluate(() => game.enemies.map(unit => unit.hp))).toEqual([30,30,30,30,30]);
 
-  await press(dun);
+  if (compact && info.project.use.hasTouch) {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expect(page.locator('.arena #defense-shortcuts')).toBeVisible();
+    await expect(yuan).toHaveAttribute('aria-pressed', 'true');
+    await expect(targets).toHaveCount(3);
+    await page.setViewportSize(viewport);
+    await expect(page.locator('.defense-dock #defense-shortcuts')).toBeVisible();
+    await expect(yuan).toHaveAttribute('aria-pressed', 'true');
+    await expect(targets).toHaveCount(3);
+  }
+  await pressCenter(dun);
   await expect(yuan).toHaveAttribute('aria-pressed','false');
   await expect(dun).toHaveAttribute('aria-pressed','true');
   await expect(confirmSkill).toHaveText('施放斷路斬');
   await expect(targets).toHaveCount(4);
-  await press(page.locator('#command-cancel'));
+  await press(cancel);
   await expect(targets).toHaveCount(0);
   await expect(dun).toHaveAttribute('aria-pressed', 'false');
   expect(await state()).toEqual({ health:[30,30,30,30,30], cooldown:[0,0], shots:0 });
@@ -1278,8 +1326,14 @@ test('battlefield skill buttons preview only the targets that will be hit and sh
   await expect(yuan).toHaveAttribute('data-state','cooling');
   await expect(yuan).toHaveAccessibleName(/冷卻 [89] 秒/);
   await expect(yuan).toBeDisabled();
+  await expect(yuan).toHaveCSS('pointer-events', 'none');
+  await pressCenter(cell(20));
+  await expect(page.locator('#command-title')).toHaveText('夏侯淵 · 1 級');
+  await expect(confirmBuild).toHaveText('升級 35 軍資');
+  await expect(targets).toHaveCount(0);
+  expect(await state()).toEqual(afterYuan);
 
-  await press(dun);
+  await pressCenter(dun);
   const dunTargets = await markedEnemies();
   expect(dunTargets).toEqual([false,true,true,true,true]);
   await press(pause);
@@ -1311,8 +1365,8 @@ test('battlefield skill buttons preview only the targets that will be hit and sh
   await press(page.getByRole('button', { name: '重玩' }));
   await expect(page.locator('.defense-shortcut')).toHaveCount(0);
   await deployBoth();
-  await expect(dun).toHaveText('斬');
-  await expect(yuan).toHaveText('箭');
+  await expect(dun.locator('span')).toHaveText('斬');
+  await expect(yuan.locator('span')).toHaveText('箭');
   await press(page.locator('[data-action=wave]'));
   await expect(dun).toBeEnabled();
   await expect(yuan).toBeEnabled();
@@ -1511,6 +1565,9 @@ test('defense order buttons stay beside the selected tile and let players change
 test('a mixed defense adapts to the flanks and holds all six waves', async ({ page }, info) => {
   test.setTimeout(120_000);
   const time = new Date('2026-12-09T12:00:00Z');
+  const progressKey = 'heroLegendProgress_v1';
+  const oldProgress = JSON.stringify({ armyWeapons: { sun: { sunjian: 2 } }, completed: 22, coins: 418 });
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [progressKey, oldProgress]);
   await page.clock.install({ time });
   await page.clock.pauseAt(new Date(time.getTime() + 1000));
   await page.goto('hero/battle-lab/?mode=defense');
@@ -1519,10 +1576,26 @@ test('a mixed defense adapts to the flanks and holds all six waves', async ({ pa
   const wave = page.locator('[data-action=wave]');
   const pause = page.locator('[data-action=pause]');
   const stats = page.locator('#stats');
+  const supplies = stats.locator('span').filter({ hasText: /^軍資 / }).locator('b');
+  const action = page.locator('#command-action');
+  const picker = page.getByRole('dialog', { name: '在這格佈防' });
+  const upgradeCost = { 19: 30, 20: 35, 36: 35, 38: 40 };
   const place = async (position, name) => {
-    if (name) await previewDefense(page, cell(position), name, press);
-    else await press(cell(position));
-    await press(page.locator('#command-action'));
+    const tile = cell(position);
+    await pressDefenseCenter(page, tile, info.project.use.hasTouch);
+    let cost;
+    if (name) {
+      await expect(picker).toBeVisible();
+      await press(picker.getByRole('button', { name, exact: true }));
+      cost = Number(name.split(' ').at(-1));
+    } else {
+      cost = upgradeCost[position];
+      await expect(action).toHaveText(`升級 ${cost} 軍資`);
+    }
+    const before = Number(await supplies.textContent());
+    await press(action);
+    await expect(supplies).toHaveText(String(before - cost));
+    await expect(tile).toHaveAccessibleName(name ? /1 級/ : /2 級/);
     await press(page.locator('#command-cancel'));
   };
   const fortify = [
@@ -1583,11 +1656,14 @@ test('a mixed defense adapts to the flanks and holds all six waves', async ({ pa
   await expect(stats).toContainText('擊退 66');
   await expect(stats).toContainText('城門 8/8');
   await expect(page.locator('#defense-commander')).toBeHidden();
+  await expect(page.locator('#message')).toContainText('六波都守住了，城門平安');
+  expect(await page.evaluate(key => localStorage.getItem(key), progressKey)).toBe(oldProgress);
   await press(page.getByRole('button', { name: '重玩' }));
   await expect(wave).toHaveText('迎接第 1 波');
   await expect(stats).toContainText('波次 0/6');
   await expect(page.locator('.defense-flank')).toHaveCount(0);
   await expect(page.locator('.tower')).toHaveCount(0);
+  expect(await page.evaluate(key => localStorage.getItem(key), progressKey)).toBe(oldProgress);
 });
 
 test('an unblocked commander visibly rushes and breaks a fully healthy gate', async ({ page }, info) => {

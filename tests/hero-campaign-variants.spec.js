@@ -2207,7 +2207,7 @@ test('Early tower defense unlocks one new tool per wave at the Yellow Banner pas
   for (const [index, order] of orders.entries()) {
     await expect(wave).toHaveText(`迎接第 ${index+1} 波`);
     for (const [position, name] of order) {
-      await press(frame.locator('.cell').nth(position));
+      await pressYangrenCenter(page, info, frame.locator('.cell').nth(position));
       await expect(picker.locator('.picker-choice-heading b')).toHaveText(
         ['箭塔', '張飛', '破甲弩'].slice(0, index+1)
       );
@@ -2224,6 +2224,76 @@ test('Early tower defense unlocks one new tool per wave at the Yellow Banner pas
   await expect(page.locator('#result')).toHaveAttribute('data-outcome', 'victory');
   expect(await savedProgress(page)).toMatchObject({ completed: 14, coins: 480, heroGrowth: { zhangfei: { xp: 20 } } });
   await assertNextStory(page, '燕人震黃旗');
+});
+
+test('Yellow Banner Zhang Fei upgrades from the tile center and aims his skill separately', async ({ page }, info) => {
+  await openCampaign(page, 14);
+  const time = new Date('2026-12-10T04:00:00Z');
+  await page.clock.install({ time });
+  await page.clock.pauseAt(new Date(time.getTime() + 1000));
+  const frame = await openVariant(page, '塔防守狹口', '黃旗再起');
+  const press = target => tapOrClick(info, target);
+  const center = target => pressYangrenCenter(page, info, target);
+  const cell = position => frame.locator('.cell').nth(position);
+  const badge = frame.locator('.defense-shortcut[data-position="20"]');
+  const picker = frame.getByRole('dialog', { name: '在這格佈防' });
+  const command = frame.locator('#command-action');
+  const cancel = frame.locator('#command-cancel');
+  const marked = frame.locator('.invader.defense-targeted');
+  const supplies = frame.locator('#stats span').filter({ hasText: /^軍資 / }).locator('b');
+  const child = page.frames().find(candidate => candidate.url().includes('campaign=14'));
+  // Start at the second-wave setup to isolate the upgrade and skill controls.
+  await child.evaluate(() => { game.wave = 1; render(); });
+  await center(cell(20));
+  await press(picker.getByRole('button', { name: '張飛 50', exact: true }));
+  await press(command);
+  await expect(supplies).toHaveText('55');
+  await press(cancel);
+  await expect(badge).toHaveAttribute('data-state', 'waiting');
+  await expect(badge).toHaveCSS('pointer-events', 'none');
+  const { width, height } = page.viewportSize();
+  if (width > height && height <= 555) {
+    await expect(frame.locator('.defense-dock .defense-shortcut[data-position="20"]')).toBeVisible();
+    await expect(badge.locator('small')).toBeVisible();
+    await expect(badge.locator('small')).toHaveText('張飛');
+    const [board, shortcut] = await Promise.all([frame.locator('#board').boundingBox(), badge.boundingBox()]);
+    expect(shortcut.height).toBeGreaterThanOrEqual(44);
+    expect(boxesOverlap(board, shortcut)).toBe(false);
+  }
+  await center(cell(20));
+  await expect(frame.locator('#command-title')).toHaveText('張飛 · 1 級');
+  await expect(command).toHaveText('升級 30 軍資');
+  await press(command);
+  await expect(supplies).toHaveText('25');
+  await expect(cell(20)).toHaveAccessibleName(/張飛 2 級/);
+  await press(cancel);
+  await press(action(frame, 'wave'));
+  await child.evaluate(() => {
+    game.spawnIn = 100;
+    game.towers.get(20).wait = 100;
+    game.enemies = [0, 1].map(route => ({ kind: 'foot', route, progress: 3, hp: 12, maxHp: 12, slows: [] }));
+    renderInvaders();
+  });
+  await expect(badge).toHaveAccessibleName(/張飛 燕人怒吼.*可預覽/);
+  await center(cell(20));
+  await expect(frame.locator('#command-title')).toHaveText('張飛 · 2 級');
+  await expect(badge).toHaveAttribute('aria-pressed', 'false');
+  await press(cancel);
+  await center(badge);
+  await expect(marked).toHaveCount(1);
+  await expect(marked).toHaveAttribute('data-route', '0');
+  await press(cancel);
+  await expect(marked).toHaveCount(0);
+  await expect(badge).toHaveAttribute('data-state', 'ready');
+  expect(await child.evaluate(() => game.enemies.map(enemy => enemy.hp))).toEqual([12, 12]);
+
+  await center(badge);
+  await press(frame.getByRole('button', { name: '施放燕人怒吼', exact: true }));
+  await expect(frame.locator('#message')).toContainText('張飛使出「燕人怒吼」，打中 1 名敵兵');
+  expect(await child.evaluate(() => game.enemies.map(enemy => ({
+    hp: enemy.hp, slow: Math.max(0, ...enemy.slows.filter(Boolean)),
+  })))).toEqual([{ hp: 6, slow: 2 }, { hp: 12, slow: 0 }]);
+  await expect(badge).toHaveAccessibleName(/冷卻 8 秒/);
 });
 
 async function pressYangrenCenter(page, info, target) {
