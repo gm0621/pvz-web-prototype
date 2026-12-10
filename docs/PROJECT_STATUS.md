@@ -8,7 +8,7 @@
 
 ## Obsidian 尚未同步時，從這裡接手
 
-1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲功能提交為 `6408409`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=early-battle-choices-5) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/48447528959) 人物圖鑑的最新已驗證版本為 `b0a7022`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=b0a7022) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46353462601)
+1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲功能提交為 `723a164`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=early-battle-choices-6) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/48449520441) 人物圖鑑的最新已驗證版本為 `b0a7022`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=b0a7022) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46353462601)
 2. **安裝並做基本驗證。** 在專案根目錄用 Node.js 20 以上與 npm。執行下列指令可驗證引擎、桌面滑鼠／鍵盤及手機平板觸控。更多測試和本機預覽見 [開發指南](DEVELOPMENT.md)。Playwright 會啟動 4174 埠的測試服務，先關閉佔用該埠的手動預覽。
 3. **開工前看目前進度。** 先讀 [AGENTS.md](../AGENTS.md) 的「重要約束」及下方與任務相關的紀錄。英雄演義是獨立的 `/hero/` 遊戲，關卡上限見 `hero/campaign-config.mjs`。正式存檔 `heroLegendProgress_v1` 與本機、線上跳關測試的存檔分開。跨電腦時瀏覽器存檔和未提交的檔案需另外移轉。保留滑鼠、鍵盤與觸控操作，也要保留首勝軍資、重玩及暫停的既有規則。 [跳關工具和存檔說明](hero-local-testing.md)
 4. **繼續當次工作。** 依使用者的新需求從最新 `main` 開分支，保留原工作區修改。完成後把變更、實際測試結果、版本與注意事項記在本檔。Obsidian 未同步時註明待補，能讀取後再更新。正式發布依當次授權。
@@ -55,6 +55,14 @@ npx playwright test --config=playwright.hero-input.config.js
 - 上線後以 320×568 Chromium、390×844 WebKit、820×1180 WebKit 模擬操作，30 項通過。實際用觸控走完兩關及塔防三波結算，另用可重現的戰局驗證數值。暫停／模擬切至背景會凍結出兵、敵人、塔的冷卻、剩餘減速、軍資和城門耐久。點「繼續」後戰局接續。
 - 同一瀏覽器分頁同時開啟正式版與試玩，使用技能、升級並重整，正式測試存檔字串完整一致，涵蓋進度、軍資、兵器和道具。線上正式版入口、程式與關卡資料和本機原版相符。正式版引擎 467 項通過，未使用手機或平板實機。
 - 可執行 `npm test -- tests/hero-battle-lab.spec.js --retries=0` 檢查瞄準提示、技能、暫停、升級和減速重疊。Obsidian 交接檔無法讀取，本條待同步。
+
+### 2026-12-10 第 10、12、20 關新玩法複查
+
+- 第 12 關原先會把點擊一直當成驗旗，假旗所在的綠框格無法走入。假旗驗過後改成灰底「×」，可點進格子或撤回移動。驗旗前仍需靠近，猜錯不扣血、不耗回合，三面找齊仍須清退追兵。
+- 第 10 關確認張角雷擊的預警位置與實際命中一致，董卓隊和官軍後隊分開撤回，只有一隊到左側時不能結算；兩隊到齊後經營地與章末接第 11 關。第 20 關上、下燒柱均自然通關，徐榮確實追向赤幘才開放撤離，還有倖存隊友在外時不能結算，營地後接第 21 關。
+- 三關確認可回戰前切原版列陣，結算經營地接第 11、13、21 關。另在手機、平板放入舊存檔、把原版與戰棋推至結算條件，複查原版首勝 +80、戰棋重玩 +0，重整保留軍資、兵器、道具和列陣成績。這組為受控結算，戰棋通關另由操作測試完成。
+- 本機 81 項關卡回歸及 467 項引擎測試通過。正式站三種手機與平板觸控模擬共 21 項，另有 6 項跨玩法受控結算、五種直橫向跳關操作，以及手機、平板正常動畫下的雷擊確認。正式站 10 項檔案符合發布提交。首次同時測試時有原版列陣圖片超過 5 秒仍在載入，延長測試等待後重新通過。
+- 修正提交 `723a164` 已發布，資源版 `early-battle-choices-6`。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=early-battle-choices-6) · [Pages 部署](https://github.com/gm0621/pvz-web-prototype/actions/runs/48449520441)
 
 ### 2026-12-10 第 10、12、20 關加入可選戰棋
 
