@@ -8,7 +8,7 @@
 
 ## Obsidian 尚未同步時，從這裡接手
 
-1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲功能提交為 `ccb3101`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=story-battle-choices-9) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/48498166246) 人物圖鑑的最新已驗證版本為 `b0a7022`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=b0a7022) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46353462601)
+1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲功能提交為 `9551733`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=story-battle-choices-10) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/48499747526) 人物圖鑑的最新已驗證版本為 `b0a7022`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=b0a7022) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46353462601)
 2. **安裝並做基本驗證。** 在專案根目錄用 Node.js 20 以上與 npm。執行下列指令可驗證引擎、桌面滑鼠／鍵盤及手機平板觸控。更多測試和本機預覽見 [開發指南](DEVELOPMENT.md)。Playwright 會啟動 4174 埠的測試服務，先關閉佔用該埠的手動預覽。
 3. **開工前看目前進度。** 先讀 [AGENTS.md](../AGENTS.md) 的「重要約束」及下方與任務相關的紀錄。英雄演義是獨立的 `/hero/` 遊戲，關卡上限見 `hero/campaign-config.mjs`。正式存檔 `heroLegendProgress_v1` 與本機、線上跳關測試的存檔分開。跨電腦時瀏覽器存檔和未提交的檔案需另外移轉。保留滑鼠、鍵盤與觸控操作，也要保留首勝軍資、重玩及暫停的既有規則。 [跳關工具和存檔說明](hero-local-testing.md)
 4. **繼續當次工作。** 依使用者的新需求從最新 `main` 開分支，保留原工作區修改。完成後把變更、實際測試結果、版本與注意事項記在本檔。Obsidian 未同步時註明待補，能讀取後再更新。正式發布依當次授權。
@@ -55,6 +55,13 @@ npx playwright test --config=playwright.hero-input.config.js
 - 上線後以 320×568 Chromium、390×844 WebKit、820×1180 WebKit 模擬操作，30 項通過。實際用觸控走完兩關及塔防三波結算，另用可重現的戰局驗證數值。暫停／模擬切至背景會凍結出兵、敵人、塔的冷卻、剩餘減速、軍資和城門耐久。點「繼續」後戰局接續。
 - 同一瀏覽器分頁同時開啟正式版與試玩，使用技能、升級並重整，正式測試存檔字串完整一致，涵蓋進度、軍資、兵器和道具。線上正式版入口、程式與關卡資料和本機原版相符。正式版引擎 467 項通過，未使用手機或平板實機。
 - 可執行 `npm test -- tests/hero-battle-lab.spec.js --retries=0` 檢查瞄準提示、技能、暫停、升級和減速重疊。Obsidian 交接檔無法讀取，本條待同步。
+
+### 2026-12-10 陳倉與益州攻擊目標複查
+
+- 第 99 關「陳倉糧盡」的郝昭有城牆掩護。點盾牌仍可看 0 傷害與當前任務提示，普攻和攻擊型技能都不會消耗行動或 MP。穩住兩處陣地及接應抵達後，郝昭依劇情仍守著陳倉，友軍金圈繼續指引撤離。
+- 第 140 關「益州備舟」的青色換道格優先顯示換道提示。技能範圍落在同一格時收起該格的紫色範圍框與圓點，真的能施放技能的對象保留紫框。用換道按鈕確認後才改航道。
+- 本機 467 項引擎、55 項相關觸控測試通過。正式站 30 項手機和平板橫直向觸控模擬通過，7 個遊戲資源與發布提交一致。核對移動、撤回、換將、切換普攻和技能、關閉技能說明後照原瞄準出手、郝昭的盾牌和金圈、青色換道格、過關銜接及舊檔重玩。另在手機直向與平板橫向各複測一次，確認開戰時點郝昭看擋傷後能直接改選其他敵人。裝置使用 WebKit／Chromium 瀏覽器模擬。
+- 功能提交 `9551733` 已發布，資源版 `story-battle-choices-10`。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=story-battle-choices-10) · [Pages 部署](https://github.com/gm0621/pvz-web-prototype/actions/runs/48499747526)
 
 ### 2026-12-10 陳倉與益州射程提示及常駐血量
 
