@@ -124,6 +124,8 @@ const defenseSkills = {
 };
 const slowEffects = [...towers.slow.levels,...towers.dun.levels,defenseSkills.dun];
 const defenseReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const compactDefense = matchMedia('(orientation: landscape) and (max-height: 555px)');
+const defenseShortcutDockLevels = new Set([21, 60, 111, 138, 165]);
 const defenseSupportCueDuration = 3;
 const invaderTypes = {
  foot:{art:'raider',name:'步兵',mark:'步',speed:1.14,extraHp:0,gateDamage:1},
@@ -2273,6 +2275,15 @@ function renderDefenseSkill(){
  if(detail.textContent!==description)detail.textContent=description;
  button.disabled=!canAimDefenseSkill(tower)||(preview&&!targets.length);
 }
+function positionDefenseShortcuts(){
+ const layer=$('defense-shortcuts');
+ const dock=compactDefense.matches&&defenseShortcutDockLevels.has(campaign?.level);
+ const anchor=$(dock?'defense-tools':'tactics-motion');
+ if(layer.parentElement===anchor.parentElement)return;
+ const focused=document.activeElement;
+ anchor.before(layer);
+ if(layer.contains(focused))focused.focus({preventScroll:true});
+}
 function renderDefenseShortcuts(){
  if(game.mode!=='defense')return;
  const layer=$('defense-shortcuts');
@@ -2290,6 +2301,11 @@ function renderDefenseShortcuts(){
    button.style.gridColumn=String(position%columns+1);
    button.style.gridRow=String(Math.floor(position/columns)+1);
    button.append(document.createElement('span'));
+   if(defenseShortcutDockLevels.has(campaign?.level)){
+    const name=document.createElement('small');
+    name.textContent=towers[tower.type].name;
+    button.append(name);
+   }
    button.onclick=()=>previewDefenseSkill(position);
    layer.append(button);
   }
@@ -2357,7 +2373,7 @@ function positionDefenseCommand(){
   ...Array.from(document.querySelectorAll('.defense-shortcut,.defense-targeted,#defense-support-cue:not([hidden])'),
    node=>({...point(node),cost:85})),
  ];
- const toolbar=Array.from(document.querySelectorAll('#defense-tools button,#retry,#defense-tactics'),
+ const toolbar=Array.from(document.querySelectorAll('#defense-tools button,.defense-dock .defense-shortcut,#retry,#defense-tactics'),
   button=>button.getBoundingClientRect());
  const current=panel.getBoundingClientRect();
  const buttons=Array.from(panel.querySelectorAll('button:not([hidden])'),button=>{
@@ -2456,6 +2472,7 @@ function setMode(mode){
  const tactics=mode==='tactics';
  game=tactics?createTactics():createDefense();
  document.body.dataset.battle=mode;
+ positionDefenseShortcuts();
  document.body.classList.remove('tactics-rain');
  $('cargo-status').hidden=!game.cargo;
  const pinnedTurn=usesPinnedTacticsHud();
@@ -2666,11 +2683,15 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden&&game.mode==='defense'&&game.active){game.paused=true;render()}
 });
 defenseReducedMotion.addEventListener('change',()=>{if(game?.mode==='defense')renderInvaders()});
+compactDefense.addEventListener('change',()=>{
+ positionDefenseShortcuts();
+ positionDefenseCommand();
+});
 const launch=new URLSearchParams(location.search);
 const launchMode=launch.get('mode')==='defense'?'defense':'tactics';
 const campaignLevel=Number(launch.get('campaign')),attempt=launch.get('attempt');
 if(parent!==window&&campaignLevel&&attempt){
- import('./campaign-variants.mjs?v=story-battle-choices-12').then(({CAMPAIGN_BATTLES})=>{
+ import('./campaign-variants.mjs?v=story-battle-choices-13').then(({CAMPAIGN_BATTLES})=>{
   const variant=CAMPAIGN_BATTLES[campaignLevel];
   if(variant?.mode===launchMode){
    campaign={...variant,level:campaignLevel,attempt};

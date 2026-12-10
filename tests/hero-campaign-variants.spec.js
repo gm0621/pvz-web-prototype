@@ -627,6 +627,54 @@ test('Story choice Jiangling holds three waves and waits for the player to order
   await assertNextStory(page, '鄴城新訊');
 });
 
+test('Story choice Jiangling Cao Ren previews, cancels and slows only the highlighted enemy', async ({ page }, info) => {
+  await openCampaign(page, 60);
+  const time = new Date('2026-12-10T04:00:00Z');
+  await page.clock.install({ time });
+  await page.clock.pauseAt(new Date(time.getTime() + 1000));
+  const frame = await openVariant(page, '塔防守江陵再撤', '江陵撤守');
+  const press = target => tapOrClick(info, target);
+  const cell = position => frame.locator('.cell').nth(position);
+  const shortcut = frame.locator('.defense-shortcut[data-position="19"]');
+  const marked = frame.locator('.invader.defense-targeted');
+  const cast = frame.getByRole('button', { name: '施放鐵盾阻敵', exact: true });
+  await placeDefense(frame, press, 19, '曹仁 50');
+  await placeDefense(frame, press, 20, '箭塔 45');
+  await press(action(frame, 'wave'));
+  const child = page.frames().find(candidate => candidate.url().includes('campaign=60'));
+  // Isolate one in-range attacker and one outside the skill range from auto-fire.
+  await child.evaluate(() => {
+    game.spawnIn = 100;
+    for (const tower of game.towers.values()) tower.wait = 100;
+    game.enemies = [0, 1].map(route => ({ kind: 'foot', route, progress: 3, hp: 12, maxHp: 12, slows: [] }));
+    renderInvaders();
+  });
+  const combatState = () => child.evaluate(() => game.enemies.map(enemy => ({
+    hp: enemy.hp, progress: enemy.progress, slow: Math.max(0, ...enemy.slows.filter(Boolean)),
+  })));
+  const before = await combatState();
+  await press(shortcut);
+  await expect(cast).toBeEnabled();
+  await expect(marked).toHaveCount(1);
+  await expect(marked).toHaveAttribute('data-route', '0');
+  await expect(cell(18)).toHaveClass(/defense-skill-range/);
+  await expect(cell(34)).not.toHaveClass(/defense-skill-range/);
+  await expect(frame.locator('#defense-skill-detail')).toContainText('將命中 1 名敵兵。箭塔會補一箭。');
+  await page.clock.runFor(300);
+  await press(frame.locator('#command-cancel'));
+  await expect(marked).toHaveCount(0);
+  await expect(shortcut).toHaveAttribute('data-state', 'ready');
+  expect(await combatState()).toEqual(before);
+
+  await press(shortcut);
+  await press(cast);
+  await expect(marked).toHaveCount(0);
+  await expect(frame.locator('#message')).toContainText('曹仁使出「鐵盾阻敵」，打中 1 名敵兵');
+  await expect(frame.locator('#defense-support-cue')).toHaveText('曹仁拖慢敵兵，箭塔補射一箭！');
+  expect(await combatState()).toEqual([{ ...before[0], hp: 2, slow: 2 }, before[1]]);
+  await expect(shortcut).toHaveAccessibleName(/冷卻 8 秒/);
+});
+
 test('Story choice Jiangling pauses gate damage, allows two repairs and loses before relief if breached', async ({ page }, info) => {
   await openCampaign(page, 60);
   const time = new Date('2026-12-10T04:00:00Z');
@@ -881,18 +929,23 @@ test('Story choice Xiling Lu Kang previews and slows enemies on both lines', asy
   });
   const shortcut = frame.locator('.defense-shortcut[data-position="19"]');
   const marked = frame.locator('.invader.defense-targeted');
+  const combatState = () => child.evaluate(() => game.enemies.map(enemy => ({
+    hp: enemy.hp, progress: enemy.progress, slow: Math.max(0, ...enemy.slows.filter(Boolean)),
+  })));
+  const before = await combatState();
   await press(shortcut);
   await expect(marked).toHaveCount(2);
   await expect(marked.nth(0)).toHaveAttribute('data-route', '2');
   await expect(marked.nth(1)).toHaveAttribute('data-route', '3');
+  await page.clock.runFor(300);
   await press(frame.locator('#command-cancel'));
   await expect(marked).toHaveCount(0);
+  await expect(shortcut).toHaveAttribute('data-state', 'ready');
+  expect(await combatState()).toEqual(before);
   await press(shortcut);
   await press(frame.getByRole('button', { name: '施放西陵固陣', exact: true }));
-  const targets = await child.evaluate(() => game.enemies.map(enemy => ({
-    hp: enemy.hp, slow: Math.max(0, ...enemy.slows.filter(Boolean)),
-  })));
-  expect(targets).toEqual([{ hp: 6, slow: 2 }, { hp: 6, slow: 2 }, { hp: 12, slow: 0 }]);
+  await expect(frame.locator('#message')).toContainText('陸抗使出「西陵固陣」，打中 2 名敵兵');
+  expect(await combatState()).toEqual([{ ...before[0], hp: 6, slow: 2 }, { ...before[1], hp: 6, slow: 2 }, before[2]]);
   await expect(shortcut).toHaveAccessibleName(/冷卻 8 秒/);
 });
 
@@ -1932,6 +1985,59 @@ test('Xingshi scouts slow in the pass and bypass it in waves four and five', asy
   }
 });
 
+for (const battle of [
+  { label: 'Xingshi', level: 111, title: '興勢守關', variant: '塔防攔截興勢', general: '王平', skill: '山口攔截', routes: [0, 1] },
+  { label: 'Luoyang', level: 165, title: '兩王攻洛', variant: '塔防守洛陽', general: '司馬乂', skill: '守門反擊', routes: [2, 3] },
+]) {
+  test(`${battle.label} previews, cancels and casts the commander skill from the board`, async ({ page }, info) => {
+    const time = new Date('2026-12-09T14:00:00Z');
+    await page.clock.install({ time });
+    await page.clock.pauseAt(new Date(time.getTime() + 1000));
+    await page.goto(`hero/test.html?testStage=${battle.level}&testLevel=1&testMode=story`);
+    const frame = await openVariant(page, battle.variant, battle.title);
+    const press = target => tapOrClick(info, target);
+    await placeDefense(frame, press, 17, '箭塔 45');
+    await placeDefense(frame, press, 19, `${battle.general} 50`);
+    await press(action(frame, 'wave'));
+    const child = page.frames().find(candidate => candidate.url().includes(`campaign=${battle.level}`));
+    await child.evaluate(routes => {
+      // Isolate one enemy in reach on the upper approach and one beyond the skill on the lower approach.
+      game.spawnIn = 100;
+      for (const tower of game.towers.values()) tower.wait = 100;
+      game.enemies = routes.map(route => ({ kind: 'foot', route, progress: 3, hp: 12, maxHp: 12, slows: [] }));
+      renderInvaders();
+    }, battle.routes);
+
+    const shortcut = frame.getByRole('button', { name: new RegExp(`^${battle.general} ${battle.skill}`) });
+    const marked = frame.locator('.invader.defense-targeted');
+    const healthAndSlow = () => child.evaluate(() => game.enemies.map(enemy => ({
+      hp: enemy.hp, slow: enemy.slows[defenseSkills.dun.slowSlot] || 0,
+    })));
+    await press(shortcut);
+    await expect(shortcut).toHaveAttribute('aria-pressed', 'true');
+    await expect(marked).toHaveCount(1);
+    await expect(marked).toHaveAttribute('data-route', String(battle.routes[0]));
+    await expect(frame.locator('#defense-skill-detail')).toContainText('將命中 1 名敵兵。箭塔會補一箭。');
+    await press(frame.locator('#command-cancel'));
+    await expect(shortcut).toHaveAttribute('aria-pressed', 'false');
+    await expect(marked).toHaveCount(0);
+    expect(await healthAndSlow()).toEqual([{ hp: 12, slow: 0 }, { hp: 12, slow: 0 }]);
+
+    await press(shortcut);
+    await press(frame.getByRole('button', { name: `施放${battle.skill}`, exact: true }));
+    expect(await healthAndSlow()).toEqual([{ hp: 2, slow: 2 }, { hp: 12, slow: 0 }]);
+    await expect(shortcut).toHaveAccessibleName(/冷卻 8 秒/);
+    await expect(shortcut).toBeDisabled();
+    const pause = action(frame, 'pause');
+    await press(pause);
+    await page.clock.runFor(1200);
+    await expect(shortcut).toHaveAccessibleName(/冷卻 8 秒/);
+    await press(pause);
+    await page.clock.runFor(1200);
+    await expect(shortcut).toHaveAccessibleName(/冷卻 7 秒/);
+  });
+}
+
 for (const stage of [
   { level: 111, chapter: 19, title: '興勢守關', variant: '塔防攔截興勢', next: '援軍解圍', waves: 5 },
   { level: 165, chapter: 28, title: '兩王攻洛', variant: '塔防守洛陽', next: '洛陽圍城', waves: 6 },
@@ -2120,6 +2226,15 @@ test('Early tower defense unlocks one new tool per wave at the Yellow Banner pas
   await assertNextStory(page, '燕人震黃旗');
 });
 
+async function pressYangrenCenter(page, info, target) {
+  await target.scrollIntoViewIfNeeded();
+  const { x, y, width, height } = await target.boundingBox();
+  const centerX = x + width / 2;
+  const centerY = y + height / 2;
+  if (info.project.use.hasTouch) await page.touchscreen.tap(centerX, centerY);
+  else await page.mouse.click(centerX, centerY);
+}
+
 test('Early Yangren tower defense warns once and lets Sun Jian move before Hua Xiong strikes', async ({ page }, info) => {
   test.setTimeout(125_000);
   await openCampaign(page, 21);
@@ -2131,6 +2246,11 @@ test('Early Yangren tower defense warns once and lets Sun Jian move before Hua X
   const cell = index => frame.locator('.cell').nth(index);
   const wave = action(frame, 'wave'), pause = action(frame, 'pause');
   const warning = frame.locator('#defense-axe-tip');
+  const picker = frame.getByRole('dialog', { name: '在這格佈防' });
+  const command = frame.locator('#command-action');
+  const supplies = frame.locator('#stats span').filter({ hasText: /^軍資 / }).locator('b');
+  const badge = position => frame.locator(`.defense-shortcut[data-position="${position}"]`);
+  const generals = { 19: { title: '孫堅', upgrade: 30 }, 20: { title: '程普', upgrade: 35 } };
   const orders = [
     [[19, '孫堅 50'], [20, '程普 55'], [35, '黃蓋 50']],
     [[21, '箭塔 45']],
@@ -2139,8 +2259,31 @@ test('Early Yangren tower defense warns once and lets Sun Jian move before Hua X
   ];
   for (const [index, order] of orders.entries()) {
     await expect(wave).toHaveText(`迎接第 ${index+1} 波`);
-    for (const [position, name] of order) await placeDefense(frame, press, position, name);
+    for (const [position, name] of order) {
+      await pressYangrenCenter(page, info, cell(position));
+      if (name) {
+        await expect(picker).toBeVisible();
+        await press(picker.getByRole('button', { name, exact: true }));
+        await press(command);
+        if (index === 0) {
+          await expect(badge(position)).toHaveAttribute('data-state', 'waiting');
+          await expect(badge(position)).toBeDisabled();
+          await expect(badge(position)).toHaveCSS('pointer-events', 'none');
+        }
+      } else {
+        const { title, upgrade } = generals[position];
+        await expect(frame.locator('#command-title')).toHaveText(`${title} · 1 級`);
+        await expect(command).toHaveText(`升級 ${upgrade} 軍資`);
+        const before = Number(await supplies.textContent());
+        await press(command);
+        await expect(supplies).toHaveText(String(before - upgrade));
+        await expect(frame.locator('#command-title')).toHaveText(`${title} · 2 級`);
+        await expect(badge(position)).toHaveAttribute('data-state', 'waiting');
+      }
+      await press(frame.locator('#command-cancel'));
+    }
     await press(wave);
+    if (index < orders.length - 1) await expect(action(frame, 'report')).toBeHidden();
     if (index === 3) {
       await page.clock.runFor(3200);
       await expect(warning).toContainText('華雄舉起重斧');
@@ -2151,20 +2294,22 @@ test('Early Yangren tower defense warns once and lets Sun Jian move before Hua X
       const hp = await commander.textContent();
       await page.clock.runFor(500);
       await expect(commander).toHaveText(hp);
-      await press(cell(19));
+      const before = await supplies.textContent();
+      await pressYangrenCenter(page, info, cell(19));
       await press(frame.locator('#command-relocate'));
       await expect(frame.locator('#defense-command')).toBeHidden();
-      await press(cell(22));
+      await pressYangrenCenter(page, info, cell(22));
       await expect(cell(22)).toHaveAccessibleName(/孫堅 2 級/);
       await expect(cell(22)).not.toHaveClass(/axe-risk/);
+      await expect(supplies).toHaveText(before);
       await press(pause);
       await page.clock.runFor(1800);
       await expect(warning).toContainText('華雄露出破綻');
       await expect(pause).toHaveText('暫停');
       await expect(frame.locator('.defense-shortcut[data-position="19"]')).toHaveCount(0);
       await expect(frame.locator('.defense-shortcut[data-position="22"]')).toBeVisible();
-      const skill = frame.locator('.defense-shortcut[data-position="20"]');
-      await press(skill);
+      const skill = badge(20);
+      await pressYangrenCenter(page, info, skill);
       await expect(frame.locator('.defense-targeted').first()).toBeVisible();
       await press(frame.locator('#defense-skill'));
       await expect(skill).toHaveAccessibleName(/鐵脊橫掃.*秒/);
@@ -2172,6 +2317,8 @@ test('Early Yangren tower defense warns once and lets Sun Jian move before Hua X
     await finishDefenseWave(page, wave, '四波已守住');
   }
   await expect(wave).toHaveText('四波已守住');
+  await expect(frame.locator('#stats')).toContainText('波次 4/4');
+  await expect(cell(22)).toHaveAccessibleName(/孫堅 2 級/);
   await press(action(frame, 'report'));
   await expect(page.locator('#result')).toHaveAttribute('data-outcome', 'victory');
   expect(await savedProgress(page)).toMatchObject({ completed: 21, coins: 480,
@@ -2331,12 +2478,12 @@ test('Early Yangren moved Sun Jian can counterattack Hua Xiong for bonus damage'
   await expect(pause).toHaveText('繼續');
   await expect(cell(19)).toHaveClass(/axe-risk/);
   await expect(cell(17)).toHaveClass(/axe-risk/);
-  await press(cell(19));
+  await pressYangrenCenter(page, info, cell(19));
   await press(frame.locator('#command-relocate'));
-  await press(cell(19)); // Tapping the same general cancels the move.
+  await pressYangrenCenter(page, info, cell(19)); // Tapping the same general cancels the move.
   await expect(cell(19)).toHaveAccessibleName(/孫堅 2 級/);
   await press(frame.locator('#command-relocate'));
-  await press(cell(20));
+  await pressYangrenCenter(page, info, cell(20));
   await expect(cell(20)).toHaveAccessibleName(/孫堅 2 級/);
   await expect(cell(20)).not.toHaveClass(/axe-risk/);
   await expect(commander).toHaveText('100/100');
@@ -2346,14 +2493,35 @@ test('Early Yangren moved Sun Jian can counterattack Hua Xiong for bonus damage'
   await expect(warning).toContainText('多扣 2 點');
   const huang = frame.locator('.defense-shortcut[data-position="17"]');
   await expect(huang).toBeDisabled();
+  await expect(huang).toHaveCSS('pointer-events', 'none');
   await expect(huang).toHaveAccessibleName(/冷卻 3 秒/);
   const sun = frame.locator('.defense-shortcut[data-position="20"]');
-  await press(sun);
-  await expect(frame.locator('.invader[data-kind="commander"]')).toHaveClass(/defense-targeted/);
+  await expect(sun).toHaveAttribute('data-state', 'ready');
+  await press(frame.locator('#command-cancel'));
+  await pressYangrenCenter(page, info, cell(17));
+  await expect(frame.locator('#command-title')).toHaveText('黃蓋 · 1 級');
+  await expect(frame.locator('.defense-targeted')).toHaveCount(0);
+  await press(frame.locator('#command-cancel'));
+  await pressYangrenCenter(page, info, cell(19));
+  await expect(frame.getByRole('dialog', { name: '在這格佈防' })).toBeVisible();
+  await press(frame.locator('#defense-picker-close'));
+
+  const target = frame.locator('.invader[data-kind="commander"]');
+  await pressYangrenCenter(page, info, sun);
+  await expect(target).toHaveClass(/defense-targeted/);
+  await expect(sun).toHaveAttribute('aria-pressed', 'true');
+  await expect(commander).toHaveText('100/100');
+  await press(frame.locator('#command-cancel'));
+  await expect(frame.locator('.defense-targeted')).toHaveCount(0);
+  await expect(sun).toHaveAttribute('data-state', 'ready');
+  await expect(commander).toHaveText('100/100');
+  await pressYangrenCenter(page, info, sun);
+  await expect(target).toHaveClass(/defense-targeted/);
   await expect(commander).toHaveText('100/100');
   await press(frame.locator('#defense-skill'));
   await expect(commander).toHaveText('92/100');
   await expect(sun).toHaveAccessibleName(/冷卻 8 秒/);
+  await expect(sun).toHaveCSS('pointer-events', 'none');
 
   await page.clock.runFor(3100);
   await expect(warning).toBeHidden();
