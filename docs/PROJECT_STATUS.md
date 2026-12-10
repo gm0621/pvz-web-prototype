@@ -8,7 +8,7 @@
 
 ## Obsidian 尚未同步時，從這裡接手
 
-1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲功能提交為 `78af9b6`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=early-battle-choices-10) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/48463474521) 人物圖鑑的最新已驗證版本為 `b0a7022`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=b0a7022) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46353462601)
+1. **確認版本。** 在剛拉下來的 `main` 執行 `git status --short --branch`、`git log -1 --oneline`。`git log` 顯示目前 checkout 的提交。正式遊戲版本另看下方最新一筆含「已發布」及 Pages 工作的功能紀錄。正式遊戲功能提交為 `7b0a06c`（主篇 142 關，《西晉後日談》18 關，《洛陽風雲》6 關，《長安西行》6 關）。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=story-battle-choices-1) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/48466130554) 人物圖鑑的最新已驗證版本為 `b0a7022`。 [正式人物圖鑑](https://gm0621.github.io/pvz-web-prototype/hero/people.html?v=b0a7022) · [發布紀錄](https://github.com/gm0621/pvz-web-prototype/actions/runs/46353462601)
 2. **安裝並做基本驗證。** 在專案根目錄用 Node.js 20 以上與 npm。執行下列指令可驗證引擎、桌面滑鼠／鍵盤及手機平板觸控。更多測試和本機預覽見 [開發指南](DEVELOPMENT.md)。Playwright 會啟動 4174 埠的測試服務，先關閉佔用該埠的手動預覽。
 3. **開工前看目前進度。** 先讀 [AGENTS.md](../AGENTS.md) 的「重要約束」及下方與任務相關的紀錄。英雄演義是獨立的 `/hero/` 遊戲，關卡上限見 `hero/campaign-config.mjs`。正式存檔 `heroLegendProgress_v1` 與本機、線上跳關測試的存檔分開。跨電腦時瀏覽器存檔和未提交的檔案需另外移轉。保留滑鼠、鍵盤與觸控操作，也要保留首勝軍資、重玩及暫停的既有規則。 [跳關工具和存檔說明](hero-local-testing.md)
 4. **繼續當次工作。** 依使用者的新需求從最新 `main` 開分支，保留原工作區修改。完成後把變更、實際測試結果、版本與注意事項記在本檔。Obsidian 未同步時註明待補，能讀取後再更新。正式發布依當次授權。
@@ -55,6 +55,15 @@ npx playwright test --config=playwright.hero-input.config.js
 - 上線後以 320×568 Chromium、390×844 WebKit、820×1180 WebKit 模擬操作，30 項通過。實際用觸控走完兩關及塔防三波結算，另用可重現的戰局驗證數值。暫停／模擬切至背景會凍結出兵、敵人、塔的冷卻、剩餘減速、軍資和城門耐久。點「繼續」後戰局接續。
 - 同一瀏覽器分頁同時開啟正式版與試玩，使用技能、升級並重整，正式測試存檔字串完整一致，涵蓋進度、軍資、兵器和道具。線上正式版入口、程式與關卡資料和本機原版相符。正式版引擎 467 項通過，未使用手機或平板實機。
 - 可執行 `npm test -- tests/hero-battle-lab.spec.js --retries=0` 檢查瞄準提示、技能、暫停、升級和減速重疊。Obsidian 交接檔無法讀取，本條待同步。
+
+### 2026-12-10 全劇情玩法巡查與定軍山、劍閣
+
+- 對照主篇及番外 29 章 172 關的劇情、原有任務與可選玩法。第 3、4 關保留鄧茂、程遠志單挑，第 7、9 關保留廣宗接應和驛道退敵。外交、受降、政務及已有合適任務的關卡沿用現有玩法。首批挑定軍山的高地時機、劍閣的據險守關。
+- 第 75 關可選「戰棋搶定軍山高地」。黃忠站上金色高地並守過敵軍回合後，法正下令，才可傷到夏侯淵。黃忠可用高地一箭，法正可先替友軍加護盾。打退夏侯淵及守軍後，經營地接第 76 關「漢中歸劉」。
+- 第 124 關可選「塔防守劍閣」。兩路在山口會合，敵軍進山口會減速。箭塔、破甲弩放在金色崖台時射程 +1 格。姜維可用「擋在關口」拖慢敵軍，守完四波且劍閣仍有耐久就結算。章末接第 125 關「陰平越險」，鄧艾仍另走陰平。
+- 兩關可在戰前切回原版列陣，保留原劇情、營地、舊進度、道具、兵器與列陣紀錄。真實操作完成戰棋和塔防首次通關各領 80 軍資，另以受控舊存檔確認兩關重玩均 +0。玩法取捨規則見 [AGENTS.md](../AGENTS.md)。
+- 本機 467 項引擎、102 項既有關卡回歸與 15 項新玩法觸控測試通過。正式站三種手機、平板觸控配置 15 項通過，另核對 320×568、568×320、820×1180 兩關的提示、棋盤及標記，橫向可建塔及暫停。劍閣受控測試確認暫停時箭塔停住，繼續後加長射程確實命中。第 3、4、7、9 關各以兩種裝置尺寸確認可從原劇情進列陣。14 項正式資源與發布提交一致。
+- 功能提交 `7b0a06c` 已發布，資源版 `story-battle-choices-1`。 [正式遊戲](https://gm0621.github.io/pvz-web-prototype/hero/?v=story-battle-choices-1) · [Pages 部署](https://github.com/gm0621/pvz-web-prototype/actions/runs/48466130554)
 
 ### 2026-12-10 第 15、17、18 關新玩法複查
 
