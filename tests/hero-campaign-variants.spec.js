@@ -396,6 +396,37 @@ test('Story choice Wancheng resets the hold when Dian Wei leaves and keeps early
   await expect(action(frame, 'report')).toBeVisible();
 });
 
+test('Story choice Wancheng waits for Cao Cao when Cao Hong has already returned', async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openCampaign(page, 31);
+  const frame = await openVariant(page, '戰棋典韋斷後', '宛城退路');
+  const press = target => tapOrClick(info, target);
+  const cell = index => frame.locator('.cell').nth(index);
+  const select = name => press(frame.locator('#roster').getByRole('button', { name, exact: true }));
+  const end = action(frame, 'end');
+  const stats = frame.locator('#stats');
+  const report = action(frame, 'report');
+  await select('曹洪');
+  await press(cell(33));
+  await select('典韋');
+  await press(cell(28));
+  await press(end);
+  await expect(stats).toContainText('斷後 1/2');
+  await press(end);
+  await expect(stats).toContainText('接應 已到');
+  await press(end);
+  await expect(stats).toContainText('回合 4/9');
+  await expect(cell(19)).toHaveAccessibleName(/曹操/);
+  await expect(report).toBeHidden();
+  await select('曹操');
+  await press(cell(17));
+  await expect(cell(17)).toHaveAccessibleName(/曹操.*左側安全區/);
+  await expect(report).toBeHidden();
+  await press(end);
+  await expect(report).toBeVisible();
+  await expect(frame.locator('#message')).toContainText('曹操和曹洪已撤出宛城');
+});
+
 test('Story choice Jiangling holds three waves and waits for the player to order withdrawal', async ({ page }, info) => {
   test.setTimeout(125_000);
   await openCampaign(page, 60);
@@ -418,6 +449,10 @@ test('Story choice Jiangling holds three waves and waits for the player to order
   }
   await expect(frame.locator('#defense-wave-name')).toHaveText('接應隊到了');
   await expect(frame.locator('#stats')).toContainText('波次 3/3');
+  const gate = await frame.locator('#defense-gate-hp').getAttribute('value');
+  await page.clock.runFor(5000);
+  await expect(wave).toHaveText('全軍撤離');
+  await expect(frame.locator('#defense-gate-hp')).toHaveAttribute('value', gate);
   await expect(report).toBeHidden();
   expect(await savedProgress(page)).toMatchObject({ completed: 59, coins: 400 });
   await press(wave);
@@ -453,11 +488,14 @@ test('Story choice Jiangling pauses gate damage, allows two repairs and loses be
   await press(pause);
   await page.clock.runFor(100);
   await expect(gate).toHaveAttribute('value', '8');
-  await press(repair);
-  await expect(gate).toHaveAttribute('value', '10');
   await advancingSiege();
   await page.clock.runFor(100);
+  await expect(gate).toHaveAttribute('value', '6');
   await press(repair);
+  await expect(gate).toHaveAttribute('value', '9');
+  await expect(repair).toHaveText('修補城門 ×1');
+  await press(repair);
+  await expect(gate).toHaveAttribute('value', '10');
   await expect(repair).toHaveText('修補城門 ×0');
   await advancingSiege();
   await page.clock.runFor(100);
