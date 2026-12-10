@@ -926,28 +926,30 @@ function cargoCell(cargo,channel=cargo.channel){
 function cargoNavigation(){
  const cargo=game.cargo;
  const alternate=1-cargo.channel, target=cargoCell(cargo,alternate);
+ const closedChannel=closedCargoChannel(game.turn), blocked=actorAt(target)?.side==='enemy';
+ const destinationClosed=closedChannel===alternate;
  return {
-  alternate,target,label:alternate===1?'改走沿岸':'改走主航道',
-  blocked:actorAt(target)?.side==='enemy',
-  closed:closedCargoChannel(game.turn)===cargo.channel,
+  alternate,target,label:alternate===1?'改走沿岸':'改走主航道',blocked,destinationClosed,
+  canSwitch:!blocked&&!destinationClosed,closed:closedChannel===cargo.channel,
   forecast:closedCargoChannel(game.turn+1)===cargo.channel
  };
 }
 function cargoStatus(){
  const cargo=game.cargo;
  if(cargo.delivered===cargo.batches)return {text:'軍糧都送到了，清退剩下的敵船。'};
- const {label,blocked,closed,forecast}=cargoNavigation();
+ const {alternate,label,blocked,destinationClosed,closed,forecast}=cargoNavigation();
  const [row,name]=cargo.channels[cargo.channel], position=cargoCell(cargo);
  if(closed)return {text:`${name}封航了，${blocked?'另一條航道有敵船，先打退它。':`按「${label}」。`}`};
- if([position,position+1].some(tile=>actorAt(tile)?.side==='enemy'))return {text:'前面有敵船，先打退它。'};
+ const channelNotice=destinationClosed?`${cargo.channels[alternate][1]}仍在封航。`:forecast?`${name}下回合會封航。`:'';
+ if([position,position+1].some(tile=>actorAt(tile)?.side==='enemy'))return {text:`前面有敵船，先打退它。${channelNotice}`};
  const escort=game.units.some(unit=>unit.side==='ally'&&unit.hp>0&&Math.floor(unit.position/columns)===row&&distance(unit.position,position)<=1);
- if(!escort)return {text:'糧船在等護航，把友艦開到同一航道的一格內。'};
+ if(!escort)return {text:`糧船在等護航，把友艦開到同一航道的一格內。${channelNotice}`};
  if(forecast)return {text:`${name}下回合會封航，${blocked?'另一條航道有敵船。':`可以先${label}。`}`,ready:true};
- return {text:'糧船可以前進，按「結束回合」。',ready:true};
+ return {text:`糧船可以前進，按「結束回合」。${channelNotice}`,ready:true};
 }
 function switchCargoChannel(){
- const cargo=game.cargo, {alternate,blocked}=cargoNavigation();
- if(game.busy||game.ended||cargo.delivered===cargo.batches||blocked)return;
+ const cargo=game.cargo, {alternate,canSwitch}=cargoNavigation();
+ if(game.busy||game.ended||cargo.delivered===cargo.batches||!canSwitch)return;
  cargo.channel=alternate;
  game.message=`第 ${cargo.delivered+1} 批糧船換到${cargo.channels[alternate][1]}，已走的 ${cargo.step} 格會保留。`;
  render();
@@ -1653,7 +1655,7 @@ function renderBoard(){
  const siegeWithdrawal=!!game.siege?.withdraw;
  const closedChannel=activeCargo?closedCargoChannel(game.turn):-1;
  const cargoRoute=activeCargo&&!game.busy&&!game.ended?cargoNavigation():null;
- const cargoTarget=cargoRoute&&!cargoRoute.blocked&&(cargoRoute.closed||cargoRoute.forecast)?cargoRoute.target:-1;
+ const cargoTarget=cargoRoute?.canSwitch&&(cargoRoute.closed||cargoRoute.forecast)?cargoRoute.target:-1;
  const shieldBearer=mission==='relief'&&game.units.find(unit=>unit.shield&&unit.hp>0);
  const showPosts=tactics&&!mission&&!game.ended&&!game.busy&&game.order==='move'&&!game.target&&['dun','yuan'].includes(unit.skill);
  const moves=ready&&!unit.movePath&&game.order==='move'&&!game.target?movementRoutes(unit):new Map();
@@ -2364,10 +2366,10 @@ function render(){
    actions.mission.disabled=game.ended||game.busy||unit.spent||unit.hp<=0||game.order!=='move'||!!game.target||!task.part;
   }
   if(actions.channel){
-   const cargo=game.cargo, {label,blocked,closed,forecast}=cargoNavigation();
+   const cargo=game.cargo, {label,canSwitch,closed,forecast}=cargoNavigation();
    actions.channel.hidden=game.ended||cargo.delivered===cargo.batches;
-   actions.channel.disabled=game.busy||blocked;
-   actions.channel.classList.toggle('primary',!blocked&&(closed||forecast));
+   actions.channel.disabled=game.busy||!canSwitch;
+   actions.channel.classList.toggle('primary',canSwitch&&(closed||forecast));
    if(actions.channel.textContent!==label)actions.channel.textContent=label;
   }
   if(actions.ambush){
@@ -2449,7 +2451,7 @@ function setMode(mode){
   $('tactics-help-title').textContent=`${$('mission-title').textContent} · 玩法`;
   $('tactics-weather-forecast').hidden=!!tacticsMission()&&tacticsMission()!=='rescue';
   $('tactics-duel-title').textContent=`${tacticsGoal()}前的單挑`;
-  const terrainHelp=game.cargo?'<span>糧船認同一航道一格內的友艦。當前格或下一格有敵船時，糧船會停在原地。兩道交替封航，換道時保留已走的格數。友艦仍可穿過封航格。</span>':'<span>山丘 · 遠攻傷害 +1</span><span>巨石 · 無法通行</span><span>樹林 · 移動耗 2，受到的傷害 −1</span><span>營帳 · 新回合回復 3 點生命</span>';
+  const terrainHelp=game.cargo?'<span>糧船認同一航道一格內的友艦。當前格或下一格有敵船時，糧船會停在原地。糧船只能換到開放的航道，換道時保留已走的格數。友艦仍可穿過封航格。</span>':'<span>山丘 · 遠攻傷害 +1</span><span>巨石 · 無法通行</span><span>樹林 · 移動耗 2，受到的傷害 −1</span><span>營帳 · 新回合回復 3 點生命</span>';
   $('tactics-help-rules').innerHTML='<span>綠色虛線 可移動</span><span class="key-attack">紅色準星 普攻射程 · 紅框敵人可攻擊。格子有兩種標記時，既可走也在射程內。</span><span class="key-skill">紫格 絕招 · 紫框可選</span>'+terrainHelp+'<span>出手或結束回合前，可用「撤回移動」、右鍵、Esc 或藍框原位撤回。</span><span>近戰部隊每回合可反擊一次。絕招消耗 MP，每回合回復 2 MP。</span>' + (tacticsMission()?'':'<span>靠近守將後點他，可攻擊或邀他單挑。單挑用掉該回合行動。</span><span>曹操可用計策「火攻」。命中只傷敵軍，留下的火格在回合末會讓上方的友軍和敵軍都少 2 點生命。</span><span>火可能順風蔓延，樹林較容易燒起來；火也可能自行熄滅。雨天熄滅所有火，火攻傷害少 2 且不留火。</span><span>選武將，靠近火格時點「滅火」再點藍框，可選自身或相鄰一格，花一次行動。</span><span>掩護射擊 · 夏侯惇站在「守位」，夏侯淵留在他兩格內。敵軍靠近夏侯惇時，夏侯淵會對射程內、未貼身的敵軍補一箭。每個敵軍回合一次，不耗 MP。</span><span>第 3 回合敵軍援兵到場。</span>');
   if(tacticsMission()==='rescue')$('tactics-help-rules').insertAdjacentHTML('beforeend',
    '<span>紅格正在燃燒，橘色框可能順風延燒。站在火上會扣血，下雨會滅火。靠近火格，按「滅火」後點藍框。</span>');
@@ -2605,7 +2607,7 @@ const launch=new URLSearchParams(location.search);
 const launchMode=launch.get('mode')==='defense'?'defense':'tactics';
 const campaignLevel=Number(launch.get('campaign')),attempt=launch.get('attempt');
 if(parent!==window&&campaignLevel&&attempt){
- import('./campaign-variants.mjs?v=story-battle-choices-7').then(({CAMPAIGN_BATTLES})=>{
+ import('./campaign-variants.mjs?v=story-battle-choices-8').then(({CAMPAIGN_BATTLES})=>{
   const variant=CAMPAIGN_BATTLES[campaignLevel];
   if(variant?.mode===launchMode){
    campaign={...variant,level:campaignLevel,attempt};

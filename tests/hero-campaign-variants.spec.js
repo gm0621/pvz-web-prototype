@@ -783,12 +783,22 @@ for (const first of ['攻城前陣', '側翼陣地']) {
     await expect(cell(17)).toHaveAccessibleName(/諸葛亮/);
     await expect(cell(17)).not.toHaveClass(/siege-needs-retreat/);
     await expect(pending).toHaveCount(2);
+    await expect(stats).toContainText('已撤回 1/3 隊');
     await press(end);
     await select('蜀軍弓隊');
     await press(cell(25));
     await expect(cell(25)).toHaveAccessibleName(/蜀軍弓隊/);
     await expect(cell(25)).not.toHaveClass(/siege-needs-retreat/);
     await expect(pending).toHaveCount(1);
+    await expect(stats).toContainText('已撤回 2/3 隊');
+    await press(frame.locator('#tactics-cancel'));
+    await expect(cell(28)).toHaveClass(/siege-needs-retreat/);
+    await expect(pending).toHaveCount(2);
+    await expect(stats).toContainText('已撤回 1/3 隊');
+    await press(cell(25));
+    await expect(cell(25)).not.toHaveClass(/siege-needs-retreat/);
+    await expect(pending).toHaveCount(1);
+    await expect(stats).toContainText('已撤回 2/3 隊');
     await press(end);
     await expect(stats).toContainText('已撤回 2/3 隊');
     await expect(pending.first()).toHaveAccessibleName(/蜀軍後隊/);
@@ -798,6 +808,8 @@ for (const first of ['攻城前陣', '側翼陣地']) {
     await select('蜀軍後隊');
     await press(cell(25));
     await expect(pending).toHaveCount(0);
+    await expect(stats).toContainText('已撤回 3/3 隊');
+    await expect(report).toBeHidden();
     await press(end);
     await expect(frame.locator('#message')).toContainText('陳倉仍由郝昭守著');
     await press(report);
@@ -963,6 +975,16 @@ test('Story choice Yizhou previews the channel switch and leaves the end-turn sl
   await expect(target).toHaveCount(1);
   await expect(cell(25)).toHaveClass(/cargo-switch-target/);
   await expect(cell(25)).toHaveAccessibleName(/換道目的格/);
+  await child.evaluate(() => {
+    game.units[0].position = cellAt(0,1);
+    render();
+  });
+  await expect(intel).toContainText(/等護航.*主航道下回合會封航/);
+  await expect(cell(25)).toHaveClass(/cargo-switch-target/);
+  await child.evaluate(() => {
+    game.units[0].position = cargoCell(game.cargo);
+    render();
+  });
   const forecastSlot = await fixedEndSlot(page, frame);
   const scroll = await content.evaluate(section => {
     const canScroll = section.scrollHeight > section.clientHeight;
@@ -999,6 +1021,22 @@ test('Story choice Yizhou previews the channel switch and leaves the end-turn sl
   await expect(cell(25)).toHaveAccessibleName(/第 1 批糧船/);
   await expect(target).toHaveCount(0);
   expect(await fixedEndSlot(page, frame)).toEqual(forecastSlot);
+  await expect(channel).toHaveText('改走主航道');
+  await expect(channel).toBeDisabled();
+  await expect(intel).toContainText('主航道仍在封航');
+  await expect(frame.locator('#cargo-distance')).toHaveText('0／4 格');
+  await press(end);
+  await expect(channel).toBeEnabled();
+  await press(channel);
+  await expect(frame.locator('#cargo-channel')).toHaveText('主航道');
+  await expect(cell(17)).toHaveAccessibleName(/第 1 批糧船/);
+  await expect(frame.locator('#cargo-distance')).toHaveText('0／4 格');
+  await press(end);
+  await expect(channel).toHaveText('改走沿岸');
+  await expect(channel).toBeDisabled();
+  await expect(intel).toContainText('沿岸航道仍在封航');
+  await expect(frame.locator('#cargo-distance')).toHaveText('1／4 格');
+  await expect(target).toHaveCount(0);
 });
 
 for (const stage of storyBattleChoices) {
