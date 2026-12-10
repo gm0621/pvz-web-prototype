@@ -60,6 +60,8 @@ const storyBattleChoices = [
   { level: 60, chapter: 11, title: '江陵撤守', variant: '塔防守江陵再撤', lead: '曹操', next: '鄴城新訊' },
   { level: 98, chapter: 17, title: '箕谷收兵', variant: '戰棋趙雲斷後', lead: '趙雲', next: '陳倉糧盡' },
   { level: 138, chapter: 24, title: '西陵守圍', variant: '塔防陸抗守雙線', lead: '陸抗', next: '襄陽交印' },
+  { level: 99, chapter: 17, title: '陳倉糧盡', variant: '戰棋攻城再撤', next: '武都陰平' },
+  { level: 140, chapter: 24, title: '益州備舟', variant: '水戰戰棋運糧', deployment: '護送三批軍糧', next: '西陵順流' },
 ];
 
 test('Story choice Dingjun waits for Huang Zhong to hold the high ground before the charge', async ({ page }, info) => {
@@ -661,6 +663,203 @@ test('Story choice Xiling tracks separate breaches and loses when either line fa
   expect(await savedProgress(page)).toMatchObject({ completed: 137, coins: 400 });
 });
 
+for (const first of ['攻城前陣', '側翼陣地']) {
+  test(`Story choice Chencang captures ${first} first and waits for the rear guard`, async ({ page }, info) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openCampaign(page, 99);
+    const frame = await openVariant(page, '戰棋攻城再撤', '陳倉糧盡');
+    const press = target => tapOrClick(info, target);
+    const cell = index => frame.locator('.cell').nth(index);
+    const select = name => press(frame.locator('#roster').getByRole('button', { name, exact: true }));
+    const end = action(frame, 'end');
+    const claim = action(frame, 'mission');
+    const report = action(frame, 'report');
+    const intel = frame.locator('#tactics-intel');
+    const stats = frame.locator('#stats');
+    const attack = async index => {
+      await press(cell(index));
+      await press(frame.locator('#tactics-attack'));
+      await expect(end).toBeEnabled();
+    };
+    const sideFirst = first === '側翼陣地';
+    const order = sideFirst ? ['蜀軍後隊', '諸葛亮'] : ['諸葛亮', '蜀軍後隊'];
+    await expect(cell(31)).toHaveAccessibleName(/陳倉城牆.*郝昭生命 18\/18.*城牆擋住攻擊/);
+    await expect(claim).toBeDisabled();
+    await press(cell(20));
+    await expect(claim).toBeDisabled();
+    await attack(21);
+    await select('蜀軍弓隊');
+    await press(cell(19));
+    await attack(21);
+    await select('蜀軍後隊');
+    await press(cell(28));
+    await press(end);
+    await expect(cell(29)).toHaveAccessibleName(/魏軍追兵/);
+    await select('蜀軍弓隊');
+    await attack(29);
+    await select('蜀軍後隊');
+    await press(cell(29));
+    for (const name of order) {
+      await select(name);
+      await press(claim);
+    }
+    await press(end);
+    await select(order[0]);
+    await press(claim);
+    await expect(stats).toContainText('陣地 1/2');
+    await expect(cell(sideFirst ? 29 : 20)).toHaveAccessibleName(new RegExp(`${first} 2/2`));
+    await select(order[1]);
+    await press(claim);
+    await expect(stats).toContainText('陣地 2/2');
+    await expect(intel).toContainText('結束回合等接應');
+    await expect(frame.locator('.mission-safe')).toHaveCount(0);
+    await press(end);
+    await expect(intel).toContainText('全員回左側綠格');
+    await expect(frame.locator('.mission-safe')).toHaveCount(12);
+    await select('蜀軍弓隊');
+    await press(cell(28));
+    await press(cell(31));
+    await expect(frame.locator('#tactics-hint')).toContainText('−0 生命（城牆擋住）');
+    await press(frame.locator('#tactics-attack'));
+    await expect(cell(31)).toHaveAccessibleName(/郝昭生命 18\/18/);
+    await select('諸葛亮');
+    await press(cell(17));
+    await press(end);
+    await select('蜀軍弓隊');
+    await press(cell(25));
+    await press(end);
+    await expect(stats).toContainText('撤回 2/3');
+    await expect(report).toBeHidden();
+    await select('蜀軍弓隊');
+    await press(cell(24));
+    await select('蜀軍後隊');
+    await press(cell(25));
+    await press(end);
+    await expect(frame.locator('#message')).toContainText('陳倉仍由郝昭守著');
+    await press(report);
+    await expect(page.locator('#resultEarned')).toHaveText('+80');
+    expect(await savedProgress(page)).toMatchObject({ completed: 99, coins: 480, heroGrowth: { zhugeliang: { xp: 20 } } });
+    await assertNextStory(page, '武都陰平');
+  });
+}
+
+test('Story choice Yizhou escorts every batch through open water and clears the patrols', async ({ page }, info) => {
+  test.setTimeout(130_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openCampaign(page, 140);
+  const frame = await openVariant(page, '水戰戰棋運糧', '益州備舟');
+  const press = target => tapOrClick(info, target);
+  const cell = index => frame.locator('.cell').nth(index);
+  const select = name => press(frame.locator('#roster').getByRole('button', { name, exact: true }));
+  const end = action(frame, 'end');
+  const channel = action(frame, 'channel');
+  const report = action(frame, 'report');
+  const stats = frame.locator('#stats');
+  const intel = frame.locator('#tactics-intel');
+  const skill = async (name, tile) => {
+    await select(name);
+    await press(frame.locator('#tactics-skill'));
+    await press(cell(tile));
+    await expect(end).toBeEnabled();
+  };
+  const captain = async tile => {
+    await select('王濬');
+    await press(cell(tile));
+    await expect(cell(tile)).toHaveAccessibleName(/王濬生命/);
+  };
+  const boat = batch => new RegExp(`第 ${batch} 批糧船`);
+  await expect(cell(21)).toHaveAccessibleName(/主航道.*備舟碼頭/);
+  await expect(cell(29)).toHaveAccessibleName(/沿岸航道.*備舟碼頭/);
+  await expect(cell(17)).toHaveAccessibleName(boat(1));
+  await skill('晉軍弓船', 13);
+  await press(end);
+  await expect(intel).toContainText('主航道 1/4 · 封航');
+  await press(channel);
+  await expect(cell(26)).toHaveAccessibleName(boat(1));
+  await expect(intel).toContainText('沿岸航道 1/4');
+  await captain(26);
+  await skill('王濬', 11);
+  await press(end);
+  await expect(intel).toContainText('沿岸航道 1/4 · 敵船擋路');
+  await skill('王濬', 27);
+  await skill('晉軍弓船', 27);
+  await press(end);
+  await expect(intel).toContainText('沿岸航道 2/4 · 封航');
+  await press(channel);
+  await captain(19);
+  await press(end);
+  await expect(cell(20)).toHaveAccessibleName(boat(1));
+  await press(end);
+  for (const batch of [2, 3]) {
+    await expect(stats).toContainText(`軍糧 ${batch-1}/3`);
+    await expect(cell(17)).toHaveAccessibleName(boat(batch));
+    await press(channel);
+    await captain(24);
+    await press(end);
+    await expect(cell(26)).toHaveAccessibleName(boat(batch));
+    await captain(26);
+    await skill('晉軍弓船', 13);
+    await press(end);
+    await expect(intel).toContainText('沿岸航道 2/4 · 封航');
+    await press(channel);
+    await expect(cell(19)).toHaveAccessibleName(boat(batch));
+    await captain(19);
+    await skill('王濬', 11);
+    await press(end);
+    await expect(cell(20)).toHaveAccessibleName(boat(batch));
+    await press(end);
+  }
+  await expect(stats).toContainText('軍糧 3/3');
+  await expect(frame.locator('#message')).toContainText('王濬整隊');
+  await press(report);
+  await expect(page.locator('#resultEarned')).toHaveText('+80');
+  expect(await savedProgress(page)).toMatchObject({ completed: 140, coins: 480 });
+  await assertNextStory(page, '西陵順流');
+});
+
+test('Story choice Yizhou keeps each batch in place until the channel and escort are ready', async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openCampaign(page, 140);
+  const frame = await openVariant(page, '水戰戰棋運糧', '益州備舟');
+  const press = target => tapOrClick(info, target);
+  const end = action(frame, 'end');
+  const channel = action(frame, 'channel');
+  const intel = frame.locator('#tactics-intel');
+  const child = page.frames().find(candidate => candidate.url().includes('campaign=140'));
+  const position = () => child.evaluate(() => [game.cargo.delivered, game.cargo.step, game.cargo.channel]);
+  for (const batch of [0, 1, 2]) {
+    // Start each batch mid-route with an escort in range of the closed channel.
+    await child.evaluate(batch => {
+      game.turn = 2;
+      Object.assign(game.cargo, { delivered: batch, step: 1, channel: 0 });
+      game.units[0].position = cellAt(2,2);
+      game.units[2].position = cellAt(0,3);
+      for (const unit of game.units.filter(unit => unit.side === 'enemy')) unit.hp = 0;
+      render();
+    }, batch);
+    await expect(intel).toContainText('主航道 1/4 · 封航');
+    await press(end);
+    expect(await position()).toEqual([batch, 1, 0]);
+    await press(channel);
+    await expect(intel).toContainText('沿岸航道 1/4 · 等同航道的友艦靠近');
+    await press(end);
+    expect(await position()).toEqual([batch, 1, 1]);
+    await press(channel);
+    await expect(intel).toContainText('主航道 1/4 · 可以前進');
+    await press(end);
+    expect(await position()).toEqual([batch, 2, 0]);
+  }
+  await child.evaluate(() => {
+    game.cargo.delivered = game.cargo.batches;
+    game.units.find(unit => unit.side === 'enemy').hp = 10;
+    checkTactics(true);
+    render();
+  });
+  await expect(intel).toContainText('清退剩下的敵船');
+  await expect(action(frame, 'report')).toBeHidden();
+  expect(await savedProgress(page)).toMatchObject({ completed: 139, coins: 400 });
+});
+
 for (const stage of storyBattleChoices) {
   test(`Story choice ${stage.title} can return to the original formation and replay without a second reward`, async ({ page }, info) => {
     const old = { ...save(stage.level), weapons: { guanyu: 2 }, battleRecords: { [stage.level]: stage.level === 124 ? 2 : 31 } };
@@ -678,9 +877,12 @@ for (const stage of storyBattleChoices) {
     await press(page.locator('#variantBack'));
     await expect(page.locator('#storySkip')).toHaveText('原版列陣');
     await press(page.locator('#storySkip'));
-    await expect(page.locator('#deployment')).toContainText(stage.lead);
-    await press(page.locator('#deploymentStart'));
+    if (stage.lead || stage.deployment) {
+      await expect(page.locator('#deployment')).toContainText(stage.lead || stage.deployment);
+      await press(page.locator('#deploymentStart'));
+    }
     await expect(page.locator('#battle')).toBeVisible();
+    await expect(page.locator('#battleTitle')).toContainText(stage.title);
     await page.reload();
     await select();
     const frame = await openVariant(page, stage.variant, stage.title);
@@ -707,6 +909,16 @@ for (const stage of storyBattleChoices) {
         for (const party of game.civilians) party.safe = true;
         game.units.find(unit => unit.skill === 'zhaoyun').position = cellAt(1,2);
         game.units.find(unit => unit.skill === 'dengzhi').position = cellAt(1,4);
+        checkTactics(true);
+        render();
+      } else if (game.siege) {
+        game.siege.withdraw = true;
+        game.units.filter(unit => unit.side === 'ally').forEach((unit, index) => { unit.position = cellAt(1,index+1); });
+        checkTactics(true);
+        render();
+      } else if (game.cargo) {
+        game.cargo.delivered = game.cargo.batches;
+        for (const unit of game.units.filter(unit => unit.side === 'enemy')) unit.hp = 0;
         checkTactics(true);
         render();
       } else {

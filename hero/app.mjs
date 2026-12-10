@@ -1,4 +1,4 @@
-import {CAMPAIGN_BATTLES} from './battle-lab/campaign-variants.mjs?v=story-battle-choices-4';
+import {CAMPAIGN_BATTLES} from './battle-lab/campaign-variants.mjs?v=story-battle-choices-5';
 import {missionWeatherWarning,rescueHazardAt} from './chapter-missions.mjs?v=rescue-clear-1';
 import {STORY_DEPLOYMENTS,storyLineup} from './story-rosters.mjs?v=teamwork-tips-1';
 import {CHAPTER_NUMERALS,MAIN_STORY_END,MAIN_STORY_CLEAR,BONUS_TITLE,WESTERN_JIN_END,LUOYANG_END,LUOYANG_BONUS_TITLE,CHANGAN_BONUS_TITLE} from './campaign-config.mjs?v=yuesui-wukou-taoxi-1';
@@ -204,7 +204,7 @@ function beginVariantBattle(level){
  const frame=$('variantFrame');
  frame.title=variant.label;
  show('variantBattle');
- frame.src=`./battle-lab/?mode=${variant.mode}&campaign=${level}&attempt=${token}&v=story-battle-choices-4`;
+ frame.src=`./battle-lab/?mode=${variant.mode}&campaign=${level}&attempt=${token}&v=story-battle-choices-5`;
  $('variantBattleTitle').focus({preventScroll:true});
 }
 window.addEventListener('message',event=>{
@@ -217,7 +217,7 @@ window.addEventListener('message',event=>{
  const participants=team.filter(id=>result.participants.includes(id));
  HEROES=rosterFor(team,progress.heroGrowth);
  battle={level:session.level,won:result.won,over:true,heroMode:true,team,participants,
-  variant:true,guestPortrait:team.length?null:variant.defense?.lead,time:0};
+  variant:true,guestPortrait:team.length?null:variant.defense?.lead??variant.tactics?.lead,time:0};
  showResult();
 });
 function renderStory(){

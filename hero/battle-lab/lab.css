@@ -750,3 +750,51 @@ body[data-campaign="20"] #tactics-controls{grid-row:3}
 @media(orientation:landscape) and (max-height:555px){
  body[data-campaign="20"] #roster button{flex-direction:column;gap:1px}
 }
+
+body[data-campaign="99"] .cell[data-terrain=wall]{
+ background:repeating-linear-gradient(0deg,#3c3d4d 0 7px,#686c7b 7px 9px);
+ border-color:#89909d;color:#f9ecda;
+}
+body[data-campaign="140"][data-battle=tactics] #board{
+ background:radial-gradient(ellipse at 30% 110%,#498b91,transparent 64%),linear-gradient(153deg,#2b606d,#12394d 74%);
+}
+.cell[data-terrain=water]{background-color:#2256657a;border-color:#71a5b944}
+body[data-campaign="140"] .cell.cargo-route{
+ border-top:1px solid #8ccfe49c;border-bottom:1px solid #8ccfe49c;background-color:#327786a3;
+}
+body[data-campaign="140"] .cell.cargo-follow{border-bottom:2px solid #f3cc7a}
+body[data-campaign="140"] .cell.cargo-closed{
+ background-image:repeating-linear-gradient(130deg,#f17b5a40 0 4px,transparent 4px 10px);border-top-color:#f49177;
+}
+body[data-campaign="140"] .cell.cargo-dock{
+ background-image:repeating-linear-gradient(0deg,#735133 0 5px,#aa8252 5px 7px);border-color:#e0b573;
+}
+.cargo-tag{
+ position:absolute;left:50%;top:8%;transform:translateX(-50%);z-index:3;
+ padding:2px 3px;border-radius:4px;background:#143345;color:#e6f6ff;
+ font-size:clamp(.55rem,2.1vw,.75rem);line-height:1.1;white-space:nowrap;pointer-events:none;
+}
+.cargo-closed .cargo-tag{background:#67342d;color:#ffe0d5}
+.cargo-dock-label{background:#432b1d;color:#ffe4aa}
+#tools button[data-action=channel]:enabled{background:#b6dfed;color:#153548;border-color:#d1f1fc}
+.river-boat,.cargo-boat{color:#aee4e9;pointer-events:none}
+.river-boat[data-side=enemy]{color:#e89b7d}
+.river-boat::before,.cargo-boat::before{
+ content:"";position:absolute;inset:59% 7% 17%;border-radius:15% 15% 44% 44%;
+ background:linear-gradient(#e2ac62 26%,#835139 27% 62%,#462d28 63%);box-shadow:0 2px 0 #a1c7c88f;
+}
+.river-boat i,.cargo-boat i{
+ position:absolute;inset:10% 26% 34%;background:linear-gradient(84deg,#30261d 10%,currentColor 11% 63%,#fff2cc 78%);
+ clip-path:polygon(12% 0,61% 11%,97% 44%,78% 54%,88% 91%,0 100%,17% 49%);
+}
+.cargo-boat{position:absolute;inset:12% 10% 12%;z-index:5;color:#f7d685}
+.cargo-boat.cargo-with-unit{inset:39% 1% 0 43%}
+.cargo-boat b{
+ position:absolute;bottom:0;right:0;padding:1px 2px;border-radius:4px;background:#402e22;color:#fff1c7;
+ font-size:clamp(.54rem,2.2vw,.76rem);line-height:1.1;white-space:nowrap;
+}
+body:is([data-campaign="99"],[data-campaign="140"]) .battle-dock{grid-template-columns:minmax(0,1fr)}
+body:is([data-campaign="99"],[data-campaign="140"]) #tools{grid-column:1;grid-row:2;justify-content:flex-end}
+body:is([data-campaign="99"],[data-campaign="140"]) #tactics-controls{grid-row:3}
+body:is([data-campaign="99"],[data-campaign="140"]) .roster b{white-space:normal;overflow-wrap:anywhere}
+body:is([data-campaign="99"],[data-campaign="140"]) .roster button{min-width:0}

@@ -33,6 +33,7 @@ const tacticsMotion = (() => {
  };
  const artwork = unit => sheets[unit.artwork || unit.skill || (unit.boss?'boss':unit.reach===1?'raider':'')];
  function sprite(unit){
+  if(unit.boat)return `<span class="token river-boat" data-side="${unit.side}" style="--facing:${unit.facing}" aria-hidden="true"><i></i></span>`;
   const sheet=artwork(unit), flip=unit.facing/(sheet?.faces??1);
   return sheet?`<span class="token battle-sprite${unit.skill==='zumao'?' decoy-warrior':''}" style="--facing:${flip};--sheet:url('${sheet.src}');--sheet-rows:${sheet.rows*100}%;--sprite-row:${sheet.rows===1?0:sheet.row*100/(sheet.rows-1)}%;--sprite-col:${sheet.frames[0]*50}%"></span>`:
    `<img class="token" src="${unit.art}" style="--facing:${flip}" alt="">`;
