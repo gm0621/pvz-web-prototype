@@ -1546,6 +1546,60 @@ test('Early Suanzao waits for orders before a cart moves and waits for the last 
   await m.settle();
 });
 
+test('Early Suanzao each cart waits when its next tile is blocked, then advances from the same tile', async ({ page }, info) => {
+  const m = await openEarlyTacticalMission(page, info, 18);
+  const child = page.frames().find(frame => frame.url().includes('campaign=18'));
+  for (const [group, row] of [2, 3, 5].entries()) {
+    await child.evaluate(([group, row]) => {
+      // Isolate the enemy blocker from the guard requirement on each route.
+      const [pursuer, ...others] = game.units.filter(unit => unit.side === 'enemy');
+      for (const unit of others) unit.hp = 0;
+      Object.assign(pursuer, { position: cellAt(4, row), hp: 1, walk: 0 });
+      const [cao, dun, hong] = game.units.filter(unit => unit.side === 'ally');
+      cao.position = cellAt(2, row);
+      dun.position = cellAt(0, 0);
+      hong.position = cellAt(0, 5);
+      Object.assign(game.convoy, { group, step: 1, launched: true });
+      render();
+    }, [group, row]);
+    const blocked = row * 8 + 3;
+    const cart = new RegExp(`第 ${group+1} 批糧車`);
+    await expect(m.intel).toContainText('敵兵靠近');
+    await m.turn();
+    await expect(m.cell(blocked)).toHaveAccessibleName(cart);
+    await expect(m.frame.locator('#message')).toContainText('敵兵靠近 · 先清開路');
+    await m.select('曹操');
+    await m.move(blocked);
+    await m.strike(blocked+1);
+    await m.turn();
+    await expect(m.cell(blocked+1)).toHaveAccessibleName(cart);
+  }
+});
+
+test('Early tactics roster portraits and names fit and respond to taps in narrow landscape', async ({ page }, info) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  for (const [level, names] of [
+    [15, ['劉備', '關羽', '張飛']],
+    [17, ['曹操', '夏侯惇', '曹洪']],
+    [18, ['曹操', '夏侯惇', '曹洪']],
+  ]) {
+    const m = await openEarlyTacticalMission(page, info, level);
+    for (const name of names) {
+      const card = m.frame.locator('#roster').getByRole('button', { name, exact: true });
+      const [button, label, portrait] = await Promise.all([
+        card.boundingBox(), card.locator('b').boundingBox(), card.locator('img').boundingBox(),
+      ]);
+      expect(button.height).toBeGreaterThanOrEqual(44);
+      for (const box of [label, portrait]) {
+        expect(box.x).toBeGreaterThanOrEqual(button.x);
+        expect(box.x + box.width).toBeLessThanOrEqual(button.x + button.width);
+      }
+      await m.select(name);
+      await expect(m.frame.locator('#tactics-name')).toContainText(name);
+    }
+  }
+});
+
 test('Early chapter three hazard warnings stay above the board in landscape', async ({ page }, info) => {
   const { width, height } = page.viewportSize();
   const landscape = { width: Math.max(width, height), height: Math.min(width, height) };

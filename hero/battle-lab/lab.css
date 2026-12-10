@@ -209,6 +209,10 @@ body[data-battle=tactics] .cell.move-origin{outline:2px dashed #a6d8ff;outline-o
 @media (orientation:landscape) and (max-width:620px){
  .order-buttons button{padding-inline:2px}
 }
+@media (orientation:landscape) and (max-width:620px) and (max-height:555px){
+ body[data-battle=tactics] .roster button{flex-direction:column;gap:1px;text-align:center}
+ body[data-battle=tactics] .roster img{width:20px}
+}
 
 body[data-battle=tactics] .cell.move:not(.skill-range){background-color:#355a44}
 body[data-battle=tactics] .cell.move::after{border:2px dashed #acffbd;background:#3ea56016}
