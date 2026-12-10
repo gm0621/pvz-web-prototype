@@ -287,6 +287,50 @@ export const CAMPAIGN_BATTLES = {
       sites: [['道路', '路', 3, 2], ['水井', '水', 4, 3], ['宗廟', '廟', 5, 4]],
     },
   },
+  31: {
+    mode: 'tactics',
+    label: '戰棋典韋斷後',
+    title: '宛城退路',
+    scene: 'ambush-valley.jpg',
+    heroes: { cao: 'caocao', dianwei: 'dianwei', caohong: 'caohong' },
+    tactics: {
+      mission: 'rear-guard',
+      objective: '讓典韋站金格，連續擋住兩個敵軍回合。接應到了，曹操和曹洪都退到左邊綠格，再結束回合。',
+      rearGuard: [4, 3],
+      squad: [['cao', 3, 2], ['dianwei', 3, 3], ['caohong', 3, 4]],
+      foes: [['zhangxiu', 7, 3], ['wan-guard', 6, 2], ['wan-guard', 6, 4]],
+    },
+  },
+  60: {
+    mode: 'defense',
+    label: '塔防守江陵再撤',
+    title: '江陵撤守',
+    scene: 'enemy-camp.jpg',
+    heroes: { dun: 'caoren' },
+    defense: {
+      fort: '城門',
+      maxHp: 10,
+      supply: 125,
+      repairs: 2,
+      repairPower: 3,
+      withdraw: true,
+      objective: '守住城門三波。城門受損可修兩次。等接應到了，按「全軍撤離」過關。',
+      lead: { name: '曹仁', asset: './assets/portraits/expressions/060.webp' },
+      meleeSkill: { name: '鐵盾阻敵', icon: '盾', tip: '拖慢附近敵兵，兩格內的箭塔能補一箭。' },
+      loadout: ['arrow', 'dun', 'bolt', 'slow'],
+      waves: [
+        { name: '吳軍試探', tip: '在兩路會合處部署曹仁或箭塔，兩條路都能照應。', available: 2, interval: 0.88, units: [
+          ['foot', 0], ['foot', 1], ['scout', 0], ['foot', 1], ['scout', 1], ['foot', 0],
+        ] },
+        { name: '盾兵逼近', tip: '可以造破甲弩了。盾兵較難打，讓曹仁在路口攔住，再用破甲弩打。', available: 3, interval: 0.66, units: [
+          ['shield', 0, 0], ['scout', 1], ['shield', 1], ['foot', 0], ['shield', 0], ['foot', 1], ['scout', 0], ['shield', 1],
+        ] },
+        { name: '攻城兵撞門', tip: '攻城兵闖過會扣 2 點耐久。守完這波，接應隊就會到。', interval: 0.55, units: [
+          ['shield', 1, 0], ['scout', 0], ['siege', 1], ['shield', 0], ['scout', 1], ['siege', 0], ['shield', 1], ['foot', 0], ['siege', 1], ['scout', 0],
+        ] },
+      ],
+    },
+  },
   62: {
     mode: 'defense',
     label: '塔防守潼關',

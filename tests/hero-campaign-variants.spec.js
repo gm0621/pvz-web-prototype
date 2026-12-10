@@ -56,6 +56,8 @@ async function assertNextStory(page, title) {
 const storyBattleChoices = [
   { level: 75, chapter: 13, title: '定軍山爭高地', variant: '戰棋搶定軍山高地', lead: '黃忠', next: '漢中歸劉' },
   { level: 124, chapter: 21, title: '劍閣守關', variant: '塔防守劍閣', lead: '姜維', next: '陰平越險' },
+  { level: 31, chapter: 6, title: '宛城退路', variant: '戰棋典韋斷後', lead: '典韋', next: '陳地迎敵' },
+  { level: 60, chapter: 11, title: '江陵撤守', variant: '塔防守江陵再撤', lead: '曹操', next: '鄴城新訊' },
 ];
 
 test('Story choice Dingjun waits for Huang Zhong to hold the high ground before the charge', async ({ page }, info) => {
@@ -319,6 +321,158 @@ test('Story choice Jiange Jiang Wei previews, cancels and then slows only the hi
   expect(slowed.progress).toBeLessThan(untouched.progress);
 });
 
+test('Story choice Wancheng holds the rear with Dian Wei and waits for both generals to withdraw', async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openCampaign(page, 31);
+  const frame = await openVariant(page, '戰棋典韋斷後', '宛城退路');
+  const press = target => tapOrClick(info, target);
+  const cell = index => frame.locator('.cell').nth(index);
+  const select = name => press(frame.locator('#roster').getByRole('button', { name, exact: true }));
+  const stats = frame.locator('#stats');
+  const end = action(frame, 'end');
+  const report = action(frame, 'report');
+  await expect(cell(28)).toHaveAccessibleName(/典韋的金色守位/);
+  await expect(cell(31)).toHaveAccessibleName(/敵軍主將 張繡/);
+  await press(cell(17));
+  await select('典韋');
+  await press(cell(28));
+  await press(frame.locator('#tactics-skill'));
+  await press(frame.locator('#tactics-skill'));
+  await expect(cell(28)).toHaveAccessibleName(/典韋.*有護盾/);
+  await press(end);
+  await expect(stats).toContainText('斷後 1/2');
+  await expect(stats).toContainText('接應 等候');
+  await press(end);
+  await expect(stats).toContainText('斷後 2/2');
+  await expect(stats).toContainText('接應 已到');
+  await expect(report).toBeHidden();
+  await expect(frame.locator('#tactics-hint')).toContainText('典韋留在金格斷後');
+  await press(end);
+  await expect(stats).toContainText('回合 4/9');
+  await expect(report).toBeHidden();
+  await select('曹洪');
+  await press(cell(33));
+  await expect(cell(33)).toHaveAccessibleName(/曹洪.*左側安全區/);
+  await press(end);
+  await expect(frame.locator('#message')).toContainText('曹操和曹洪已撤出宛城');
+  expect(await savedProgress(page)).toMatchObject({ completed: 30, coins: 400 });
+  await press(report);
+  await expect(page.locator('#resultEarned')).toHaveText('+80');
+  expect(await savedProgress(page)).toMatchObject({ completed: 31, coins: 480, heroGrowth: { dianwei: { xp: 20 } } });
+  await assertNextStory(page, '陳地迎敵');
+});
+
+test('Story choice Wancheng resets the hold when Dian Wei leaves and keeps early arrivals waiting', async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openCampaign(page, 31);
+  const frame = await openVariant(page, '戰棋典韋斷後', '宛城退路');
+  const press = target => tapOrClick(info, target);
+  const cell = index => frame.locator('.cell').nth(index);
+  const select = name => press(frame.locator('#roster').getByRole('button', { name, exact: true }));
+  const end = action(frame, 'end');
+  const stats = frame.locator('#stats');
+  const child = page.frames().find(candidate => candidate.url().includes('campaign=31'));
+  // Stop pursuit movement so the battle tests position and round gating independently.
+  await child.evaluate(() => { for (const foe of game.units.filter(unit => unit.side === 'enemy')) foe.walk = 0; });
+  await press(cell(17));
+  await select('曹洪');
+  await press(cell(33));
+  await select('典韋');
+  await press(cell(28));
+  await press(end);
+  await expect(stats).toContainText('斷後 1/2');
+  await press(cell(27));
+  await press(end);
+  await expect(stats).toContainText('斷後 0/2');
+  await expect(stats).toContainText('接應 等候');
+  await expect(action(frame, 'report')).toBeHidden();
+  await press(cell(28));
+  await press(end);
+  await expect(stats).toContainText('斷後 1/2');
+  await press(end);
+  await expect(stats).toContainText('接應 已到');
+  await expect(action(frame, 'report')).toBeHidden();
+  await press(end);
+  await expect(action(frame, 'report')).toBeVisible();
+});
+
+test('Story choice Jiangling holds three waves and waits for the player to order withdrawal', async ({ page }, info) => {
+  test.setTimeout(125_000);
+  await openCampaign(page, 60);
+  const time = new Date('2026-12-10T04:00:00Z');
+  await page.clock.install({ time });
+  await page.clock.pauseAt(new Date(time.getTime() + 1000));
+  const frame = await openVariant(page, '塔防守江陵再撤', '江陵撤守');
+  const press = target => tapOrClick(info, target);
+  const wave = action(frame, 'wave');
+  const report = action(frame, 'report');
+  const orders = [[[19, '曹仁 50'], [20, '箭塔 45']], [[36, '破甲弩 60']], [[20], [36]]];
+  await expect(frame.locator('#objective')).toContainText('城門受損可修兩次');
+  for (const [index, placements] of orders.entries()) {
+    await expect(wave).toHaveText(`迎接第 ${index+1} 波`);
+    for (const [position, name] of placements) await placeDefense(frame, press, position, name);
+    await press(wave);
+    if (index === 0) await expect(frame.locator('.defense-shortcut[data-position="19"]')).toHaveAccessibleName(/曹仁 鐵盾阻敵/);
+    await expect(report).toBeHidden();
+    await finishDefenseWave(page, wave, '全軍撤離');
+  }
+  await expect(frame.locator('#defense-wave-name')).toHaveText('接應隊到了');
+  await expect(frame.locator('#stats')).toContainText('波次 3/3');
+  await expect(report).toBeHidden();
+  expect(await savedProgress(page)).toMatchObject({ completed: 59, coins: 400 });
+  await press(wave);
+  await expect(wave).toHaveText('撤離完成');
+  await press(report);
+  await expect(page.locator('#resultEarned')).toHaveText('+80');
+  expect(await savedProgress(page)).toMatchObject({ completed: 60, coins: 480, heroGrowth: { caoren: { xp: 20 } } });
+  await assertNextStory(page, '鄴城新訊');
+});
+
+test('Story choice Jiangling pauses gate damage, allows two repairs and loses before relief if breached', async ({ page }, info) => {
+  await openCampaign(page, 60);
+  const time = new Date('2026-12-10T04:00:00Z');
+  await page.clock.install({ time });
+  await page.clock.pauseAt(new Date(time.getTime() + 1000));
+  const frame = await openVariant(page, '塔防守江陵再撤', '江陵撤守');
+  const press = target => tapOrClick(info, target);
+  const gate = frame.locator('#defense-gate-hp');
+  const wave = action(frame, 'wave');
+  const repair = action(frame, 'repair');
+  const pause = action(frame, 'pause');
+  const child = page.frames().find(candidate => candidate.url().includes('campaign=60'));
+  await expect(repair).toBeDisabled();
+  await press(wave);
+  await press(pause);
+  const advancingSiege = () => child.evaluate(() => {
+    game.spawnIn = 100;
+    game.enemies.push({kind:'siege',route:1,progress:roads[1].length-1.01,hp:20,maxHp:20,slows:[]});
+  });
+  await advancingSiege();
+  await page.clock.runFor(200);
+  await expect(gate).toHaveAttribute('value', '10');
+  await press(pause);
+  await page.clock.runFor(100);
+  await expect(gate).toHaveAttribute('value', '8');
+  await press(repair);
+  await expect(gate).toHaveAttribute('value', '10');
+  await advancingSiege();
+  await page.clock.runFor(100);
+  await press(repair);
+  await expect(repair).toHaveText('修補城門 ×0');
+  await advancingSiege();
+  await page.clock.runFor(100);
+  await expect(gate).toHaveAttribute('value', '8');
+  await expect(repair).toBeDisabled();
+  await child.evaluate(() => { game.wave = 3; game.gateHp = 2; game.spawned = defenseWaves().at(-1).units.length; });
+  await advancingSiege();
+  await page.clock.runFor(100);
+  await expect(wave).toHaveText('城門失守');
+  await press(action(frame, 'report'));
+  await expect(page.locator('#result')).toHaveAttribute('data-outcome', 'defeat');
+  await expect(page.locator('#resultEarned')).toHaveText('+0');
+  expect(await savedProgress(page)).toMatchObject({ completed: 59, coins: 400 });
+});
+
 for (const stage of storyBattleChoices) {
   test(`Story choice ${stage.title} can return to the original formation and replay without a second reward`, async ({ page }, info) => {
     const old = { ...save(stage.level), weapons: { guanyu: 2 }, battleRecords: { [stage.level]: stage.level === 124 ? 2 : 31 } };
@@ -351,6 +505,14 @@ for (const stage of storyBattleChoices) {
         game.spawned = waves.at(-1).units.length;
         game.active = true;
         stepDefense(0.016);
+      } else if (game.rearGuard) {
+        game.rearGuard.held = rearGuardTurns;
+        game.rearGuard.heldOn = 2;
+        game.turn = 3;
+        game.units.find(unit => unit.skill === 'cao').position = cellAt(1,2);
+        game.units.find(unit => unit.skill === 'caohong').position = cellAt(1,4);
+        checkTactics(true);
+        render();
       } else {
         game.ridge.signaled = true;
         for (const unit of game.units.filter(unit => unit.side === 'enemy')) unit.hp = 0;
@@ -358,6 +520,7 @@ for (const stage of storyBattleChoices) {
         render();
       }
     });
+    if (stage.level === 60) await press(frame.getByRole('button', { name: '全軍撤離', exact: true }));
     await press(action(frame, 'report'));
     await expect(page.locator('#resultEarned')).toHaveText('+0');
     await assertNextStory(page, stage.next);
