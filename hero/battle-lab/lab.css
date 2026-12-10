@@ -159,9 +159,9 @@ body[data-battle=tactics] .arena{max-width:none}
 body[data-battle=tactics] #board{height:clamp(280px,calc(100svh - 250px),760px);aspect-ratio:auto;grid-template-rows:repeat(6,minmax(0,1fr));gap:2px;background:linear-gradient(#233e2f6b,#172c226e),url("../assets/scenes/ambush-valley.jpg") center/cover}
 body[data-battle=tactics] .cell{aspect-ratio:auto;container-type:size}
 body[data-battle=tactics] .cell[data-terrain=grass]:not(.attack-range,.skill-range,.fire-zone),
-body[data-pinned-turn] .cell[data-terrain=grass]:not(.skill-range,.fire-zone){background:#415542aa}
+body[data-pinned-turn] .cell[data-terrain=grass]:not(.skill-range,.fire-zone,.mission-safe){background:#415542aa}
 body[data-battle=tactics] .cell.alt[data-terrain=grass]:not(.attack-range,.skill-range,.fire-zone),
-body[data-pinned-turn] .cell.alt[data-terrain=grass]:not(.skill-range,.fire-zone){background:#526046a6}
+body[data-pinned-turn] .cell.alt[data-terrain=grass]:not(.skill-range,.fire-zone,.mission-safe){background:#526046a6}
 body[data-battle=tactics] .cell[data-terrain=high]{background-color:#7266459c}
 body[data-battle=tactics] .cell[data-terrain=rock]{background-color:#4a514fa8}
 body[data-battle=tactics] .cell[data-terrain=forest]{background-color:#385640a8}
@@ -604,6 +604,12 @@ body[data-battle=defense] .cell.defense-choke:not(.tower-range){background:#2767
  background:#4b371f;color:#fff1c1;border:1px solid #e4bf76;border-radius:3px;
  font-size:clamp(.46rem,27cqw,.7rem);font-weight:800;line-height:1.1;pointer-events:none;
 }
+:is(.ridge-mark,.rear-guard-mark)[data-state=holding]{
+ background:#6b4e25;border-color:#ffe0a0;
+}
+:is(.ridge-mark,.rear-guard-mark)[data-state=done]{
+ background:#304539;border-color:#e4bf76;color:#fff4cb;
+}
 @media (orientation:landscape) and (max-height:555px){
  body:is([data-campaign="60"],[data-campaign="124"],[data-campaign="138"]) .defense-wave{grid-column:2;grid-row:2/4}
  body:is([data-campaign="60"],[data-campaign="124"],[data-campaign="138"]) .arena{grid-row:3/5;width:min(100%,calc((100svh - 115px)*4/3))}
@@ -788,19 +794,19 @@ body[data-campaign="99"] .cell[data-terrain=wall]{
 .siege-flag[data-state=done] i::before{background:#a7e8b2}
 .siege-flag[data-state=done] small{font-size:1.1em;font-weight:900}
 body[data-battle=tactics] .cell.siege-site:has(.siege-flag[data-state=done]){box-shadow:inset 0 0 0 2px #a7e8b2}
-.siege-wall-shield{
+.tactics-protection-shield{
  position:absolute;z-index:4;top:2px;left:2px;display:grid;place-items:center;
  width:clamp(15px,40cqw,25px);aspect-ratio:4/5;padding-bottom:12%;
  clip-path:polygon(50% 0,100% 15%,93% 61%,75% 83%,50% 100%,25% 83%,7% 61%,0 15%);
  background:#cfe9f6;color:#183b50;font-size:clamp(.55rem,26cqw,.8rem);
  font-weight:900;line-height:1;text-shadow:none;pointer-events:none;
 }
-.siege-retreat-ring{
+.retreat-ring{
  position:absolute;left:50%;top:50%;z-index:3;transform:translate(-50%,-50%);
  width:min(92cqw,92cqh);aspect-ratio:1;border:2px solid #ffd47d;border-radius:50%;
  box-shadow:0 0 0 1px #3e2b1b,inset 0 0 0 1px #3e2b1b;pointer-events:none;
 }
-.siege-exit-label{
+.retreat-exit-label{
  position:absolute;z-index:3;left:2px;right:2px;top:2px;padding:1px;
  border:1px solid #b4edc0;border-radius:4px;background:#174735;color:#e6ffea;
  font-size:clamp(.58rem,2.5vw,.8rem);line-height:1.2;white-space:nowrap;pointer-events:none;
