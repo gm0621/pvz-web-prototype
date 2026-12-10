@@ -1233,13 +1233,25 @@ function hitInvader(enemy,damage){
  enemy.hp=Math.max(0,enemy.hp-damage);
  if(enemy.hp===0){game.killed++;game.supplies+=5}
 }
-function defenseTargets(position,reach,preferScouts=false){
- const x=position%columns+.5,y=Math.floor(position/columns)+.5;
+function inDefenseRange(position,reach,x,y){
+ return Math.hypot(position%columns-x,Math.floor(position/columns)-y)<=reach;
+}
+function defenseTargets(position,reach,{preferScouts=false,byTile=false}={}){
  return game.enemies.filter(enemy=>{
   if(enemy.hp<=0)return false;
-  const point=enemyPoint(enemy);
-  return Math.hypot(x-point.x,y-point.y)<=reach;
+  const {x,y}=enemyPoint(enemy);
+  // Ridge towers check the enemy's current tile, matching the highlighted tiles.
+  return byTile?inDefenseRange(position,reach,Math.floor(x),Math.floor(y)):
+   inDefenseRange(position,reach,x-.5,y-.5);
  }).sort((a,b)=>(preferScouts?Number(b.kind==='scout')-Number(a.kind==='scout'):0)||b.progress-a.progress);
+}
+function defenseTowerRange(position,{type,level=1}){
+ return towers[type].levels[level-1].range+ridgeRangeBonus(position,type);
+}
+function defenseTowerTargets(position,tower){
+ return defenseTargets(position,defenseTowerRange(position,tower),{
+  preferScouts:tower.type==='yuan',byTile:ridgeRangeBonus(position,tower.type)>0
+ });
 }
 function showDefenseShot(position,tower,point,damage,effect='normal'){
  const x=position%columns+.5,y=Math.floor(position/columns)+.5;
@@ -1257,8 +1269,7 @@ function defenseArrowSupport(position,targets){
  for(const [pad,tower] of game.towers){
   const nearby=distance(position,pad);
   if(tower.type!=='arrow'||nearby>2)continue;
-  const range=towers.arrow.levels[tower.level-1].range+ridgeRangeBonus(pad,tower.type);
-  const enemy=defenseTargets(pad,range).find(target=>survivors.has(target));
+  const enemy=defenseTowerTargets(pad,tower).find(target=>survivors.has(target));
   if(!enemy)continue;
   if(!support||enemy.progress>support.enemy.progress||
      (enemy.progress===support.enemy.progress&&nearby<support.distance)){
@@ -1305,7 +1316,7 @@ function useDefenseSkill(){
 }
 function fireTower(position,tower,target,effect='normal'){
  const data=towers[tower.type].levels[tower.level-1];
- target??=defenseTargets(position,data.range+ridgeRangeBonus(position,tower.type),tower.type==='yuan')[0];
+ target??=defenseTowerTargets(position,tower)[0];
  if(!target)return;
  const kind=invaderTypes[target.kind],point=enemyPoint(target);
  const armor=tower.type==='arrow'?(kind.armor||0):0;
@@ -1486,9 +1497,8 @@ function renderBoard(){
  const rangeOrigin=tactics?null:game.selectedTower??preview;
  const standingTower=tactics?null:game.towers.get(game.selectedTower);
  const skillPreview=!tactics&&game.skillPreview&&defenseSkills[standingTower?.type];
- const rangeType=standingTower?.type??game.towerType;
  const range=rangeOrigin===null?0:skillPreview?skillPreview.range:
-  towers[rangeType].levels[(standingTower?.level??1)-1].range+ridgeRangeBonus(rangeOrigin,rangeType);
+  defenseTowerRange(rangeOrigin,standingTower??{type:game.towerType});
  const detours=new Map(), fireRisk=new Set();
  if(mission==='rescue'&&weatherAt(game.turn+1)?.[0]!=='下雨'){
   const [,wind]=weatherAt(game.turn);
@@ -1542,7 +1552,7 @@ function renderBoard(){
   button.classList.toggle('defense-choke',!tactics&&!!campaign?.defense?.choke&&mountainChoke.has(position));
   if(approach)button.dataset.approach=String(flank.route);
   else delete button.dataset.approach;
-  const inTowerRange=rangeOrigin!==null&&Math.hypot(position%columns-rangeOrigin%columns,Math.floor(position/columns)-Math.floor(rangeOrigin/columns))<=range;
+  const inTowerRange=rangeOrigin!==null&&inDefenseRange(rangeOrigin,range,position%columns,Math.floor(position/columns));
   button.classList.toggle('tower-range',inTowerRange);
   button.classList.toggle('defense-skill-range',!!skillPreview&&inTowerRange);
   const axeRisk=!tactics&&game.axe?.phase==='aiming'&&game.axe.targets.has(position);
@@ -2337,7 +2347,7 @@ const launch=new URLSearchParams(location.search);
 const launchMode=launch.get('mode')==='defense'?'defense':'tactics';
 const campaignLevel=Number(launch.get('campaign')),attempt=launch.get('attempt');
 if(parent!==window&&campaignLevel&&attempt){
- import('./campaign-variants.mjs?v=story-battle-choices-1').then(({CAMPAIGN_BATTLES})=>{
+ import('./campaign-variants.mjs?v=story-battle-choices-2').then(({CAMPAIGN_BATTLES})=>{
   const variant=CAMPAIGN_BATTLES[campaignLevel];
   if(variant?.mode===launchMode){
    campaign={...variant,level:campaignLevel,attempt};
